@@ -1,3 +1,44 @@
+.mobile-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  padding: 6px;
+  border: 0;
+  background: rgba(0, 0, 0, .4) content-box;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition: background-color 150ms ease;
+}
+
+.mobile-gallery-arrow:active {
+  background-color: rgba(0, 0, 0, .65);
+}
+
+.mobile-gallery-hint {
+  animation: mobile-gallery-dismiss 180ms ease 3s forwards;
+}
+
+@keyframes mobile-gallery-dismiss {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-gallery-hint { animation-duration: 0s; }
+  .mobile-gallery-arrow { transition: none; }
+}
+
 .mobile-detail-summary {
   padding: .875rem clamp(.75rem, 4vw, 1.125rem);
   border-bottom: 1px solid var(--border-light);

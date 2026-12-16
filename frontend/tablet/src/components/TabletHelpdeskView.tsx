@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -1065,6 +1066,11 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   }) : null;
   const isActiveAppealOpen = Boolean(activeAppeal && activeAppeal.status !== 'resolved' && activeAppeal.status !== 'closed');
   const isActiveAppealRejected = Boolean(activeAppeal && (activeAppeal.status === 'resolved' || activeAppeal.status === 'closed') && activeAppeal.appeal_decision === 'rejected');
+
+  if (loadingTickets && tickets.length === 0 && ticketPage === 1 && ticketFilter === 'all' &&
+      !ticketSearch && !(selectedTicketId)) {
+    return <MerchantPageLoading />;
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', width: '100%', overflow: 'hidden' }}>

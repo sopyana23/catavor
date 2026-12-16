@@ -117,6 +117,16 @@ func TestOnboardingNotifications_PlanSpecificAndIdempotent(t *testing.T) {
 			if welcome.LinkSubTab != tc.wantSubTab {
 				t.Errorf("welcome link_sub_tab = %q, want %q", welcome.LinkSubTab, tc.wantSubTab)
 			}
+			if strings.Contains(welcome.ActionLabel, "->") {
+				t.Errorf("unexpected arrow in action label %q", welcome.ActionLabel)
+			}
+			if tc.name == "free" {
+				for _, field := range []string{"Kuota item: ", "Foto per item: Hingga ", "Langkah selanjutnya"} {
+					if !strings.Contains(welcome.DetailContent, field) {
+						t.Errorf("missing %q from free plan summary", field)
+					}
+				}
+			}
 
 			var emailCount int64
 			db.Model(&models.EmailJob{}).Where("recipient_email = ? AND category = 'welcome_onboarding'", u.Email).Count(&emailCount)

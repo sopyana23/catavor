@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { MerchantPageBoundary } from '../../../shared/navigation/MerchantPageBoundary';
 import '../styles/publicLanding.css';
 import '../styles/tabletWorkspace.css';
 import '../styles/tabletAbout.css';
@@ -368,7 +370,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
     return (
       <ErrorBoundary sectionName="Panel Admin Toko">
-        <React.Suspense fallback={initializingGateNode}>
+        <MerchantPageBoundary fallback={createPortal(initializingGateNode, document.body)}>
           <TabletMerchantAdmin
           token={token}
           currentUser={currentUser}
@@ -385,7 +387,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           initialProofUrl={initialProofUrl}
           initialOrders={initialSubscriptionOrders}
         />
-      </React.Suspense>
+      </MerchantPageBoundary>
       </ErrorBoundary>
     );
   }

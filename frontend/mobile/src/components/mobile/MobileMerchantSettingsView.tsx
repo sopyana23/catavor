@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../../shared/navigation/MerchantPageBoundary';
 import { MasterCategoryList } from '../../../../shared/catalog/MasterCategoryList';
 import { MobileThemeEditor } from './MobileThemeEditor';
 import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, Upload, Plus, Trash2, Info, User, Smartphone, FolderMinus } from 'lucide-react';
@@ -728,7 +729,9 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
       </div>
 
       {/* Activity Logs Timeline Stream */}
-      {activityLoading && activityLogs.length === 0 ? (
+      {activityLoading && activityLogs.length === 0 && activityPage === 1 && !activitySearch && activityCategory === 'all' ? (
+        <MerchantPageLoading />
+      ) : activityLoading && activityLogs.length === 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', gap: '0.65rem', color: 'var(--text-secondary)' }}>
           <Loader size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
           <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>Memuat riwayat log...</span>
@@ -1885,7 +1888,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                       {/* Custom Domain Settings View on Mobile (Visible on all plans) */}
                                       {mobileSettingsTab === 'domain' && (
-                                        <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><CustomDomainSettingsPanel
+                                        <CustomDomainSettingsPanel
                                           variant="mobile"
                                           storeSlug={storeSlug || ''}
                                           quota={storeQuota}
@@ -1908,7 +1911,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                             const slug = getStoreSlug();
                                             if (slug) window.history.pushState({ subView: 'checkout' }, '', `/${slug}/admin/subscription?view=checkout&plan=pro_business&type=upgrade`);
                                           }}
-                                        /></React.Suspense>
+                                        />
                                       )}
 
                                       {/* Master Data Subtab on Mobile (Touch-Optimized Hub) */}
@@ -2012,7 +2015,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                       {/* Security & Connected Devices on Mobile */}
                                       {mobileSettingsTab === 'security' && (
                                         <div className="animate-fade-in">
-                                          <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><MFASettingsView
+                                          <MFASettingsView
                                             token={token || ''}
                                             apiBase={API_BASE}
                                             showToast={(type, msg) => showToast(msg, type)}
@@ -2020,20 +2023,20 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               markClientSessionActive();
                                               setToken(COOKIE_SESSION_MARKER);
                                             }}
-                                          /></React.Suspense>
-                                          <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><ConnectedDevicesView
+                                          />
+                                          <ConnectedDevicesView
                                             token={token || ''}
                                             apiBase={API_BASE}
                                             onLogoutCurrent={handleLogout}
                                             showToast={(type, msg) => showToast(msg, type)}
-                                          /></React.Suspense>
+                                          />
                                         </div>
                                       )}
 
                                       {/* Danger Zone on Mobile */}
                                       {mobileSettingsTab === 'danger' && (
                                         <div className="animate-fade-in">
-                                          <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><DangerZoneSettingsView
+                                          <DangerZoneSettingsView
                                             currentStore={
                                               storeSlug
                                                 ? (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||
@@ -2052,7 +2055,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                             }}
                                             showToast={(type, msg) => showToast(msg, type)}
                                             onExportCatalog={handleExportCatalog}
-                                          /></React.Suspense>
+                                          />
                                         </div>
                                       )}
 
@@ -2294,7 +2297,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                               {mobileAccountSubTab === 'devices' && (
                                                 <div className="animate-fade-in">
-                                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><MFASettingsView
+                                                  <MFASettingsView
                                             token={token || ''}
                                             apiBase={API_BASE}
                                             showToast={(type, msg) => showToast(msg, type)}
@@ -2302,13 +2305,13 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               markClientSessionActive();
                                               setToken(COOKIE_SESSION_MARKER);
                                             }}
-                                          /></React.Suspense>
-                                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><ConnectedDevicesView
+                                          />
+                                                  <ConnectedDevicesView
                                                     token={token || ''}
                                                     apiBase={API_BASE}
                                                     onLogoutCurrent={handleLogout}
                                                     showToast={(type, msg) => showToast(msg, type)}
-                                                  /></React.Suspense>
+                                                  />
                                                 </div>
                                               )}
 
@@ -2320,7 +2323,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                               {mobileAccountSubTab === 'danger' && (
                                                 <div className="animate-fade-in">
-                                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><DangerZoneSettingsView
+                                                  <DangerZoneSettingsView
                                                     currentStore={
                                                       storeSlug
                                                         ? (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||
@@ -2339,7 +2342,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                     }}
                                                     showToast={(type, msg) => showToast(msg, type)}
                                                     onExportCatalog={handleExportCatalog}
-                                                  /></React.Suspense>
+                                                  />
                                                 </div>
                                               )}
                                             </div>
@@ -2368,13 +2371,13 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                               {adminSubTab === 'policies' && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '0.25rem' }}>
                                   <ErrorBoundary sectionName="Kebijakan Platform">
-                                    <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><MobilePoliciesView
+                                    <MobilePoliciesView
                                       onOpenHelpdesk={() => {
                                         setAdminSubTab('help');
                                         const slug = getStoreSlug();
                                         if (slug) window.history.pushState({}, '', `/${slug}/admin/help`);
                                       }}
-                                    /></React.Suspense>
+                                    />
                                   </ErrorBoundary>
                                 </div>
                               )}

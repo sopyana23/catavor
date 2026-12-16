@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { MerchantPageBoundary } from '../../../../shared/navigation/MerchantPageBoundary';
 import './MobileMerchantHeader.css';
 import { ArrowLeft, Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, Eye, BookOpen, Info, Loader, Search, SlidersHorizontal, X } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
@@ -1334,9 +1336,9 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
            TAB 3: ADMIN PANEL (MOBILE) WITH STRICT MULTI-TENANT GUARD
            ========================================================== */}
                     {activeTab === 'admin' && (
-                    <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
+                    <MerchantPageBoundary fallback={createPortal(<MobileSplashGate ctx={ctx} />, document.body)}>
                       <MobileMerchantAdminShell ctx={ctx} showInventoryTools={showInventoryTools} />
-                    </React.Suspense>
+                    </MerchantPageBoundary>
                   )}
                   </>
                 )}

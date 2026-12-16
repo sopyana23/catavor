@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
@@ -350,6 +351,11 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
     setSelectedTicket(first);
     fetchTicketDetails(first.id);
   }, [selectedTicket, loadingTickets, filteredTickets, setSelectedTicket, fetchTicketDetails]);
+
+  if (loadingTickets && tickets.length === 0 && ticketPage === 1 && ticketFilter === 'all' &&
+      !ticketSearch && !(selectedTicket || showCreateTicketModal)) {
+    return <MerchantPageLoading />;
+  }
 
   return (
     (

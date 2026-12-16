@@ -1,8 +1,65 @@
-import { Copy, ArrowRight, Check, MessageSquare, Scale, Trash2, Bell, RefreshCw, Clock, Search, X, Loader, Edit3, FileText, ChevronRight, Layers, ExternalLink, ChevronDown } from 'lucide-react';
+import { MerchantPageLoading } from '../../../../shared/navigation/MerchantPageBoundary';
+import { Copy, ArrowRight, MessageSquare, Scale, Trash2, Bell, RefreshCw, Clock, Search, X, Loader, Edit3, ChevronRight, ExternalLink, ChevronDown } from 'lucide-react';
 import { normalizeNotification, getMobileNotificationDescription } from '../../utils/notificationHelpers';
 import { classifyMerchantNotificationBucket } from '../../../../shared/broadcast/notificationHelpers';
 import { FormattedText } from '../FormattedText';
 import React from 'react';
+import type { NormalizedNotification } from '../../utils/notificationHelpers';
+import '../../styles/mobileNotifications.css';
+
+const destinations: Record<string, string> = {
+  items: 'Kelola katalog', settings: 'Buka pengaturan', subscription: 'Lihat paket dan tagihan',
+  help: 'Buka pusat bantuan', analytics: 'Lihat statistik', share: 'Bagikan katalog',
+  articles: 'Buka artikel', policies: 'Lihat kebijakan', profile: 'Buka profil',
+  audit_logs: 'Lihat log aktivitas', rbac: 'Kelola akses tim'
+};
+
+function cleanAction(label: string) {
+  return label.replace(/\s*-+\s*$/, '').trim();
+}
+
+// Limit the structured view to known free onboarding messages. Other articles keep their original text.
+function freeWelcome(item: NormalizedNotification['item']) {
+  if (!String(item.id).startsWith('notif_welcome_') || item.category !== 'PANDUAN' ||
+      item.title !== 'Selamat Datang di Catavor (Paket Gratis Terbatas)') return;
+  const text = String(item.detail_content || item.detailContent || '');
+  const quota = text.match(/(?:Kuota item: |Kapasitas Katalog: Maksimal )(\d+ item aktif|Tanpa Batas \(Unlimited\))/)?.[1];
+  const photos = text.match(/hingga (\d+) foto/i)?.[1];
+  if (!quota || !photos) return;
+  return {
+    title: 'Selamat datang di Catavor', quota, photos,
+    summary: `Katalog Anda sudah aktif. Paket Gratis Terbatas mencakup ${quota} dengan optimasi foto otomatis.`
+  };
+}
+
+function actionLabel(item: NormalizedNotification['item'], norm: NormalizedNotification) {
+  if (item.action_enabled === false) return '';
+  if (freeWelcome(item)) return destinations.items;
+  if (norm.isTicketNotif) return norm.ticketRef ? 'Buka tiket' : destinations.help;
+  if (norm.actionType === 'external_link' && norm.actionUrl) return cleanAction(norm.btnLabel) || 'Buka tautan';
+  if (!Object.hasOwn(destinations, norm.subTab)) return '';
+  return norm.settingsTab === 'domain' ? 'Atur domain' : destinations[norm.subTab];
+}
+
+function NoticeMeta({ item, norm, unread }: {
+  item: NormalizedNotification['item'];
+  norm: NormalizedNotification;
+  unread?: boolean;
+}) {
+  const guide = norm.category === 'PANDUAN';
+  return (
+    <div className="notice-meta">
+      {unread && <span className="notice-unread" role="img" aria-label="Belum dibaca" />}
+      <span className="notice-category" style={guide ? undefined : { color: norm.categoryColor, background: norm.categoryBg }}>
+        {norm.category}
+      </span>
+      <span className="notice-time">{item.timestamp || item.time || 'Baru saja'}</span>
+      {(item.store_title || item.store_slug) && (
+        <span className="notice-store">{item.store_title || `@${item.store_slug}`}</span>
+      )}
+    </div>
+  );
+}
 
 export interface MobileMerchantNotificationsViewProps {
   ctx: Record<string, any>;
@@ -54,6 +111,33 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
     totalNotificationsCount,
     unreadCount,
   } = ctx;
+
+  function followAction(item: NormalizedNotification['item'], norm: NormalizedNotification) {
+    const tab = freeWelcome(item) ? 'items' : norm.subTab;
+    if (norm.isTicketNotif) {
+      handleTrackNotifClick(item.id);
+      handleNavigateToTicketFromNotif(item);
+      return;
+    }
+    if (norm.actionType === 'external_link' && norm.actionUrl) {
+      handleTrackNotifClick(item.id);
+      handleSafeExternalRedirect(norm.actionUrl);
+      return;
+    }
+    if (!Object.hasOwn(destinations, tab)) return;
+    if ((settings.is_suspended || settings.dormancy_status === 'suspended') && tab !== 'help') {
+      showToast('Aksi dinonaktifkan sementara karena toko sedang dibekukan.', 'error');
+      return;
+    }
+    handleTrackNotifClick(item.id);
+    setSelectedNotification(null);
+    setAdminSubTab(tab);
+    const section = tab === 'settings' ? norm.settingsTab : '';
+    if (section) setMobileSettingsTab(section);
+    const slug = storeSlug || getStoreSlug();
+    if (slug) window.history.pushState({}, '', `/${slug}/admin/${tab}${section ? '/' + encodeURIComponent(section) : ''}`);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
   return (
     <>
       {adminSubTab === 'notifications' && (
@@ -198,10 +282,10 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                   <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                                                     Tipe: {modCase.targetType === 'store' ? 'Profil Katalog' : 'Item Katalog'}
                                                     {modCase.actionTaken === 'warning_issued' && (
-                                                      <strong style={{ color: '#f59e0b', marginLeft: '0.3rem' }}>• Tetap Aktif</strong>
+                                                      <strong style={{ color: '#f59e0b', marginLeft: '0.3rem' }}>â€¢ Tetap Aktif</strong>
                                                     )}
                                                     {modCase.actionTaken === 'item_banned' && (
-                                                      <strong style={{ color: '#ef4444', marginLeft: '0.3rem' }}>• Dihapus</strong>
+                                                      <strong style={{ color: '#ef4444', marginLeft: '0.3rem' }}>â€¢ Dihapus</strong>
                                                     )}
                                                   </div>
                                                 </div>
@@ -745,101 +829,41 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
 
                                         // Standard Editorial Notification View
                                         const norm = normalizeNotification(selectedNotification);
+                                        const welcome = freeWelcome(selectedNotification);
+                                        const destination = actionLabel(selectedNotification, norm);
+                                        const body = norm.detailContent.trim();
+                                        const lead = norm.message.trim();
                                         return (
-                                          <div className="glass-panel" style={{
-                                            padding: '1.25rem 1.15rem',
-                                            borderRadius: '1rem',
-                                            border: '1px solid var(--border-light)',
-                                            background: 'var(--card-bg-gradient)',
-                                            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.25)',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            gap: '1.15rem'
-                                          }}>
-                                            {/* Category & Status Header */}
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.85rem' }}>
-                                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                                                <span style={{
-                                                  fontSize: '0.68rem',
-                                                  fontWeight: 800,
-                                                  textTransform: 'uppercase',
-                                                  letterSpacing: '0.04em',
-                                                  padding: '0.2rem 0.6rem',
-                                                  borderRadius: '0.45rem',
-                                                  color: norm.categoryColor,
-                                                  backgroundColor: norm.categoryBg,
-                                                  border: `1px solid ${norm.categoryBorder}`
-                                                }}>
-                                                  {norm.category}
-                                                </span>
-                                                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                                  • {selectedNotification.timestamp || selectedNotification.time || 'Baru saja'}
-                                                </span>
-                                              </div>
-
-                                              <span style={{
-                                                fontSize: '0.68rem',
-                                                fontWeight: 700,
-                                                color: 'var(--primary)',
-                                                backgroundColor: 'var(--primary-glow)',
-                                                padding: '0.2rem 0.55rem',
-                                                borderRadius: '999px',
-                                                border: '1px solid var(--border-light)',
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '0.25rem'
-                                              }}>
-                                                <Check size={11} />
-                                                <span>Terbaca</span>
-                                              </span>
-                                            </div>
-
-                                            {/* Full Title (Large, clear, no emojis, never truncated) */}
-                                            <h2 style={{
-                                              fontSize: '1.22rem',
-                                              fontWeight: 800,
-                                              color: 'var(--text-primary)',
-                                              margin: 0,
-                                              lineHeight: 1.38,
-                                              letterSpacing: '-0.01em',
-                                              borderBottom: '1px solid var(--border-light)',
-                                              paddingBottom: '0.9rem'
-                                            }}>
-                                              {selectedNotification.title}
-                                            </h2>
-
-                                            {/* If both short message and detailed content exist and are distinct, show message as executive lead summary */}
-                                            {norm.detailContent && norm.message && norm.detailContent.trim() !== norm.message.trim() && (
-                                              <div style={{
-                                                padding: '0.85rem 1rem',
-                                                borderRadius: '0.75rem',
-                                                backgroundColor: 'var(--bg-deep, rgba(0,0,0,0.03))',
-                                                borderLeft: `4px solid ${norm.categoryColor}`,
-                                                marginBottom: '0.5rem'
-                                              }}>
-                                                <p style={{
-                                                  fontSize: '0.88rem',
-                                                  color: 'var(--text-primary)',
-                                                  fontWeight: 600,
-                                                  lineHeight: 1.5,
-                                                  margin: 0
-                                                }}>
-                                                  {norm.message.replace(/\*\*(.*?)\*\*/g, '$1')}
-                                                </p>
-                                              </div>
+                                          <div className="merchant-notice notice-detail">
+                                            <NoticeMeta item={selectedNotification} norm={norm} />
+                                            <h2>{welcome?.title || selectedNotification.title}</h2>
+                                            {welcome ? (
+                                              <>
+                                                <p>Katalog Anda sudah aktif. Tambahkan item pertama agar pelanggan bisa melihatnya di etalase.</p>
+                                                <section className="notice-plan">
+                                                  <h3>Ringkasan paket</h3>
+                                                  <dl>
+                                                    <dt>Paket</dt><dd>Gratis Terbatas</dd>
+                                                    <dt>Kuota item</dt><dd>{welcome.quota}</dd>
+                                                    <dt>Foto per item</dt><dd>Hingga {welcome.photos} foto</dd>
+                                                    <dt>Optimasi foto</dt><dd>WebP otomatis</dd>
+                                                  </dl>
+                                                </section>
+                                                <section>
+                                                  <h3>Langkah selanjutnya</h3>
+                                                  <ol>
+                                                    <li>Lengkapi kontak dan jam operasional toko.</li>
+                                                    <li>Tambahkan item pertama beserta fotonya.</li>
+                                                    <li>Bagikan tautan katalog kepada pelanggan.</li>
+                                                  </ol>
+                                                </section>
+                                              </>
+                                            ) : body && lead && !body.includes(lead) && (
+                                              <p>{lead.replace(/\*\*(.*?)\*\*/g, '$1')}</p>
                                             )}
-
-                                            {/* Editorial Body Content Canvas (Full Width & Spacious Typography) */}
-                                            <div style={{
-                                              fontSize: '0.92rem',
-                                              color: 'var(--text-primary)',
-                                              lineHeight: 1.75,
-                                              width: '100%',
-                                              wordBreak: 'break-word',
-                                              letterSpacing: '0.01em'
-                                            }}>
+                                            {!welcome && <div className="notice-body">
                                               <FormattedText
-                                                text={selectedNotification.detail_content || selectedNotification.message}
+                                                text={norm.detailContent.trim() || norm.message}
                                                 onNavigate={(targetPath) => {
                                                   const cleanPath = targetPath.startsWith('/') ? targetPath.substring(1) : targetPath;
                                                   const slug = getStoreSlug();
@@ -867,7 +891,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                   }
                                                 }}
                                               />
-                                            </div>
+                                            </div>}
 
                                             {/* Action Section & Dedicated Bottom Footer */}
                                             {(() => {
@@ -998,124 +1022,16 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                               }
 
                                               return (
-                                                <div style={{
-                                                  display: 'flex',
-                                                  flexDirection: 'column',
-                                                  gap: '0.75rem',
-                                                  marginTop: '0.5rem',
-                                                  paddingTop: '1.15rem',
-                                                  borderTop: '1px solid var(--border-light)'
-                                                }}>
-                                                  {norm.isDirectNav && (
-                                                    <button
-                                                      type="button"
-                                                      className="btn-primary"
-                                                      onClick={() => {
-                                                        handleTrackNotifClick(selectedNotification.id);
-                                                        if (norm.isTicketNotif) {
-                                                          handleNavigateToTicketFromNotif(selectedNotification);
-                                                          return;
-                                                        }
-                                                        setSelectedNotification(null);
-                                                        if (norm.subTab) {
-                                                          setAdminSubTab(norm.subTab as any);
-                                                          if (norm.settingsTab) setMobileSettingsTab(norm.settingsTab as any);
-                                                          const slug = getStoreSlug();
-                                                          if (slug) window.history.pushState({}, '', `/${slug}/admin/${norm.subTab}`);
-                                                        }
-                                                      }}
-                                                      style={{
-                                                        padding: '0.85rem 1.25rem',
-                                                        borderRadius: '0.75rem',
-                                                        fontSize: '0.9rem',
-                                                        fontWeight: 800,
-                                                        cursor: 'pointer',
-                                                        boxShadow: '0 4px 14px var(--primary-glow)',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        gap: '0.45rem',
-                                                        width: '100%'
-                                                      }}
-                                                    >
-                                                      <span>{norm.btnLabel}</span>
+                                                <div className="notice-footer">
+                                                  {destination && (
+                                                    <button type="button" className="btn-primary" onClick={() => followAction(selectedNotification, norm)}>
+                                                      {destination}
+                                                      {norm.actionType === 'external_link' ? <ExternalLink size={16} /> : <ArrowRight size={16} />}
                                                     </button>
                                                   )}
-
-                                                  {norm.isExternal && (
-                                                    <button
-                                                      type="button"
-                                                      className="btn-primary"
-                                                      onClick={() => {
-                                                        handleTrackNotifClick(selectedNotification.id);
-                                                        const url = norm.actionUrl;
-                                                        if (url) {
-                                                          handleSafeExternalRedirect(url);
-                                                        }
-                                                      }}
-                                                      style={{
-                                                        padding: '0.85rem 1.25rem',
-                                                        borderRadius: '0.75rem',
-                                                        fontSize: '0.9rem',
-                                                        fontWeight: 800,
-                                                        cursor: 'pointer',
-                                                        boxShadow: '0 4px 14px var(--primary-glow)',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        gap: '0.45rem',
-                                                        width: '100%'
-                                                      }}
-                                                    >
-                                                      <span>{norm.btnLabel}</span>
-                                                    </button>
-                                                  )}
-
-                                                  <button
-                                                    type="button"
-                                                    className="btn-secondary"
-                                                    onClick={() => {
-                                                      setSelectedNotification(null);
-                                                      const slug = getStoreSlug();
-                                                      if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications`);
-                                                    }}
-                                                    style={{
-                                                      minHeight: '44px',
-                                                      padding: '0.7rem 1rem',
-                                                      borderRadius: '0.75rem',
-                                                      fontSize: '0.84rem',
-                                                      fontWeight: 700,
-                                                      cursor: 'pointer',
-                                                      width: '100%',
-                                                      textAlign: 'center',
-                                                      border: '1px solid var(--border-light)',
-                                                      backgroundColor: 'rgba(255, 255, 255, 0.04)'
-                                                    }}
-                                                  >
-                                                    Daftar Notifikasi
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotification.id, title: selectedNotification.title })}
-                                                    style={{
-                                                      minHeight: '44px',
-                                                      padding: '0.7rem 1rem',
-                                                      borderRadius: '0.75rem',
-                                                      fontSize: '0.84rem',
-                                                      fontWeight: 700,
-                                                      cursor: 'pointer',
-                                                      width: '100%',
-                                                      display: 'flex',
-                                                      alignItems: 'center',
-                                                      justifyContent: 'center',
-                                                      gap: '0.4rem',
-                                                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                                                      backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                                                      color: '#ef4444'
-                                                    }}
-                                                  >
-                                                    <Trash2 size={15} />
-                                                    <span>Abaikan Notifikasi</span>
+                                                  <button type="button" className="notice-remove"
+                                                    onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotification.id, title: selectedNotification.title })}>
+                                                    <Trash2 size={15} /> Abaikan notifikasi
                                                   </button>
                                                 </div>
                                               );
@@ -1438,10 +1354,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
 
                                       {/* Notifications List */}
                                       {notifInitialLoading && notifications.length === 0 ? (
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', gap: '0.75rem', color: 'var(--text-secondary)' }}>
-                                          <Loader size={26} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                                          <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Memuat notifikasi...</span>
-                                        </div>
+                                        <MerchantPageLoading />
                                       ) : filteredNotifications.length === 0 ? (
                                         notifSearchQuery.trim() ? (
                                           <div className="glass-panel" style={{ padding: '2.5rem 1.25rem', textAlign: 'center', borderRadius: '1rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient)' }}>
@@ -1497,374 +1410,61 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                               (item.type as any) === 'danger' ||
                                               (item.category || '').toUpperCase() === 'BAHAYA' ||
                                               (item.category || '').toUpperCase() === 'DANGER';
-                                            const isWarningNotif = norm.modCase?.actionTaken === 'warning_issued' || norm.modCase?.actionTaken === 'item_needs_fix' || item.type === 'warning';
+                                            const welcome = freeWelcome(item);
+                                            const description = welcome?.summary || getMobileNotificationDescription(item, norm.modCase);
+                                            const fix = norm.modCase?.actionTaken === 'item_needs_fix';
+                                            const appeal = norm.isModerationNotif && norm.modCase.isAppealEligible;
+                                            const quickAction = fix || appeal;
+                                            const label = norm.hasDetailArticle ? 'Lihat detail' : cleanAction(norm.displayLabel);
+                                            const compact = norm.hasDetailArticle && !isBannedNotif && !norm.isModerationNotif &&
+                                              item.type !== 'warning' && classifyMerchantNotificationBucket(item) === 'system' &&
+                                              !/tenggat|batas waktu|berakhir|kedaluwarsa|jatuh tempo/i.test(item.title + ' ' + description);
+
+                                            function openNotification() {
+                                              handleMarkAsRead(item.id);
+                                              if (norm.hasDetailArticle) {
+                                                setSelectedNotification(item);
+                                                const slug = getStoreSlug();
+                                                if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications?id=${encodeURIComponent(item.id)}`);
+                                                window.scrollTo({ top: 0, behavior: 'instant' });
+                                              } else if (norm.displayType) {
+                                                followAction(item, norm);
+                                              }
+                                            }
 
                                             return (
-                                              <div
-                                                key={item.id}
-                                                className="glass-panel"
-                                                onClick={() => {
-                                                  // Mark as read in state & persist to backend database
-                                                  handleMarkAsRead(item.id);
-
-                                                  if (norm.hasDetailArticle) {
-                                                    setSelectedNotification(item);
-                                                    try {
-                                                      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-                                                    } catch {
-                                                      window.scrollTo(0, 0);
-                                                    }
-                                                    const slug = getStoreSlug();
-                                                    if (slug) {
-                                                      window.history.pushState({}, '', `/${slug}/admin/notifications?id=${item.id}`);
-                                                    }
-                                                    return;
-                                                  }
-
-                                                  if (norm.isTicketNotif) {
-                                                    handleNavigateToTicketFromNotif(item);
-                                                    return;
-                                                  }
-
-                                                  if (norm.isDirectNav && norm.subTab) {
-                                                    if ((settings.is_suspended || settings.dormancy_status === 'suspended') && norm.subTab !== 'help') {
-                                                      showToast('Aksi dinonaktifkan sementara karena status operasional toko sedang dibekukan.', 'error');
-                                                      return;
-                                                    }
-                                                    setAdminSubTab(norm.subTab as any);
-                                                    if (norm.settingsTab) {
-                                                      setMobileSettingsTab(norm.settingsTab as any);
-                                                    }
-                                                    const slug = getStoreSlug();
-                                                    if (slug) {
-                                                      window.history.pushState({}, '', `/${slug}/admin/${norm.subTab}`);
-                                                    }
-                                                    return;
-                                                  }
-
-                                                  if (norm.isExternal && norm.actionUrl) {
-                                                    handleSafeExternalRedirect(norm.actionUrl);
-                                                    return;
-                                                  }
-                                                }}
-                                                style={{
-                                                  padding: '1rem 1.15rem',
-                                                  borderRadius: '0.85rem',
-                                                  border: isBannedNotif
-                                                    ? (item.read ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(239, 68, 68, 0.65)')
-                                                    : item.read
-                                                      ? '1px solid var(--border-light)'
-                                                      : isWarningNotif ? '1px solid #f59e0b' : '1px solid var(--primary)',
-                                                  borderLeft: isBannedNotif
-                                                    ? (!item.read ? '4px solid #ef4444' : '3px solid rgba(239, 68, 68, 0.45)')
-                                                    : !item.read
-                                                      ? (isWarningNotif ? '4px solid #f59e0b' : '4px solid var(--primary)')
-                                                      : '1px solid var(--border-light)',
-                                                  background: isBannedNotif
-                                                    ? 'radial-gradient(ellipse at top left, rgba(239, 68, 68, 0.08) 0%, var(--card-bg-gradient) 70%)'
-                                                    : 'var(--card-bg-gradient)',
-                                                  boxShadow: !item.read
-                                                    ? (isBannedNotif ? '0 4px 18px rgba(239, 68, 68, 0.25)' : isWarningNotif ? '0 4px 18px rgba(245, 158, 11, 0.2)' : '0 4px 18px var(--primary-glow)')
-                                                    : '0 2px 8px rgba(0, 0, 0, 0.04)',
-                                                  cursor: 'pointer',
-                                                  display: 'flex',
-                                                  alignItems: 'center',
-                                                  justifyContent: 'space-between',
-                                                  gap: '0.85rem',
-                                                  position: 'relative',
-                                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
-                                                  WebkitTapHighlightColor: 'transparent',
-                                                  touchAction: 'manipulation'
-                                                }}
-                                              >
-                                                {/* Notification Main Content Container */}
-                                                <div style={{ flex: 1, minWidth: 0 }}>
-                                                  {/* Top Meta Line: Category Badge & Timestamp */}
-                                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', minWidth: 0 }}>
-                                                      {!item.read && (
-                                                        <span style={{
-                                                          width: '7px',
-                                                          height: '7px',
-                                                          borderRadius: '50%',
-                                                          backgroundColor: isBannedNotif ? '#ef4444' : isWarningNotif ? '#f59e0b' : 'var(--primary)',
-                                                          boxShadow: isBannedNotif ? '0 0 6px rgba(239, 68, 68, 0.7)' : isWarningNotif ? '0 0 6px rgba(245, 158, 11, 0.6)' : '0 0 6px var(--primary)',
-                                                          display: 'inline-block'
-                                                        }} />
-                                                      )}
-                                                      <span style={{
-                                                        fontSize: '0.64rem',
-                                                        fontWeight: 800,
-                                                        letterSpacing: '0.04em',
-                                                        textTransform: 'uppercase',
-                                                        padding: '0.12rem 0.5rem',
-                                                        borderRadius: '0.35rem',
-                                                        color: isBannedNotif ? '#ef4444' : norm.categoryColor,
-                                                        backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.12)' : norm.categoryBg,
-                                                        border: isBannedNotif ? '1px solid rgba(239, 68, 68, 0.35)' : `1px solid ${norm.categoryBorder}`
-                                                      }}>
-                                                        {isBannedNotif ? 'KEAMANAN • SANKSI FATAL' : norm.category}
-                                                      </span>
-                                                      {(item.store_title || item.store_slug) && (
-                                                        <span style={{
-                                                          fontSize: '0.62rem',
-                                                          fontWeight: 700,
-                                                          padding: '0.12rem 0.45rem',
-                                                          borderRadius: '0.35rem',
-                                                          backgroundColor: 'var(--bg-deep)',
-                                                          color: 'var(--text-secondary)',
-                                                          border: '1px solid var(--border-light)',
-                                                          maxWidth: '140px',
-                                                          overflow: 'hidden',
-                                                          textOverflow: 'ellipsis',
-                                                          whiteSpace: 'nowrap'
-                                                        }}>
-                                                          {item.store_title || `@${item.store_slug}`}
-                                                        </span>
-                                                      )}
-                                                    </div>
-
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                                      <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                                        {item.timestamp || item.time}
-                                                      </span>
-                                                      <button
-                                                        type="button"
-                                                        aria-label="Abaikan notifikasi"
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          setPendingNotifDelete({ kind: 'single', id: item.id, title: item.title });
-                                                        }}
-                                                        style={{
-                                                          minWidth: '44px',
-                                                          minHeight: '44px',
-                                                          display: 'inline-flex',
-                                                          alignItems: 'center',
-                                                          justifyContent: 'center',
-                                                          borderRadius: '0.5rem',
-                                                          border: '1px solid var(--border-light)',
-                                                          backgroundColor: 'transparent',
-                                                          color: 'var(--text-muted)',
-                                                          cursor: 'pointer'
-                                                        }}
-                                                      >
-                                                        <Trash2 size={13} />
-                                                      </button>
-                                                    </div>
-                                                  </div>
-
-                                                  {/* Full Title (Never truncated) */}
-                                                  <h4 style={{
-                                                    fontSize: '0.92rem',
-                                                    fontWeight: 800,
-                                                    color: 'var(--text-primary)',
-                                                    margin: '0 0 0.3rem 0',
-                                                    lineHeight: 1.35
-                                                  }}>
-                                                    {item.title}
-                                                  </h4>
-
-                                                  {/* Message Body (Deskripsi ringkas & informatif di halaman notifikasi mobile) */}
-                                                  <p style={{
-                                                    fontSize: '0.8rem',
-                                                    color: 'var(--text-secondary)',
-                                                    margin: 0,
-                                                    lineHeight: 1.5,
-                                                    wordBreak: 'break-word',
-                                                    whiteSpace: 'pre-wrap'
-                                                  }}>
-                                                    {getMobileNotificationDescription(item, norm.modCase)}
-                                                  </p>
-
-                                                  {/* Catatan Admin Pengelola Callout Box (Mobile Card) */}
-                                                  {norm.modCase?.notes && !norm.modCase.notes.startsWith('Ditemukan ketidaksesuaian kebijakan') && (
-                                                    <div style={{
-                                                      marginTop: '0.5rem',
-                                                      padding: '0.45rem 0.65rem',
-                                                      borderRadius: '0.5rem',
-                                                      backgroundColor: isBannedNotif
-                                                        ? 'rgba(239, 68, 68, 0.08)'
-                                                        : isWarningNotif
-                                                          ? 'rgba(245, 158, 11, 0.08)'
-                                                          : norm.modCase.isRestored
-                                                            ? 'rgba(16, 185, 129, 0.08)'
-                                                            : 'rgba(255, 255, 255, 0.04)',
-                                                      borderLeft: isBannedNotif
-                                                        ? '3px solid #ef4444'
-                                                        : isWarningNotif
-                                                          ? '3px solid #f59e0b'
-                                                          : norm.modCase.isRestored
-                                                            ? '3px solid #10b981'
-                                                            : '3px solid var(--primary)',
-                                                      fontSize: '0.76rem',
-                                                      color: 'var(--text-primary)',
-                                                      lineHeight: 1.45,
-                                                      fontStyle: 'italic',
-                                                      wordBreak: 'break-word'
-                                                    }}>
-                                                      <span style={{ fontWeight: 800, fontStyle: 'normal', color: isBannedNotif ? '#ef4444' : isWarningNotif ? '#f59e0b' : norm.modCase.isRestored ? '#10b981' : 'var(--primary)' }}>
-                                                        Catatan Admin:{" "}
-                                                      </span>
-                                                      "{norm.modCase.notes}"
-                                                    </div>
+                                              <article key={item.id} className="merchant-notice" data-critical={isBannedNotif}>
+                                                <NoticeMeta item={item} norm={norm} unread={!item.read} />
+                                                <button type="button" className="notice-dismiss" aria-label={`Abaikan notifikasi ${item.title}`}
+                                                  onClick={() => setPendingNotifDelete({ kind: 'single', id: item.id, title: item.title })}>
+                                                  <Trash2 size={16} strokeWidth={1.65} />
+                                                </button>
+                                                <h3>
+                                                  <button className="notice-open" type="button" onClick={openNotification}>
+                                                    {welcome?.title || item.title}
+                                                  </button>
+                                                </h3>
+                                                {description && <p className={compact ? 'notice-excerpt' : undefined}>{description}</p>}
+                                                {norm.modCase?.notes && !description.includes(norm.modCase.notes) &&
+                                                  !norm.modCase.notes.startsWith('Ditemukan ketidaksesuaian kebijakan') && (
+                                                    <p><strong>Catatan admin</strong> {norm.modCase.notes}</p>
                                                   )}
-
-                                                  {/* Action Hint Micro-Pill (Only when actionable) */}
-                                                  {norm.displayType && (
-                                                    norm.modCase?.actionTaken === 'item_needs_fix' ? (
-                                                      <div
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          handleMarkAsRead(item.id);
-                                                          handleOpenFixItem(item);
-                                                        }}
-                                                        style={{
-                                                          marginTop: '0.55rem',
-                                                          display: 'inline-flex',
-                                                          alignItems: 'center',
-                                                          gap: '0.35rem',
-                                                          padding: '0.24rem 0.65rem',
-                                                          borderRadius: '0.45rem',
-                                                          fontSize: '0.72rem',
-                                                          fontWeight: 700,
-                                                          backgroundColor: 'rgba(245, 158, 11, 0.16)',
-                                                          color: '#f59e0b',
-                                                          border: '1px solid rgba(245, 158, 11, 0.4)',
-                                                          cursor: 'pointer',
-                                                          width: 'fit-content'
-                                                        }}
-                                                      >
-                                                        <Edit3 size={12} style={{ strokeWidth: 2.5 }} />
-                                                        <span>Perbaiki Item Sekarang</span>
-                                                        <ArrowRight size={12} style={{ strokeWidth: 2.5 }} />
-                                                      </div>
-                                                    ) : norm.isModerationNotif && norm.modCase.isAppealEligible ? (
-                                                      <div
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          handleMarkAsRead(item.id);
-                                                          handleOpenAppealTicket(item);
-                                                        }}
-                                                        style={{
-                                                          marginTop: '0.55rem',
-                                                          display: 'inline-flex',
-                                                          alignItems: 'center',
-                                                          gap: '0.35rem',
-                                                          padding: '0.24rem 0.65rem',
-                                                          borderRadius: '0.45rem',
-                                                          fontSize: '0.72rem',
-                                                          fontWeight: 700,
-                                                          backgroundColor: 'rgba(244, 63, 94, 0.14)',
-                                                          color: '#f43f5e',
-                                                          border: '1px solid rgba(244, 63, 94, 0.35)',
-                                                          cursor: 'pointer',
-                                                          width: 'fit-content'
-                                                        }}
-                                                      >
-                                                        <Scale size={12} style={{ strokeWidth: 2.5 }} />
-                                                        <span>Ajukan Banding Kepatuhan</span>
-                                                        <ArrowRight size={12} style={{ strokeWidth: 2.5 }} />
-                                                      </div>
-                                                    ) : isBannedNotif ? (
-                                                      <div style={{
-                                                        marginTop: '0.55rem',
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        gap: '0.35rem',
-                                                        padding: '0.24rem 0.65rem',
-                                                        borderRadius: '0.45rem',
-                                                        fontSize: '0.72rem',
-                                                        fontWeight: 700,
-                                                        backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                                        color: '#ef4444',
-                                                        border: '1px solid rgba(239, 68, 68, 0.35)',
-                                                        width: 'fit-content'
-                                                      }}>
-                                                        <FileText size={12} style={{ strokeWidth: 2.3 }} />
-                                                        <span>Lihat Salinan Keputusan</span>
-                                                        <ChevronRight size={12} style={{ strokeWidth: 2.3 }} />
-                                                      </div>
-                                                    ) : (
-                                                      <div
-                                                        onClick={(e) => {
-                                                          e.stopPropagation();
-                                                          handleMarkAsRead(item.id);
-                                                          handleTrackNotifClick(item.id);
-                                                          if (norm.isDirectNav && norm.subTab) {
-                                                            if ((settings.is_suspended || settings.dormancy_status === 'suspended') && norm.subTab !== 'help') {
-                                                              showToast('Aksi dinonaktifkan sementara karena status operasional toko sedang dibekukan.', 'error');
-                                                              return;
-                                                            }
-                                                            setAdminSubTab(norm.subTab as any);
-                                                            if (norm.settingsTab) setMobileSettingsTab(norm.settingsTab as any);
-                                                            const slug = getStoreSlug();
-                                                            if (slug) window.history.pushState({}, '', `/${slug}/admin/${norm.subTab}`);
-                                                          } else if (norm.isExternal && norm.actionUrl) {
-                                                            handleSafeExternalRedirect(norm.actionUrl);
-                                                          } else {
-                                                            setSelectedNotification(item);
-                                                            const slug = getStoreSlug();
-                                                            if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications?id=${item.id}`);
-                                                          }
-                                                        }}
-                                                        style={{
-                                                          marginTop: '0.55rem',
-                                                          display: 'inline-flex',
-                                                          alignItems: 'center',
-                                                          gap: '0.35rem',
-                                                          padding: '0.22rem 0.6rem',
-                                                          borderRadius: '0.45rem',
-                                                          fontSize: '0.72rem',
-                                                          fontWeight: 700,
-                                                          backgroundColor: norm.displayType === 'external'
-                                                            ? 'rgba(59, 130, 246, 0.12)'
-                                                            : norm.displayType === 'navigate'
-                                                              ? 'var(--primary-glow)'
-                                                              : 'rgba(245, 158, 11, 0.12)',
-                                                          color: norm.displayType === 'external'
-                                                            ? 'var(--primary-strong, #1d4ed8)'
-                                                            : norm.displayType === 'navigate'
-                                                              ? 'var(--primary-strong, var(--primary))'
-                                                              : 'var(--status-warning-text, #92400e)',
-                                                          border: `1px solid ${norm.displayType === 'external' ? 'rgba(59, 130, 246, 0.3)' : norm.displayType === 'navigate' ? 'var(--primary-glow)' : 'rgba(245, 158, 11, 0.3)'}`,
-                                                          width: 'fit-content',
-                                                          cursor: 'pointer'
-                                                        }}
-                                                        title={norm.displayType === 'external' ? 'Kunjungi tautan luar' : norm.displayType === 'navigate' ? 'Buka menu terkait' : 'Buka detail notifikasi'}
-                                                      >
-                                                        {norm.displayType === 'detail' && <FileText size={12} style={{ strokeWidth: 2.2 }} />}
-                                                        {norm.displayType === 'navigate' && <Layers size={12} style={{ strokeWidth: 2.2 }} />}
-                                                        {norm.displayType === 'external' && <ExternalLink size={12} style={{ strokeWidth: 2.2 }} />}
-                                                        <span>{norm.displayLabel}</span>
-                                                        {norm.displayType === 'external' && <ExternalLink size={12} style={{ strokeWidth: 2.5 }} />}
-                                                        {norm.displayType === 'navigate' && <ArrowRight size={12} style={{ strokeWidth: 2.5 }} />}
-                                                        {norm.displayType === 'detail' && <ChevronRight size={12} style={{ strokeWidth: 2.5 }} />}
-                                                      </div>
-                                                    )
-                                                  )}
-                                                </div>
-
-                                                {/* Trailing Action Icon Indicator (Clean & High Contrast) */}
-                                                {norm.displayType && (
-                                                  <div style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    flexShrink: 0,
-                                                    width: '32px',
-                                                    height: '32px',
-                                                    borderRadius: '0.55rem',
-                                                    backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-                                                    border: isBannedNotif ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid var(--border-light)',
-                                                    color: isBannedNotif ? 'var(--status-danger-text, #b91c1c)' : norm.displayType === 'external' ? 'var(--primary-strong, #1d4ed8)' : norm.displayType === 'navigate' ? 'var(--primary-strong, var(--primary))' : 'var(--status-warning-text, #92400e)',
-                                                    marginLeft: '0.35rem'
+                                                {quickAction ? (
+                                                  <button type="button" className="notice-action" onClick={() => {
+                                                    handleMarkAsRead(item.id);
+                                                    if (fix) handleOpenFixItem(item);
+                                                    else handleOpenAppealTicket(item);
                                                   }}>
-                                                    {norm.displayType === 'external' && <ExternalLink size={16} />}
-                                                    {norm.displayType === 'navigate' && <ArrowRight size={16} />}
-                                                    {norm.displayType === 'detail' && <ChevronRight size={16} />}
-                                                  </div>
+                                                    {fix ? <Edit3 size={15} /> : <Scale size={15} />}
+                                                    {fix ? 'Perbaiki item' : 'Ajukan banding'}
+                                                  </button>
+                                                ) : label && (
+                                                  <span className="notice-action" aria-hidden="true">
+                                                    {label}
+                                                    {norm.isExternal ? <ExternalLink size={14} /> : <ChevronRight size={15} />}
+                                                  </span>
                                                 )}
-                                              </div>
+                                              </article>
                                             );
                                           })}
 

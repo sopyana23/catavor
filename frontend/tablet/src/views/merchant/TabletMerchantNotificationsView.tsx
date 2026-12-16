@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../../shared/navigation/MerchantPageBoundary';
 import React, { useMemo } from 'react';
 import { FormattedText } from '../../components/FormattedText';
 import { TabletSegmentedPagination } from '../../components/TabletSegmentedPagination';
@@ -794,10 +795,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                 {/* Notifications Feed */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {notifLoading && notifications.length === 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1rem', gap: '0.75rem', color: 'var(--text-muted)' }}>
-                      <RefreshCw size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Memuat notifikasi...</span>
-                    </div>
+                    <MerchantPageLoading />
                   ) : notifications.length === 0 ? (
                     notifSearchQuery.trim() ? (
                       <div style={{ padding: '2.5rem 1rem', textAlign: 'center', borderRadius: '0.85rem', border: '1px dashed var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>

@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../navigation/MerchantPageBoundary';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -1339,20 +1340,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
 
       {/* Main Content Area: Skeleton / Empty State / Populated Campaigns */}
       {loading && campaigns.length === 0 ? (
-        <div
-          data-testid="ads-loading-state"
-          style={{
-            padding: '1.5rem',
-            borderRadius: '0.85rem',
-            backgroundColor: surfaceSubtle,
-            border: `1px solid ${border}`,
-            fontSize: '0.8rem',
-            color: textSecondary,
-            textAlign: 'center',
-          }}
-        >
-          Memuat daftar slot iklan dan kampanye promosi toko...
-        </div>
+        <MerchantPageLoading />
       ) : campaigns.length === 0 ? (
         <div data-testid="ads-empty-state" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* Onboarding Hero Card */}

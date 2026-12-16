@@ -1104,7 +1104,6 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
             </div>
           ) : (
             /* ADMIN DASHBOARD (LOGGED IN & PASSWORD CHANGED) - MODERN SAAS SHELL */
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)' }}>Memuat dashboard toko...</div>}>
             <MerchantAdminShell
               isSuspended={isSuspendedAccount}
               adminTab={adminTab}
@@ -3429,7 +3428,6 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
               )}
 
               {adminTab === 'analytics' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat analitik...</div>}>
                   <AnalyticsPage
                     analyticsData={analyticsData}
                     loading={analyticsLoading}
@@ -3444,12 +3442,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     isMobile={false}
                     onViewProduct={(pId) => fetchDetails(pId)}
                   />
-                </React.Suspense>
               )}
 
               {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && adminTab === 'ads' && (
                 <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat promosi & iklan...</div>}>
                   <MerchantAdsView
                     device="desktop"
                     isDark={themeMode === 'dark'}
@@ -3458,12 +3454,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     settings={{ ...settings, ...platformSettings }}
                     onToast={(msg, type) => showToast(msg, type || 'success')}
                   />
-                  </React.Suspense>
                 </div>
               )}
 
               {adminTab === 'settings' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pengaturan toko...</div>}>
                   <DesktopMerchantSettingsView
                     authFetch={authFetch}
                     fetchMyQuota={fetchMyQuota}
@@ -3498,31 +3492,27 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     storeQuota={storeQuota}
                     storeSlug={storeSlug}
                   />
-                </React.Suspense>
               )}
 
               {/* Dedicated Standalone Categories Tab (Single Clean Header Owned by Manager) */}
               {adminTab === "categories" && (
                 <div style={{ marginTop: "0.25rem" }} className="animate-fade-in">
-                  {<React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat kategori...</div>}>
-  <DesktopCategoryTaxonomyManager
-    catalogMetrics={catalogMetrics}
-    faunas={faunas}
-    getCategoryOptionsForType={getCategoryOptionsForType}
-    handleAddMasterOption={handleAddMasterOption}
-    handleDeleteMasterOption={handleDeleteMasterOption}
-    masterCategoryContextTab={masterCategoryContextTab}
-    newClassInput={newClassInput}
-    setMasterCategoryContextTab={setMasterCategoryContextTab}
-    setNewClassInput={setNewClassInput}
-    setRenameMasterModalData={setRenameMasterModalData}
-  />
-</React.Suspense>}
+                  <DesktopCategoryTaxonomyManager
+                    catalogMetrics={catalogMetrics}
+                    faunas={faunas}
+                    getCategoryOptionsForType={getCategoryOptionsForType}
+                    handleAddMasterOption={handleAddMasterOption}
+                    handleDeleteMasterOption={handleDeleteMasterOption}
+                    masterCategoryContextTab={masterCategoryContextTab}
+                    newClassInput={newClassInput}
+                    setMasterCategoryContextTab={setMasterCategoryContextTab}
+                    setNewClassInput={setNewClassInput}
+                    setRenameMasterModalData={setRenameMasterModalData}
+                  />
                 </div>
               )}
 
               {(adminTab === 'profile' || adminTab === 'audit_logs') && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat akun & keamanan...</div>}>
                   <DesktopAccountSecurityView
                     activityCategory={activityCategory}
                     activityHasMore={activityHasMore}
@@ -3601,12 +3591,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     token={token}
                     userStores={userStores}
                   />
-                </React.Suspense>
               )}
 
               {adminTab === 'policies' && (
                 <ErrorBoundary sectionName="Kebijakan Platform">
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat dokumen kebijakan...</div>}>
                   <PlatformPoliciesView
                     onOpenHelpdesk={() => {
                       setAdminTab('help');
@@ -3614,12 +3602,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       if (slug) window.history.pushState({}, '', `/${slug}/admin/help`);
                     }}
                   />
-                  </React.Suspense>
                 </ErrorBoundary>
               )}
 
               {adminTab === 'notifications' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pusat notifikasi...</div>}>
                   <DesktopMerchantNotificationsView
                     extractTicketFromNotif={extractTicketFromNotif}
                     fetchNotificationsFromBackend={fetchNotificationsFromBackend}
@@ -3667,11 +3653,9 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     totalNotificationsCount={totalNotificationsCount}
                     unreadCount={unreadCount}
                   />
-                </React.Suspense>
               )}
 
               {adminTab === 'help' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pusat bantuan & tiket...</div>}>
                   <DesktopMerchantHelpView
                     adminUser={adminUser}
                     csatComment={csatComment}
@@ -3743,13 +3727,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     tickets={tickets}
                     userStores={userStores}
                   />
-                </React.Suspense>
               )}
 
               {/* TAB 8: PAKET & LANGGANAN TOKO (FULL-PAGE VIEW) */}
               {adminTab === 'subscription' && (
                 <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat paket & langganan...</div>}>
                   <SubscriptionPage
                     currentQuota={storeQuota}
                     plans={subscriptionPlans}
@@ -3777,14 +3759,12 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       });
                     }}
                   />
-                  </React.Suspense>
                 </div>
               )}
 
               {/* TAB 9: STAF & HAK AKSES RBAC (SUPERADMIN ONLY) */}
               {adminTab === 'rbac' && (
                 <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat manajemen staf...</div>}>
                     <AdminRBACManagement
                       token={token || ''}
                       currentUserEmail={adminUser?.email}
@@ -3796,7 +3776,6 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                         });
                       }}
                     />
-                  </React.Suspense>
                 </div>
               )}
 
@@ -3826,7 +3805,6 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
 
               {/* TAB 11: BAGIKAN KATALOG & QR CODE */}
               {adminTab === 'share' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat halaman bagikan katalog...</div>}>
                 <DesktopShareCatalogView
                   storeSlug={storeSlug || ''}
                   storeTitle={settings.store_title}
@@ -3843,12 +3821,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                   customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
                   onToast={showToast}
                 />
-                </React.Suspense>
               )}
               </>
             )}
             </MerchantAdminShell>
-            </React.Suspense>
           )
         )
   );

@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../../shared/navigation/MerchantPageBoundary';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { Headphones, Store, User, Tag, Bot, ShieldCheck, Paperclip, FileText, Image, Eye, Download, Star, Loader, Send, Scale, MessageSquare, ShieldAlert, HelpCircle, ChevronDown, AlertCircle, Info, Upload, Search, Plus, Check, CheckCircle2, X } from 'lucide-react';
 import { getChatFirstName, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
@@ -182,6 +183,11 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
       setIsClosingTicket(false);
     }
   }, [selectedTicket?.id, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
+
+  if (loadingTickets && tickets.length === 0 && ticketPage === 1 && ticketFilter === 'all' &&
+      !ticketSearch && !(selectedTicket || isCreatingTicket || isSuspendedAccountState)) {
+    return <MerchantPageLoading />;
+  }
 
   return (
     <>

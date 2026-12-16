@@ -1196,8 +1196,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
             {/* SUB-TAB 2: SESI & PERANGKAT TERHUBUNG */}
             {profileSubTab === 'devices' && (
               <div className="animate-fade-in">
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<MFASettingsView
+                <MFASettingsView
                   token={token}
                   apiBase="/api"
                   showToast={(type, message) => showToast(message, type as 'success' | 'error')}
@@ -1206,24 +1205,20 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                     onTokenUpdate?.(COOKIE_SESSION_MARKER);
                   }}
                 />
-</React.Suspense>
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletConnectedDevicesView
+                <TabletConnectedDevicesView
                   token={token}
                   showToast={showToast}
                   onLogoutCurrent={onLogout}
                   onLogout={onLogout}
                   onUnauthorized={onUnauthorized}
                 />
-</React.Suspense>
               </div>
             )}
 
             {/* SUB-TAB 3: JEJAK AUDIT & LOG AKTIVITAS */}
             {profileSubTab === 'audit_logs' && (
               <div className="animate-fade-in">
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletAuditLogsView
+                <TabletAuditLogsView
                   token={token}
                   currentUser={adminUser || currentUser}
                   storeSlug={storeSlug}
@@ -1231,15 +1226,13 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                   onLogout={onLogout}
                   onUnauthorized={onUnauthorized}
                 />
-</React.Suspense>
               </div>
             )}
 
             {/* SUB-TAB 4: PENUTUPAN AKUN & KATALOG */}
             {profileSubTab === 'danger' && (
               <div className="animate-fade-in">
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletDangerZoneView
+                <TabletDangerZoneView
                   currentStore={currentStoreObj}
                   currentUser={adminUser || currentUser}
                   userStores={userStores}
@@ -1250,7 +1243,6 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                   onExportCatalogJSON={handleExportCatalogJSON}
                   showToast={showToast}
                 />
-</React.Suspense>
               </div>
             )}
             </div>

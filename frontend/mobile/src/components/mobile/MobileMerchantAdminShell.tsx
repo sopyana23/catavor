@@ -2437,26 +2437,20 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               )}
 
                               {(adminSubTab === 'settings' || adminSubTab === 'profile' || adminSubTab === 'audit_logs' || adminSubTab === 'policies') && (
-                                <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat pengaturan...</div>}>
                                   <MobileMerchantSettingsView ctx={ctx} />
-                                </React.Suspense>
                               )}
 
                               {adminSubTab === 'notifications' && (
-                                <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat notifikasi...</div>}>
                                   <MobileMerchantNotificationsView ctx={ctx} />
-                                </React.Suspense>
                               )}
 
                               {adminSubTab === 'help' && (
-                                <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat pusat bantuan...</div>}>
                                   <MobileMerchantHelpView ctx={ctx} />
-                                </React.Suspense>
                               )}
 
                               {adminSubTab === 'analytics' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
-                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><AnalyticsPage
+                                  <AnalyticsPage
                                     analyticsData={analyticsData}
                                     loading={analyticsLoading}
                                     period={analyticsPeriod}
@@ -2476,13 +2470,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     onViewProduct={(pId) => {
                                       openDetailsSheet(pId);
                                     }}
-                                  /></React.Suspense>
+                                  />
                                 </div>
                               )}
 
                               {adminSubTab === 'subscription' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
-                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><SubscriptionPage
+                                  <SubscriptionPage
                                     currentQuota={storeQuota}
                                     plans={subscriptionPlans}
                                     settings={settings}
@@ -2518,20 +2512,20 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         if (slug) window.history.pushState({}, '', `/${slug}/admin`);
                                       }
                                     }}
-                                  /></React.Suspense>
+                                  />
                                 </div>
                               )}
 
                               {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && adminSubTab === 'ads' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
-                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><MerchantAdsView
+                                  <MerchantAdsView
                                     device="mobile"
                                     isDark={themeMode === 'dark'}
                                     token={token}
                                     storeSlug={storeSlug}
                                     settings={settings}
                                     onToast={(msg, type) => showToast(msg, type || 'success')}
-                                  /></React.Suspense>
+                                  />
                                 </div>
                               )}
 
@@ -2562,7 +2556,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
 
                               {adminSubTab === 'rbac' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
-                                  <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><AdminRBACManagement
+                                  <AdminRBACManagement
                                     token={token || ''}
                                     currentUserEmail={adminUser?.email}
                                     onClose={() => {
@@ -2570,7 +2564,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       const slug = getStoreSlug();
                                       if (slug) window.history.pushState({}, '', `/${slug}/admin`);
                                     }}
-                                  /></React.Suspense>
+                                  />
                                 </div>
                               )}
 

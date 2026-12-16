@@ -3555,7 +3555,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   if (isStoreSuspended) {
     return (
-      <React.Suspense fallback={<div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--bg-deep)", color: "var(--text-muted)" }}>Memuat status toko...</div>}>
         <>
           <TabletSuspendedLockView
             token={token}
@@ -3654,7 +3653,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             />
           )}
         </>
-      </React.Suspense>
     );
   }
 
@@ -5670,9 +5668,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 2: KATEGORI ETALASE (Category Taxonomy Manager - Desktop Parity)
             =================================================================== */}
         {activeTab === 'categories' && (
-        <React.Suspense fallback={<div style={{ padding: '2rem', color: 'var(--text-muted)' }}>Memuat modul...</div>}>
           <TabletMerchantCategoriesView getCategoryOptionsForType={getCategoryOptionsForType} handleAddMasterOption={handleAddMasterOption} handleOpenDeleteMasterOption={handleOpenDeleteMasterOption} isNarrowScreen={isNarrowScreen} isNavExpanded={isNavExpanded} masterCategoryContextTab={masterCategoryContextTab} newCustomCategoryInput={newCustomCategoryInput} products={products} saving={saving} setMasterCategoryContextTab={setMasterCategoryContextTab} setNewCustomCategoryInput={setNewCustomCategoryInput} setRenameMasterModalData={setRenameMasterModalData} />
-        </React.Suspense>
       )}
 
         {/* ===================================================================
@@ -5682,8 +5678,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 3: STATISTIK & TRAFIK BISNIS
             =================================================================== */}
         {activeTab === 'analytics' && (
-          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletAnalyticsView
+          <TabletAnalyticsView
             token={token}
             storeSlug={storeSlug}
             storeTitle={storeSettings.name}
@@ -5696,14 +5691,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               setActiveTab('items');
             }}
           />
-</React.Suspense>
         )}
 
         {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && activeTab === 'ads' && (
           <div style={{ flex: 1, minHeight: 0, height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', width: '100%', boxSizing: 'border-box' }}>
             <div style={{ padding: isNarrowScreen ? '1.15rem 1.15rem 3.5rem 1.15rem' : '2rem 2rem 3.5rem 2rem', maxWidth: '1040px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
-              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<MerchantAdsView
+              <MerchantAdsView
                 device="tablet"
                 compact={isNarrowScreen || isNavExpanded}
                 isDark={isDarkAdmin}
@@ -5712,7 +5705,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 settings={storeSettings}
                 onToast={(msg, type) => showToast(msg, type)}
               />
-</React.Suspense>
             </div>
           </div>
         )}
@@ -5721,17 +5713,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 4: PAKET & KUOTA (Subscription)
             =================================================================== */}
         {activeTab === 'subscription' && (
-        <React.Suspense fallback={<div style={{ padding: '2rem', color: 'var(--text-muted)' }}>Memuat modul...</div>}>
           <TabletMerchantSubscriptionView activeSubView={tabletSubView} cancellingPendingOrderId={cancellingPendingOrderId} categories={categories} copiedTabletRefToast={copiedTabletRefToast} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} formatBytes={formatBytes} handleCancelPendingOrder={handleCancelPendingOrder} handleCloseTabletOrder={handleCloseTabletOrder} handleCloseTabletProof={handleCloseTabletProof} handleOpenTabletOrder={handleOpenTabletOrder} handleOpenTabletProof={handleOpenTabletProof} handleSyncOrder={handleSyncOrder} isNarrowScreen={isNarrowScreen} isNavExpanded={isNavExpanded} onSubViewChange={handleTabletSubViewChange} previewTabletProofImg={previewTabletProofImg} productTotalRecords={productTotalRecords} quota={quota} selectedTabletOrder={selectedTabletOrder} setActiveTab={setActiveTab} setCopiedTabletRefToast={setCopiedTabletRefToast} setIsSubModalOpen={setIsSubModalOpen} setTabletSyncFeedback={setTabletSyncFeedback} showToast={showToast} storeSettings={storeSettings} storeSlug={storeSlug} subscriptionOrders={subscriptionOrders} syncingOrderId={syncingOrderId} tabletPlatformSettings={tabletPlatformSettings} tabletSyncFeedback={tabletSyncFeedback} token={token} />
-        </React.Suspense>
       )}
 
         {/* ===================================================================
             TAB 5: PENGATURAN KATALOG (Settings dengan Tema Dinamis & Parity Desktop)
             =================================================================== */}
         {activeTab === 'settings' && (
-          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletStoreSettingsView
+          <TabletStoreSettingsView
             storeSlug={storeSlug}
             token={token}
             quota={quota}
@@ -5766,25 +5755,20 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }}
             handleUploadImage={handleUploadImage}
           />
-</React.Suspense>
         )}
 
         {/* ===================================================================
             TAB 6: AKUN & KEAMANAN (Profile, Password, Sessions, Danger Zone)
             =================================================================== */}
         {activeTab === 'profile' && (
-        <React.Suspense fallback={<div style={{ padding: '2rem', color: 'var(--text-muted)' }}>Memuat modul...</div>}>
           <TabletMerchantProfileView adminUser={adminUser} backupPasswordError={backupPasswordError} backupPasswordSuccess={backupPasswordSuccess} currentStoreObj={currentStoreObj} currentUser={currentUser} handleAccountDeleted={handleAccountDeleted} handleChangePassword={handleChangePassword} handleExportCatalog={handleExportCatalog} handleExportCatalogJSON={handleExportCatalogJSON} handleSendProfileBackupOTP={handleSendProfileBackupOTP} handleStoreDeleted={handleStoreDeleted} handleUpdateProfileName={handleUpdateProfileName} hasCustomPassword={hasCustomPassword} onLogout={onLogout} onTokenUpdate={onTokenUpdate} onUnauthorized={onUnauthorized} passwordFieldErrors={passwordFieldErrors} passwordForm={passwordForm} profileError={profileError} profileFieldErrors={profileFieldErrors} profileName={profileName} profileOtpCode={profileOtpCode} profileOtpCooldown={profileOtpCooldown} profileOtpError={profileOtpError} profileOtpLoading={profileOtpLoading} profileOtpSent={profileOtpSent} profileOtpSuccess={profileOtpSuccess} profilePasswordMode={profilePasswordMode} profileSubTab={profileSubTab} profileSuccess={profileSuccess} saving={saving} setBackupPasswordError={setBackupPasswordError} setBackupPasswordSuccess={setBackupPasswordSuccess} setPasswordFieldErrors={setPasswordFieldErrors} setPasswordForm={setPasswordForm} setProfileFieldErrors={setProfileFieldErrors} setProfileName={setProfileName} setProfileOtpCode={setProfileOtpCode} setProfileOtpError={setProfileOtpError} setProfileOtpSuccess={setProfileOtpSuccess} setProfilePasswordMode={setProfilePasswordMode} setProfileSubTab={setProfileSubTab} setShowBackupPasswordSection={setShowBackupPasswordSection} setShowConfirmPassword={setShowConfirmPassword} setShowNewPassword={setShowNewPassword} setShowOldPassword={setShowOldPassword} showBackupPasswordSection={showBackupPasswordSection} showConfirmPassword={showConfirmPassword} showNewPassword={showNewPassword} showOldPassword={showOldPassword} showToast={showToast} storeSlug={storeSlug} token={token} updatingProfileName={updatingProfileName} userStores={userStores} />
-        </React.Suspense>
       )}
 
         {/* ===================================================================
             TAB 7: PUSAT NOTIFIKASI TOKO (Redesigned Single-Flow Full-Width Feed)
             =================================================================== */}
         {activeTab === 'notifications' && (
-        <React.Suspense fallback={<div style={{ padding: '2rem', color: 'var(--text-muted)' }}>Memuat modul...</div>}>
           <TabletMerchantNotificationsView fetchNotifications={fetchNotifications} handleMarkAllNotifsRead={handleMarkAllNotifsRead} handleMarkNotifRead={handleMarkNotifRead} handleNavigateSubTabFromNotif={handleNavigateSubTabFromNotif} handleNavigateTicketFromNotif={handleNavigateTicketFromNotif} handleNotifFilterChange={handleNotifFilterChange} handleOpenAppealFromNotif={handleOpenAppealFromNotif} handleOpenFixItemFromNotif={handleOpenFixItemFromNotif} handleTrackNotifClick={handleTrackNotifClick} notifBillingCount={notifBillingCount} notifDebouncedSearch={notifDebouncedSearch} notifFilter={notifFilter} notifFilteredTotal={notifFilteredTotal} notifLimit={notifLimit} notifLoading={notifLoading} notifPage={notifPage} notifReadCount={notifReadCount} notifSearchQuery={notifSearchQuery} notifSecurityCount={notifSecurityCount} notifSupportCount={notifSupportCount} notifSystemCount={notifSystemCount} notifTotal={notifTotal} notifUnreadCount={notifUnreadCount} notifications={notifications} selectedNotif={selectedNotif} setNotifSearchQuery={setNotifSearchQuery} setPendingNotifDelete={setPendingNotifDelete} setSelectedNotif={setSelectedNotif} storeSlug={storeSlug} totalNotifUnread={totalNotifUnread} />
-        </React.Suspense>
       )}
 
         {/* ===================================================================
@@ -5792,8 +5776,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             =================================================================== */}
         {activeTab === 'help' && (
           <ErrorBoundary sectionName="Pusat Bantuan & Tiket">
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletHelpdeskView
+            <TabletHelpdeskView
               token={token}
               storeSlug={storeSlug}
               settings={storeSettings}
@@ -5810,7 +5793,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               externalSseManaged={true}
               isNavExpanded={isNavExpanded}
             />
-</React.Suspense>
           </ErrorBoundary>
         )}
 
@@ -5830,11 +5812,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             boxSizing: 'border-box'
           }}>
             <ErrorBoundary sectionName="Kebijakan Platform">
-              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletPoliciesView
+              <TabletPoliciesView
                 onOpenHelpdesk={() => setActiveTab('help')}
               />
-</React.Suspense>
             </ErrorBoundary>
           </div>
         )}
@@ -5843,8 +5823,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 10: BAGIKAN KATALOG & QR CODE
             =================================================================== */}
         {activeTab === 'share' && (
-          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
-<TabletShareCatalogView
+          <TabletShareCatalogView
             storeSlug={storeSlug || ''}
             storeTitle={storeSettings.name}
             storeLogoUrl={storeSettings.logo_url}
@@ -5860,7 +5839,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             customDomainStatus={storeSettings.custom_domain_status !== 'none' ? storeSettings.custom_domain_status : quota?.custom_domain_status}
             onToast={showToast}
           />
-</React.Suspense>
         )}
       </main>
 

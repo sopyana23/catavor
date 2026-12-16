@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React from 'react';
 import { exportAuditLogsFile, formatAuditDateTimeWIB, MERCHANT_AUDIT_CATEGORIES } from '../../../shared/audit/auditHelpers';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
@@ -1348,7 +1349,9 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                       </div>
 
                       {/* Activity Log Enterprise Data Table */}
-                      {activityLoading && activityLogs.length === 0 ? (
+                      {activityLoading && activityLogs.length === 0 && activityPage === 1 && !activitySearch && activityCategory === 'all' ? (
+                        <MerchantPageLoading />
+                      ) : activityLoading && activityLogs.length === 0 ? (
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 2rem', gap: '0.85rem', color: 'var(--text-secondary)' }}>
                           <Loader size={28} className="animate-spin" style={{ color: 'var(--primary)' }} />
                           <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Memuat log aktivitas...</span>
@@ -1743,7 +1746,6 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
 
                   {/* TAB 3: SESI & PERANGKAT TERHUBUNG (2-Column Balanced Grid) */}
                   {profileSubTab === 'security' && (
-                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pengaturan keamanan...</div>}>
                       <div className="desktop-security-split animate-fade-in">
                         <div style={{ minWidth: 0 }}>
                           <MFASettingsView
@@ -1760,12 +1762,10 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                           <ConnectedDevicesView token={token || ''} apiBase={API_BASE} onLogoutCurrent={handleLogout} showToast={(type, msg) => showToast(msg, type)} />
                         </div>
                       </div>
-                    </React.Suspense>
                   )}
 
                   {/* TAB 4: ZONA BERBAHAYA */}
                   {profileSubTab === 'danger' && (
-                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat zona berbahaya...</div>}>
                       <DangerZoneSettingsView
                         currentStore={
                           (storeSlug
@@ -1786,7 +1786,6 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                         onExportCatalog={handleExportCatalog}
                         showToast={(type, msg) => showToast(msg, type)}
                       />
-                    </React.Suspense>
                   )}
                 </div>
               )

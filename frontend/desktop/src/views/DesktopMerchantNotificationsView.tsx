@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useMemo, useRef } from 'react';
 import { classifyMerchantNotificationBucket } from '../../../shared/broadcast/notificationHelpers';
 import { normalizeNotification } from '../utils/notificationHelpers';
@@ -605,20 +606,7 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
             }}
           >
             {notifInitialLoading && notifications.length === 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: '0.35rem' }}>
-                {[0, 1, 2, 3].map((idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      height: '78px',
-                      borderRadius: '0.68rem',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      border: '1px solid var(--border-light)',
-                      opacity: 0.7 - idx * 0.12
-                    }}
-                  />
-                ))}
-              </div>
+              <MerchantPageLoading />
             ) : normalizedRows.length === 0 ? (
               <div
                 style={{

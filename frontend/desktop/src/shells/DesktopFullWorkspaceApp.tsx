@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { MerchantPageBoundary } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 
 import { Download, ExternalLink } from 'lucide-react';
@@ -2936,7 +2938,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             }}
           />
         ) : view === 'admin' ? (
-          <React.Suspense fallback={desktopLoadingGateNode}>
+          <MerchantPageBoundary fallback={createPortal(desktopLoadingGateNode, document.body)}>
             <DesktopMerchantAdminView
               activityCategory={activityCategory}
               activityHasMore={activityHasMore}
@@ -3232,7 +3234,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               unreadTicketsCount={unreadTicketsCount}
               userStores={userStores}
             />
-          </React.Suspense>
+          </MerchantPageBoundary>
         ) : null
         )}
       </main>

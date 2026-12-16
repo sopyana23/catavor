@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import {
   History,
@@ -440,7 +441,9 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
       </div>
 
       {/* Logs Card List Section */}
-      {loading && logs.length === 0 ? (
+      {loading && logs.length === 0 && page === 1 && !searchQuery && categoryFilter === 'all' ? (
+        <MerchantPageLoading />
+      ) : loading && logs.length === 0 ? (
         <div
           className="glass-panel"
           style={{

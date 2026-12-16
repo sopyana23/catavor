@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -896,6 +897,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     }
     return [1, '...', current - 1, current, current + 1, '...', total];
   };
+
+  if (loading && !analyticsData) return <MerchantPageLoading />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }} className="animate-fade-in">

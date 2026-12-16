@@ -284,7 +284,6 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
       {/* Body Content */}
       {suspendedViewMode === 'appeal' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pusat bantuan...</div>}>
             <TabletHelpdeskView
               token={token}
               storeSlug={storeSlug}
@@ -296,7 +295,6 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
               onUpdateUnreadCount={onUpdateUnreadCount}
               isNavExpanded={false}
             />
-          </React.Suspense>
         </div>
       ) : (
         <div style={{

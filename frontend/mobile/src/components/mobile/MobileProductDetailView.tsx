@@ -17,6 +17,19 @@ import { AdSenseUnit } from '../AdSenseUnit';
 import { VideoPlayerEmbed } from '../VideoEmbed';
 import { checkUrlSecurity } from '../../utils/urlSecurity';
 
+const detailActionStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  color: 'var(--text-primary)',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: '44px',
+  minHeight: '44px',
+  borderRadius: '9999px'
+};
+
 export interface MobileProductDetailViewProps {
   ctx: Record<string, any>;
 }
@@ -181,16 +194,16 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               backdropFilter: 'blur(16px)',
               WebkitBackdropFilter: 'blur(16px)',
               borderBottom: '1px solid var(--border-light)',
-              padding: '0.7rem 1rem',
+              minHeight: '52px',
+              padding: '0 12px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '0.75rem',
-              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.14)',
               boxSizing: 'border-box'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: isAdminDetail ? '0.65rem' : '4px', minWidth: 0, flex: 1 }}>
               <button
                 type="button"
                 onClick={() => smartBack(() => {
@@ -204,14 +217,13 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     );
                   }
                 })}
-                className={isAdminDetail ? undefined : 'btn-back-circle'}
                 aria-label="Kembali"
                 title={isAdminDetail ? 'Kembali ke Daftar Item Admin' : 'Kembali ke Katalog'}
-                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
+                style={isAdminDetail ? { minWidth: '44px', minHeight: '44px', flexShrink: 0 } : detailActionStyle}
               >
-                {isAdminDetail ? <ArrowLeft /> : <ChevronLeft size={20} />}
+                {isAdminDetail ? <ArrowLeft /> : <ChevronLeft size={18} />}
               </button>
-              {!isAdminDetail && <span style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--text-primary)' }}>Detail Item</span>}
+              {!isAdminDetail && <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-primary)' }}>Detail Item</span>}
             </div>
 
             {isAdminDetail && <h2>Detail Item</h2>}
@@ -220,21 +232,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                 type="button"
                 onClick={() => setActionMenuData({ type: 'item', item: selectedFauna })}
                 aria-label="Opsi Item"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--primary-strong, var(--primary))',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minWidth: '44px',
-                  minHeight: '44px',
-                  borderRadius: '9999px'
-                }}
+                style={isAdminDetail ? { ...detailActionStyle, color: 'var(--primary-strong, var(--primary))' } : detailActionStyle}
                 title="Opsi Item"
               >
-                <MoreVertical size={20} />
+                <MoreVertical size={isAdminDetail ? 20 : 18} />
               </button>
             </div>
           </header>
@@ -484,29 +485,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           e.stopPropagation();
                           setActiveImageIndex((currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages);
                         }}
-                        style={{
-                          position: 'absolute',
-                          left: '0.65rem',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          width: '44px',
-                          height: '44px',
-                          minWidth: '44px',
-                          minHeight: '44px',
-                          borderRadius: '50%',
-                          background: 'rgba(15, 23, 42, 0.72)',
-                          backdropFilter: 'blur(8px)',
-                          border: '1px solid rgba(255, 255, 255, 0.2)',
-                          color: '#ffffff',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
-                          zIndex: 5
-                        }}
+                        className="mobile-gallery-arrow"
+                        style={{ left: '0.65rem' }}
                       >
-                        <ChevronLeft size={18} />
+                        <ChevronLeft size={16} aria-hidden="true" />
                       </button>
                     )}
 
@@ -519,46 +501,28 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           e.stopPropagation();
                           setActiveImageIndex((currentImgIdx + 1) % totalGalleryImages);
                         }}
-                        style={{
-                          position: 'absolute',
-                          right: '0.65rem',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          width: '44px',
-                          height: '44px',
-                          minWidth: '44px',
-                          minHeight: '44px',
-                          borderRadius: '50%',
-                          background: 'rgba(15, 23, 42, 0.72)',
-                          backdropFilter: 'blur(8px)',
-                          border: '1px solid rgba(255, 255, 255, 0.2)',
-                          color: '#ffffff',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
-                          zIndex: 5
-                        }}
+                        className="mobile-gallery-arrow"
+                        style={{ right: '0.65rem' }}
                       >
-                        <ChevronRight size={18} />
+                        <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     )}
 
                     {/* Floating Pill Counter */}
-                    {totalGalleryImages >= 1 && (
+                    {totalGalleryImages > 1 && (
                       <div
                         data-gallery-counter="true"
+                        aria-live="polite"
                         style={{
                           position: 'absolute',
                           top: '0.75rem',
                           right: '0.75rem',
-                          background: 'rgba(15, 23, 42, 0.75)',
+                          background: 'rgba(0, 0, 0, 0.58)',
                           backdropFilter: 'blur(8px)',
                           color: '#ffffff',
-                          padding: '0.25rem 0.65rem',
+                          padding: '2px 8px',
                           borderRadius: '9999px',
-                          fontSize: '0.75rem',
+                          fontSize: '0.6875rem',
                           fontWeight: 700,
                           letterSpacing: '0.02em',
                           fontVariantNumeric: 'tabular-nums',
@@ -566,7 +530,6 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           alignItems: 'center',
                           justifyContent: 'center',
                           border: '1px solid rgba(255, 255, 255, 0.18)',
-                          boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
                           pointerEvents: 'none',
                           zIndex: 5
                         }}
@@ -577,6 +540,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
                     {/* Floating Zoom Hint (Bottom-Left) */}
                     <div
+                      key={selectedFauna.id}
+                      className="mobile-gallery-hint"
                       style={{
                         position: 'absolute',
                         bottom: '0.65rem',
@@ -1237,7 +1202,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                     {actionConfig.modalTitle}
                                   </h3>
                                   <span style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
-                                    {actionConfig.badgeText} • Transaksi Resmi
+                                    {actionConfig.badgeText} â€¢ Transaksi Resmi
                                   </span>
                                 </div>
                               </div>
@@ -1486,7 +1451,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                 </h3>
                                 <span style={{ fontSize: '0.68rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {displayedSubView === 'rekber'
-                                    ? `Amanah • Transparan • ${safeGetCleanDomain(platformSettings?.rekber_website_url)}`
+                                    ? `Amanah â€¢ Transparan â€¢ ${safeGetCleanDomain(platformSettings?.rekber_website_url)}`
                                     : actionConfig.marketplaceSubmenuSubtitle(normalizedLinks.length)}
                                 </span>
                               </div>

@@ -1,3 +1,4 @@
+import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -933,6 +934,8 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     }
     return [1, '...', current - 1, current, current + 1, '...', total];
   };
+
+  if (loading && !analyticsData) return <MerchantPageLoading />;
 
   return (
     <div

@@ -18,6 +18,34 @@ import {
   MERCHANT_ADMIN_THEME_STORAGE_KEY,
 } from './merchantAdminThemeCore.ts';
 
+test('merchant routes share the device splash for deferred modules and first data', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const source = (file: string) => fs.readFileSync(path.join(root, file + '.tsx'), 'utf8');
+  const devices = [
+    ['mobile/src/components/mobile/MobileStorefrontAppShell', 'MobileMerchantAdminShell', 'MobileSplashGate', 'mobile/src/components/mobile/MobileMerchantNotificationsView'],
+    ['desktop/src/shells/DesktopFullWorkspaceApp', 'DesktopMerchantAdminView', 'desktopLoadingGateNode', 'desktop/src/views/DesktopMerchantNotificationsView'],
+    ['tablet/src/shells/TabletFullWorkspaceApp', 'TabletMerchantAdmin', 'initializingGateNode', 'tablet/src/views/merchant/TabletMerchantNotificationsView'],
+  ];
+  for (const [shell, route, gate, notifications] of devices) {
+    const boundary = source(shell).match(/<MerchantPageBoundary\b[\s\S]*?<\/MerchantPageBoundary>/g) || [];
+    assert.equal(boundary.length, 1, shell);
+    assert.ok(boundary[0].includes('<' + route), route);
+    assert.ok(boundary[0].includes(gate), gate);
+    assert.match(source(notifications), /notifications\.length === 0 \? \(\s*<MerchantPageLoading/);
+  }
+  for (const file of [
+    'mobile/src/components/mobile/MobileMerchantAdminShell',
+    'mobile/src/components/mobile/MobileMerchantSettingsView',
+    'desktop/src/views/DesktopMerchantAdminView',
+    'desktop/src/views/DesktopAccountSecurityView',
+    'tablet/src/components/TabletMerchantAdmin',
+    'tablet/src/views/merchant/TabletMerchantProfileView',
+  ]) {
+    const inline = source(file).match(/<React\.Suspense fallback=\{<div[^\n]*?Memuat[^<]*<\/div>\}>\s*<\w+/g) || [];
+    assert.deepEqual(inline.filter(entry => !entry.endsWith('<PlatformRolePortal')), [], file);
+  }
+});
+
 function parseHex(hex: string): [number, number, number] {
   const clean = hex.replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
