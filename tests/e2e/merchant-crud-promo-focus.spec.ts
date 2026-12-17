@@ -82,6 +82,15 @@ async function authenticateMerchant(page: Page): Promise<{ slug: string; origin:
   return { slug, origin };
 }
 
+// A fresh E2E merchant has no phone yet. Exercise the same required field on all devices.
+async function fillMissingStoreWhatsApp(page: Page, slug: string) {
+  const input = page.locator('input[type="tel"][placeholder*="812"]:visible');
+  if (await input.count() && !(await input.inputValue()).trim()) {
+    expect(slug, 'Only populate the synthetic test store').toBe('e2e-store');
+    await input.fill('81234567890');
+  }
+}
+
 async function createSeedProductViaApi(
   page: Page,
   opts: { slug: string; origin: string; name: string; initialFocus: string }
@@ -270,12 +279,7 @@ test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () =
       }
       await page.locator('[data-field-key="attr_weight"] input').first().fill('350');
 
-      const waInlineInput = page.locator('input[placeholder*="812"], input[placeholder*="WhatsApp"]').first();
-      if (await waInlineInput.isVisible().catch(() => false)) {
-        if (!(await waInlineInput.inputValue().catch(() => '')).trim()) {
-          await waInlineInput.fill('81234567890');
-        }
-      }
+      await fillMissingStoreWhatsApp(page, slug);
 
       const postPromise = page.waitForResponse(
         (res) => res.url().includes('/api/products') && res.request().method() === 'POST',
@@ -345,6 +349,8 @@ test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () =
       await expect(page.getByText('Titik Fokus (80% 50%)').first()).toBeVisible();
       await page.getByRole('button', { name: 'Selesai' }).first().click();
 
+      await fillMissingStoreWhatsApp(page, slug);
+
       const putPromise = page.waitForResponse(
         (res) => res.url().includes(`/api/products/${createdId}`) && res.request().method() === 'PUT',
         { timeout: 20_000 }
@@ -385,7 +391,9 @@ test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () =
 
     try {
       await page.goto(`/${slug}/admin/items`, { waitUntil: 'domcontentloaded' });
-      const mobileCard = page.locator('.glass-panel').filter({ hasText: uniqueName }).first();
+      const mobileCard = page.locator('.inventory-item').filter({
+        has: page.getByRole('heading', { name: uniqueName, exact: true }),
+      });
       await mobileCard.waitFor({ state: 'visible', timeout: 20_000 });
       await expect(mobileCard).toContainText(/UNGGULAN/i);
       await expect(mobileCard).toContainText(/-40%/);
@@ -412,6 +420,8 @@ test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () =
       await expect(page.getByText('Titik Fokus (50% 15%)').first()).toBeVisible();
       await page.getByRole('button', { name: 'Selesai' }).first().click();
 
+      await fillMissingStoreWhatsApp(page, slug);
+
       const putPromise = page.waitForResponse(
         (res) => res.url().includes(`/api/products/${createdId}`) && res.request().method() === 'PUT',
         { timeout: 20_000 }
@@ -420,11 +430,16 @@ test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () =
       const putRes = await putPromise;
       expect(putRes.ok(), `PUT mobile gagal (${putRes.status()})`).toBe(true);
 
+      // Cards crop to the saved focus. The detail gallery keeps the entire poster in view.
+      await page.goto(`/${slug}`, { waitUntil: 'domcontentloaded' });
+      const cardImage = page.locator('.catavor-product-card').getByRole('img', { name: uniqueName, exact: true });
+      await expect(cardImage).toHaveCSS('object-position', '50% 15%', { timeout: 15_000 });
+
       await page.goto(`/${slug}?item=${createdId}`, { waitUntil: 'domcontentloaded' });
-      const detailHeroImg = page.locator(`img[alt="${uniqueName}"]`).first();
-      await detailHeroImg.waitFor({ state: 'visible', timeout: 15_000 });
-      const detailFocus = await detailHeroImg.evaluate((img) => getComputedStyle(img).objectPosition);
-      expect(detailFocus).toBe('50% 15%');
+      const detailHeroImg = page.locator('.catavor-detail-page').getByRole('img', { name: uniqueName, exact: true });
+      await expect(detailHeroImg).toBeVisible({ timeout: 15_000 });
+      await expect(detailHeroImg).toHaveCSS('object-fit', 'contain');
+      await expect(detailHeroImg).toHaveCSS('object-position', '50% 50%');
 
       const detailHeroInfo = page.locator('.catavor-detail-hero-info').first();
       await expect(detailHeroInfo).toContainText(/UNGGULAN/i);

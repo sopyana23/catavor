@@ -6,7 +6,6 @@ import {
   RefreshCw,
   Scale,
   Search,
-  ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import { ImpactConfirmDialog } from './ImpactConfirmDialog';
@@ -100,7 +99,11 @@ export const AdminAppealsQueuePanel: React.FC<AdminAppealsQueuePanelProps> = ({
   }, [statusFilter, searchQuery, onToast]);
 
   useEffect(() => {
-    void fetchAppeals();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void fetchAppeals();
+    });
+    return () => { cancelled = true; };
   }, [fetchAppeals]);
 
   const handleConfirmDecision = async () => {

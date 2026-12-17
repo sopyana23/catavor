@@ -18,11 +18,9 @@ import type { StoreQuotaData, SubscriptionPlanData } from '../components/Subscri
 import { getStorefrontDefaultWA, parseWAContacts } from '../constants/catalogCoreDefaults';
 import type { Fauna, ItemCategoryType } from '../constants/catalogCoreDefaults';
 import { API_BASE } from '../utils/apiClient';
-import { isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
-import { appendViewParam } from '../utils/authSync';
+import { isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired } from '../utils/appRouteHelpers';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { useModalBackHandler } from '../utils/navigation';
-import { isPlatformAdmin } from '../utils/rbac';
 import {
   parseCatalogFilterFromSearch,
   syncCatalogFilterToBrowserUrl,
@@ -251,9 +249,9 @@ export function useStorefrontCatalog(ctx: {
   const [serverAdminItems, setServerAdminItems] = useState<Fauna[] | null>(null);
   const [serverAdminTotal, setServerAdminTotal] = useState<number | null>(null);
   const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number | null>(null);
-  const [isServerFiltering, setIsServerFiltering] = useState<boolean>(false);
   useLayoutEffect(() => {
-    syncDesktopStickyVisibility();
+    const frame = window.requestAnimationFrame(syncDesktopStickyVisibility);
+    return () => window.cancelAnimationFrame(frame);
   }, [syncDesktopStickyVisibility, serverCatalogItems.length, isCatalogLoading]);
   const availableProductTypes = useMemo(() => {
       if (catalogMetrics?.by_type && Object.keys(catalogMetrics.by_type).length > 0) {
@@ -743,72 +741,72 @@ export function useStorefrontCatalog(ctx: {
         }
       } catch {}
     }, []);
+  const adminQuerySlug = storeSlug || getStoreSlug();
+  const canLoadAdminItems = view === 'admin' && adminTab === 'items'
+    && Boolean(adminQuerySlug) && !isReservedStoreSlug(adminQuerySlug);
+  const adminRequest = useMemo(() => ({
+    view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey,
+    slug: adminQuerySlug, enabled: canLoadAdminItems,
+  }), [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, adminQuerySlug, canLoadAdminItems]);
+  const [settledAdminRequest, setSettledAdminRequest] = useState<typeof adminRequest | null>(null);
+  const isServerFiltering = canLoadAdminItems && settledAdminRequest !== adminRequest;
+
   useEffect(() => {
-      if (view !== 'admin' || adminTab !== 'items') {
-        adminAbortRef.current?.abort();
-        setIsServerFiltering(false);
-        return;
-      }
-      const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
-      if (!slug || isReservedStoreSlug(slug)) {
-        setIsServerFiltering(false);
-        return;
-      }
+    if (!adminRequest.enabled) return;
+    const slug = adminRequest.slug;
+    let cancelled = false;
+    const reqSeq = ++adminReqSeqRef.current;
 
-      let cancelled = false;
-      const reqSeq = ++adminReqSeqRef.current;
-      // Tampilkan indikator loading segera saat user mengetik atau mengganti filter
-      setIsServerFiltering(true);
+    const timer = setTimeout(async () => {
+      adminAbortRef.current?.abort();
+      const controller = new AbortController();
+      adminAbortRef.current = controller;
+      try {
+        const queryParams = new URLSearchParams({
+          view: 'merchant',
+          page: String(adminPage),
+          limit: String(adminPerPage),
+          sort: adminSortBy,
+        });
+        if (adminSearch.trim()) queryParams.set('search', adminSearch.trim());
+        if (adminProductTypeFilter !== 'all') queryParams.set('product_type', adminProductTypeFilter);
+        if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
+        if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
 
-      const timer = setTimeout(async () => {
-        adminAbortRef.current?.abort();
-        const controller = new AbortController();
-        adminAbortRef.current = controller;
-        try {
-          const queryParams = new URLSearchParams({
-            view: 'merchant',
-            page: String(adminPage),
-            limit: String(adminPerPage),
-            sort: adminSortBy,
-          });
-          if (adminSearch.trim()) queryParams.set('search', adminSearch.trim());
-          if (adminProductTypeFilter !== 'all') queryParams.set('product_type', adminProductTypeFilter);
-          if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
-          if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
-
-          const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
-            credentials: 'include',
-            headers: { 'Accept': 'application/json' },
-            signal: controller.signal,
-          });
-          const data = await res.json();
-          if (cancelled || reqSeq !== adminReqSeqRef.current) return;
-          if (data && data.success && Array.isArray(data.data)) {
-            setServerAdminItems(data.data);
-            if (data.pagination) {
-              setServerAdminTotal(data.pagination.total_items ?? data.data.length);
-              setServerAdminTotalPages(data.pagination.total_pages ?? Math.max(1, Math.ceil((data.pagination.total_items ?? data.data.length) / adminPerPage)));
-            }
-          }
-        } catch (err: any) {
-          if (err?.name === 'AbortError' || cancelled) return;
-          console.warn('Failed to fetch server-side admin items:', err);
-        } finally {
-          if (!cancelled && reqSeq === adminReqSeqRef.current) {
-            setIsServerFiltering(false);
+        const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' },
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (cancelled || reqSeq !== adminReqSeqRef.current) return;
+        if (data && data.success && Array.isArray(data.data)) {
+          setServerAdminItems(data.data);
+          if (data.pagination) {
+            setServerAdminTotal(data.pagination.total_items ?? data.data.length);
+            setServerAdminTotalPages(data.pagination.total_pages ?? Math.max(1, Math.ceil((data.pagination.total_items ?? data.data.length) / adminPerPage)));
           }
         }
-      }, 180);
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || cancelled) return;
+        console.warn('Failed to fetch server-side admin items:', err);
+      } finally {
+        if (!cancelled && reqSeq === adminReqSeqRef.current) {
+          setSettledAdminRequest(adminRequest);
+        }
+      }
+    }, 180);
 
-      void Promise.resolve().then(() => {
-        if (!cancelled) void fetchCatalogMetrics(slug);
-      });
-      return () => {
-        cancelled = true;
-        clearTimeout(timer);
-        adminAbortRef.current?.abort();
-      };
-    }, [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchCatalogMetrics(slug);
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      adminAbortRef.current?.abort();
+    };
+  }, [adminRequest, view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
+
   const [adminUser, setAdminUser] = useState<{id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean} | null>(
       () => readSafeLocalJson('catavor_user', null)
     )

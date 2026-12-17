@@ -2258,28 +2258,35 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     latestSetShowStoreSwitcherModal(true);
   }, [adminUser?.id, settings?.store_title, userStores]);
 
-  const [previewVerifyState, setPreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
-    slug: null,
-    status: 'idle',
-  });
   const currentPreviewRouteActive = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
   const targetPreviewSlug = (storeSlug || getStoreSlug() || '').trim().toLowerCase();
 
+  // Only a response for the current route and session can unlock the preview.
+  const previewStoreId = (settings as any)?.id;
+  const previewScope = React.useMemo(
+    () => ({ currentPreviewRouteActive, targetPreviewSlug, isAppInitializing, token, adminUser, userStores, storeId: previewStoreId }),
+    [currentPreviewRouteActive, targetPreviewSlug, isAppInitializing, token, adminUser, userStores, previewStoreId],
+  );
+  const [approvedPreview, setApprovedPreview] = useState<typeof previewScope | null>(null);
+  const previewAllowed = approvedPreview === previewScope;
+
   useEffect(() => {
     if (!currentPreviewRouteActive || !targetPreviewSlug || isReservedStoreSlug(targetPreviewSlug)) {
-      setPreviewVerifyState((prev) => (prev.status === 'idle' && prev.slug === null ? prev : { slug: null, status: 'idle' }));
       return;
     }
     if (isAppInitializing) return;
 
-    if (!token) {
+    // A denied preview can leave a pending 403 in the current shell.
+    // Load the login route with a clean store profile and preserve the return path.
+    const openPreviewLogin = () => {
       const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetPreviewSlug);
       try {
         sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
       } catch {}
-      setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
-      window.history.replaceState({}, '', `/${targetPreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`);
-      setView('admin');
+      window.location.replace(`/${targetPreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`);
+    };
+    if (!token) {
+      openPreviewLogin();
       return;
     }
 
@@ -2288,43 +2295,30 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       token,
       adminUser,
       userStores,
-      settingsStoreId: (settings as any)?.id,
+      settingsStoreId: previewStoreId,
     })) {
-      setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
       window.location.replace(`${buildPublicStorePath(targetPreviewSlug)}${window.location.search}`);
       return;
     }
 
     let cancelled = false;
-    setPreviewVerifyState({ slug: targetPreviewSlug, status: 'checking' });
     void fetchStorePreviewProfile(targetPreviewSlug).then((res) => {
       if (cancelled) return;
       if (res.ok) {
-        setPreviewVerifyState({ slug: targetPreviewSlug, status: 'allowed' });
+        setApprovedPreview(previewScope);
       } else if (res.status === 401) {
-        const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetPreviewSlug);
-        try {
-          sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
-        } catch {}
-        setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
-        window.history.replaceState({}, '', `/${targetPreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`);
-        setView('admin');
+        openPreviewLogin();
       } else if (res.status === 403 || res.status === 404) {
-        setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
+        setApprovedPreview(null);
         window.location.replace(`${buildPublicStorePath(targetPreviewSlug)}${window.location.search}`);
       } else {
-        setPreviewVerifyState({
-          slug: targetPreviewSlug,
-          status: verifyStoreOwnershipForSlug({ slug: targetPreviewSlug, token, adminUser, userStores, settingsStoreId: (settings as any)?.id })
-            ? 'allowed'
-            : 'forbidden',
-        });
+        setApprovedPreview(verifyStoreOwnershipForSlug({ slug: targetPreviewSlug, token, adminUser, userStores, settingsStoreId: previewStoreId }) ? previewScope : null);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [currentPreviewRouteActive, targetPreviewSlug, isAppInitializing, token, adminUser, userStores, (settings as any)?.id]);
+  }, [previewScope, currentPreviewRouteActive, targetPreviewSlug, isAppInitializing, token, adminUser, userStores, previewStoreId]);
 
   // Dynamic Theme Style Resolver for Multi-Tenant Loading Gate Screen
   
@@ -2347,7 +2341,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   if (isAppInitializing) {
     return desktopLoadingGateNode;
   }
-  if (currentPreviewRouteActive && targetPreviewSlug && !isReservedStoreSlug(targetPreviewSlug) && previewVerifyState.status !== 'allowed') {
+  if (currentPreviewRouteActive && targetPreviewSlug && !isReservedStoreSlug(targetPreviewSlug) && !previewAllowed) {
     return desktopLoadingGateNode;
   }
 
@@ -2427,7 +2421,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const isPreviewPathActive = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
   const isPublicPreviewMode = Boolean(
     isPreviewPathActive &&
-    previewVerifyState.status === 'allowed' &&
+    previewAllowed &&
     isStoreOwner &&
     view === 'catalog' &&
     !error

@@ -8,7 +8,7 @@ import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublic
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
 import { resolveCatalogFilterDockState } from '../../../../shared/navigation/smartScrollReveal';
-import { createPreloadableLazy } from '../../../../shared/navigation/preloadableLazy';
+import { mobileStorefrontAboutLazy } from './mobileStorefrontChunks';
 import { useSmoothCatalogTransition } from '../../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
 import { SharedAboutTabSkeleton } from '../../../../shared/theme/SharedAboutTabSkeleton';
@@ -16,15 +16,10 @@ import { PublicVerifiedBadge } from '../../../../shared/compliance/PublicVerifie
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
 import { useModalBackHandler } from '../../utils/navigation';
-import { MobileSplashGate } from './MobileSplashGate';
 
 const MobileImmersiveLightbox = React.lazy(() =>
   import('../MobileImmersiveLightbox').then((m) => ({ default: m.MobileImmersiveLightbox })),
 );
-const mobileStorefrontAboutLazy = createPreloadableLazy(() =>
-  import('./MobileStorefrontAboutTab').then((m) => ({ default: m.MobileStorefrontAboutTab })),
-);
-export const preloadMobileStorefrontAboutTab = mobileStorefrontAboutLazy.preload;
 const MobileStorefrontAboutTab = mobileStorefrontAboutLazy.Component;
 
 export interface MobileStorefrontCatalogViewProps {

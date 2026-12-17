@@ -3,9 +3,10 @@ import '../styles/publicStorefront.css';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { buildCatalogFilterSearch, buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
-import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
+import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
+import { desktopStorefrontAboutLazy } from '../views/desktopStorefrontChunks';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
@@ -18,7 +19,7 @@ import { DesktopNotFoundCard } from '../components/DesktopNotFoundCard';
 import { DesktopStorefrontHeader } from '../components/DesktopStorefrontHeader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
-import { getCatalogItemUnit, getFastStoreLogo } from '../utils/appRouteHelpers';
+import { getCatalogItemUnit } from '../utils/appRouteHelpers';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
@@ -70,9 +71,6 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   const wasDesktopStickyFocusedRef = useRef<boolean>(false);
   const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const detailActionDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [initialGateLogo] = useState<string | null>(() =>
-    initialRoute.slug ? (getFastStoreLogo(initialRoute.slug, undefined) || null) : null,
-  );
   const hasOverlayOpenRef = useRef<boolean>(false);
   const checkHasActiveModalOverlay = useCallback(() => hasOverlayOpenRef.current, []);
 
@@ -95,7 +93,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     if (initialRoute.initialTab === 'about') {
       void Promise.all([
         catalogPromise,
-        import('../views/DesktopStorefrontCatalogView').then((m) => m.preloadDesktopStorefrontAboutTab()),
+        desktopStorefrontAboutLazy.preload(),
       ]).finally(() => {
         if (active) {
           setInitialCatalogChunkReady(true);
@@ -164,12 +162,11 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     );
   });
 
-  const platformBranding = usePlatformBranding({
+  usePlatformBranding({
     syncHead: false,
     isStorefront: true,
     initialSettings: ctrl.platformSettings,
   });
-  const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
 
   const canShowStickyQuickSearch = !ctrl.error && ctrl.activeTab === 'catalog' && !ctrl.selectedFauna && !ctrl.isDetailActive;
   const [prevCanShowStickyQuickSearch, setPrevCanShowStickyQuickSearch] = useState(canShowStickyQuickSearch);
@@ -242,7 +239,8 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   }, [canShowStickyQuickSearch, syncDesktopStickyVisibility]);
 
   useLayoutEffect(() => {
-    syncDesktopStickyVisibility();
+    const frame = window.requestAnimationFrame(syncDesktopStickyVisibility);
+    return () => window.cancelAnimationFrame(frame);
   }, [syncDesktopStickyVisibility, ctrl.serverCatalogItems.length, ctrl.isCatalogLoading, ctrl.totalCatalogItemsCount]);
 
   useLayoutEffect(() => {

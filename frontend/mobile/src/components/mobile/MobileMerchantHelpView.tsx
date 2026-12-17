@@ -106,39 +106,37 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
   );
   const activeAppealSlug = String(storeSlug || getStoreSlug?.() || settings?.slug || 'default').toLowerCase();
   const appealDraftStorageKey = `catavor_appeal_draft_${activeAppealSlug}`;
-  const [appealDraftSavedLocal, setAppealDraftSavedLocal] = React.useState(false);
-  const restoredAppealDraftRef = React.useRef(false);
+  const [savedDraftKey, setSavedDraftKey] = React.useState<string | null>(null);
+  const activeDraftKey = isCreatingTicket && isAppealFormContext ? appealDraftStorageKey : null;
+  const appealDraftSavedLocal = activeDraftKey !== null && savedDraftKey === activeDraftKey;
+  if (savedDraftKey && savedDraftKey !== activeDraftKey) setSavedDraftKey(null);
 
   React.useEffect(() => {
-    if (!isCreatingTicket) {
-      restoredAppealDraftRef.current = false;
-      setAppealDraftSavedLocal(false);
-      return;
+    if (!activeDraftKey) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const message = localStorage.getItem(activeDraftKey);
+        if (message?.trim()) {
+          setNewTicketForm((prev: any) => ({ ...prev, message }));
+          setSavedDraftKey(activeDraftKey);
+        }
+      } catch { /* Storage can be unavailable in private browsing. */ }
+    });
+    return () => { cancelled = true; };
+  }, [activeDraftKey, setNewTicketForm]);
+
+  const saveAppealDraft = (message: string) => {
+    if (!activeDraftKey) return;
+    try {
+      if (message.trim()) localStorage.setItem(activeDraftKey, message);
+      else localStorage.removeItem(activeDraftKey);
+      setSavedDraftKey(message.trim() ? activeDraftKey : null);
+    } catch {
+      setSavedDraftKey(null);
     }
-    if (!isAppealFormContext || restoredAppealDraftRef.current) return;
-    restoredAppealDraftRef.current = true;
-    try {
-      const savedDraft = localStorage.getItem(appealDraftStorageKey);
-      if (savedDraft && savedDraft.trim()) {
-        setNewTicketForm((prev: any) => ({ ...prev, message: savedDraft }));
-        setAppealDraftSavedLocal(true);
-      }
-    } catch { }
-  }, [isCreatingTicket, isAppealFormContext, appealDraftStorageKey, setNewTicketForm]);
-
-  React.useEffect(() => {
-    if (!isCreatingTicket || !isAppealFormContext) return;
-    const msg = String(newTicketForm?.message || '');
-    try {
-      if (msg.trim().length > 0) {
-        localStorage.setItem(appealDraftStorageKey, msg);
-        setAppealDraftSavedLocal(true);
-      } else {
-        localStorage.removeItem(appealDraftStorageKey);
-        setAppealDraftSavedLocal(false);
-      }
-    } catch { }
-  }, [isCreatingTicket, isAppealFormContext, newTicketForm?.message, appealDraftStorageKey]);
+  };
 
   const triggerCloseTicketSheetDismiss = React.useCallback(() => {
     if (isClosingTicket || closeSheetClosing) return;
@@ -182,7 +180,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
     } finally {
       setIsClosingTicket(false);
     }
-  }, [selectedTicket?.id, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
+  }, [selectedTicket, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
 
   if (loadingTickets && tickets.length === 0 && ticketPage === 1 && ticketFilter === 'all' &&
       !ticketSearch && !(selectedTicket || isCreatingTicket || isSuspendedAccountState)) {
@@ -1170,7 +1168,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                   try {
                                                     localStorage.removeItem(appealDraftStorageKey);
                                                   } catch { }
-                                                  setAppealDraftSavedLocal(false);
+                                                  setSavedDraftKey(null);
                                                   const normalizedCreated = normalizeSupportTicket(data.data, adminUser?.name, { isViewed: true });
                                                   showToast(isSuspendedAccount ? 'Permohonan banding berhasil dikirim!' : 'Tiket berhasil dibuat!');
                                                   setIsCreatingTicket(false);
@@ -1416,6 +1414,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                   value={newTicketForm.message}
                                                   onChange={(e) => {
                                                     setNewTicketForm({ ...newTicketForm, message: e.target.value });
+                                                    saveAppealDraft(e.target.value);
                                                     if (ticketFieldErrors.message) setTicketFieldErrors((prev: any) => ({ ...prev, message: undefined }));
                                                   }}
                                                   style={{ fontSize: '0.84rem', resize: 'vertical', minHeight: isAppealFormContext ? '140px' : '100px', borderRadius: '0.65rem', padding: '0.75rem 0.85rem', ...catalogInvalidInputStyle(ticketFieldErrors.message) }}

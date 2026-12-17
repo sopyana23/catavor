@@ -104,18 +104,6 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   const filteredStores = stores.filter((st) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    const filteredBannedStores = (bannedStores || []).filter((bs) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (bs.store_title && bs.store_title.toLowerCase().includes(q)) ||
-      (bs.slug && bs.slug.toLowerCase().includes(q)) ||
-      (bs.case_number && bs.case_number.toLowerCase().includes(q))
-    );
-  });
-
-  const effectiveCanCreateStore = canCreateStore !== false && bannedStores.length === 0;
-
   return (st.store_title && st.store_title.toLowerCase().includes(q)) ||
            (st.slug && st.slug.toLowerCase().includes(q));
   }).sort((a, b) => {
@@ -329,18 +317,6 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   ? 'Informasi Profil Katalog'
                   : 'Pemberitahuan Kepatuhan Platform';
 
-            const filteredBannedStores = (bannedStores || []).filter((bs) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (bs.store_title && bs.store_title.toLowerCase().includes(q)) ||
-      (bs.slug && bs.slug.toLowerCase().includes(q)) ||
-      (bs.case_number && bs.case_number.toLowerCase().includes(q))
-    );
-  });
-
-  const effectiveCanCreateStore = canCreateStore !== false && bannedStores.length === 0;
-
   return (
               <div 
                 role="status"
@@ -482,18 +458,6 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
               const isCurrent = effectiveActiveSlug && store.slug.toLowerCase() === effectiveActiveSlug.toLowerCase();
               const isHovered = hoveredStoreId === store.id;
               const isSwitching = switchingSlug === store.slug;
-
-              const filteredBannedStores = (bannedStores || []).filter((bs) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (bs.store_title && bs.store_title.toLowerCase().includes(q)) ||
-      (bs.slug && bs.slug.toLowerCase().includes(q)) ||
-      (bs.case_number && bs.case_number.toLowerCase().includes(q))
-    );
-  });
-
-  const effectiveCanCreateStore = canCreateStore !== false && bannedStores.length === 0;
 
   return (
                 <div

@@ -341,7 +341,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
     } finally {
       setIsClosingTicket(false);
     }
-  }, [selectedTicket?.id, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
+  }, [selectedTicket, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
 
   React.useEffect(() => {
     if (selectedTicket || loadingTickets || !filteredTickets || filteredTickets.length === 0) return;

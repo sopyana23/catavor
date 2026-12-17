@@ -169,14 +169,17 @@ export const TabletFullWorkspaceApp: React.FC = () => {
   }, [isAppInitializing, isCatalogChooser, isCheckoutRoute, isRegisterRoute, isLoginRoute, token, currentUser, navigateTo]);
 
   const isStorePreviewRoute = Boolean(activeSlug) && isPreviewPathname(currentPath);
-  const [previewVerifyState, setPreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
-    slug: null,
-    status: 'idle',
-  });
+
+  // Only a response for the current route and session can unlock the preview.
+  const previewScope = React.useMemo(
+    () => ({ isStorePreviewRoute, activeSlug, isAppInitializing, token, currentUser }),
+    [isStorePreviewRoute, activeSlug, isAppInitializing, token, currentUser],
+  );
+  const [approvedPreview, setApprovedPreview] = useState<typeof previewScope | null>(null);
+  const previewAllowed = approvedPreview === previewScope;
 
   useEffect(() => {
     if (!isStorePreviewRoute || !activeSlug) {
-      setPreviewVerifyState((prev) => (prev.status === 'idle' && prev.slug === null ? prev : { slug: null, status: 'idle' }));
       return;
     }
     if (isAppInitializing) return;
@@ -184,7 +187,6 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     const cleanSlug = activeSlug.trim().toLowerCase();
     if (!token) {
       const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(cleanSlug);
-      setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
       navigateTo(`/${cleanSlug}/login?next=${encodeURIComponent(nextSafe)}`);
       return;
     }
@@ -196,37 +198,30 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     } catch {}
 
     if (currentUser && !verifyStoreOwnershipForSlug({ slug: cleanSlug, token, adminUser: currentUser, userStores: parsedUserStores })) {
-      setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
       window.location.replace(`${buildPublicStorePath(cleanSlug)}${window.location.search}`);
       return;
     }
 
     let cancelled = false;
-    setPreviewVerifyState({ slug: cleanSlug, status: 'checking' });
     void fetchStorePreviewProfile(cleanSlug).then((res) => {
       if (cancelled) return;
       if (res.ok) {
-        setPreviewVerifyState({ slug: cleanSlug, status: 'allowed' });
+        setApprovedPreview(previewScope);
       } else if (res.status === 401) {
         const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(cleanSlug);
-        setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
+        setApprovedPreview(null);
         navigateTo(`/${cleanSlug}/login?next=${encodeURIComponent(nextSafe)}`);
       } else if (res.status === 403 || res.status === 404) {
-        setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
+        setApprovedPreview(null);
         window.location.replace(`${buildPublicStorePath(cleanSlug)}${window.location.search}`);
       } else {
-        setPreviewVerifyState({
-          slug: cleanSlug,
-          status: verifyStoreOwnershipForSlug({ slug: cleanSlug, token, adminUser: currentUser, userStores: parsedUserStores })
-            ? 'allowed'
-            : 'forbidden',
-        });
+        setApprovedPreview(verifyStoreOwnershipForSlug({ slug: cleanSlug, token, adminUser: currentUser, userStores: parsedUserStores }) ? previewScope : null);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [isStorePreviewRoute, activeSlug, isAppInitializing, token, currentUser, navigateTo]);
+  }, [previewScope, isStorePreviewRoute, activeSlug, isAppInitializing, token, currentUser, navigateTo]);
 
   const initializingGateNode = (
     <TabletAppInitializingGate
@@ -246,7 +241,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
   if (activeSlug && !isStoreAdminRoute && !isLoginRoute && !isPlatformAdminPath) {
     if (isStorePreviewRoute) {
-      if (previewVerifyState.status !== 'allowed') {
+      if (!previewAllowed) {
         return initializingGateNode;
       }
       return (

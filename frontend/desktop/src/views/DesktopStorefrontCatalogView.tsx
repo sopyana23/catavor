@@ -8,7 +8,7 @@ import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEm
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
-import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
+import { desktopStorefrontAboutLazy } from './desktopStorefrontChunks';
 import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { SharedAboutTabSkeleton } from '../../../shared/theme/SharedAboutTabSkeleton';
@@ -23,8 +23,6 @@ import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
 import { Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, LogIn, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
-const desktopStorefrontAboutLazy = createPreloadableLazy(() => import('../views/DesktopStorefrontAboutTab').then(m => ({ default: m.DesktopStorefrontAboutTab })));
-export const preloadDesktopStorefrontAboutTab = desktopStorefrontAboutLazy.preload;
 const DesktopStorefrontAboutTab = desktopStorefrontAboutLazy.Component;
 const ResponsiveImageLightbox = React.lazy(() => import('../../../shared/media/ResponsiveImageLightbox').then(m => ({ default: m.ResponsiveImageLightbox })))
 

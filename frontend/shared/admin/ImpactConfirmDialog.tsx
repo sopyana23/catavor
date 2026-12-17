@@ -55,15 +55,16 @@ export const ImpactConfirmDialog: React.FC<ImpactConfirmDialogProps> = ({
 }) => {
   const isMobile = device === 'mobile';
   const sheet = useMobileBottomSheetPhysics(isMobile, open, onCancel, busy);
+  const dismiss = sheet.dismissSmoothly;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) sheet.dismissSmoothly();
+      if (e.key === 'Escape' && !busy) dismiss();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, busy, sheet.dismissSmoothly]);
+  }, [open, busy, dismiss]);
 
   if (!open) return null;
   const accentColor =

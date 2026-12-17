@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { computeFilterGlideTarget } from './smartScrollReveal';
 
 export interface SmoothCatalogTransitionOptions {
@@ -40,8 +40,9 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
   const pendingFilterGlideRef = useRef<boolean>(false);
   const cushionReleaseTimerRef = useRef<number | null>(null);
   const settleTimerRef = useRef<number | null>(null);
+  const settleFrameRef = useRef<number | null>(null);
 
-  const releaseCushion = () => {
+  const releaseCushion = useCallback(() => {
     if (cushionReleaseTimerRef.current !== null && typeof window !== 'undefined') {
       window.clearTimeout(cushionReleaseTimerRef.current);
       cushionReleaseTimerRef.current = null;
@@ -49,16 +50,17 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
     if (resultsStageRef.current) {
       resultsStageRef.current.style.minHeight = '';
     }
-  };
+  }, [resultsStageRef]);
 
   useEffect(() => {
     return () => {
       releaseCushion();
+      if (settleFrameRef.current !== null) window.cancelAnimationFrame(settleFrameRef.current);
       if (settleTimerRef.current !== null && typeof window !== 'undefined') {
         window.clearTimeout(settleTimerRef.current);
       }
     };
-  }, []);
+  }, [releaseCushion]);
 
   // A detail link can remount the catalog with an unchanged filter signature.
   useEffect(() => {
@@ -88,7 +90,7 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
       window.removeEventListener('wheel', onUserScrollIntent);
       window.removeEventListener('touchstart', onUserScrollIntent);
     };
-  }, []);
+  }, [releaseCushion]);
 
   // Keep pre-shrink stage height warm while settled, and lock cushion immediately when a new filter begins
   useLayoutEffect(() => {
@@ -149,10 +151,12 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
         // Subtle entrance settle animation on freshly filtered results
         if (typeof window !== 'undefined') {
           if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
+        if (settleFrameRef.current !== null) window.cancelAnimationFrame(settleFrameRef.current);
+        settleFrameRef.current = window.requestAnimationFrame(() => {
+          settleFrameRef.current = null;
           setIsSettling(true);
-          settleTimerRef.current = window.setTimeout(() => {
-            setIsSettling(false);
-          }, 260);
+          settleTimerRef.current = window.setTimeout(() => setIsSettling(false), 260);
+        });
         }
       }
 
@@ -163,7 +167,7 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
     }
 
     prevLoadingRef.current = isCatalogLoading;
-  }, [enabled, filterSignature, isCatalogLoading, resultCount, topOffsetPx]);
+  }, [releaseCushion, resultsStageRef, inlineFilterRef, enabled, filterSignature, isCatalogLoading, resultCount, topOffsetPx]);
 
   return { isSettling };
 }

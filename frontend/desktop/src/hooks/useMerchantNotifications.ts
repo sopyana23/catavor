@@ -4,7 +4,6 @@ import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/
 import { notifyUnauthorized } from '../utils/apiClient';
 import { checkIsStoreSuspended } from '../utils/appRouteHelpers';
 import { useModalBackHandler } from '../utils/navigation';
-import { normalizeNotification } from '../utils/notificationHelpers';
 import { classifyMerchantNotificationBucket, type NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 

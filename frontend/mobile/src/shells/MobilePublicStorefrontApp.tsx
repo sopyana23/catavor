@@ -4,6 +4,7 @@ import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/br
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
+import { mobileStorefrontAboutLazy, mobileStorefrontCatalogLazy } from '../components/mobile/mobileStorefrontChunks';
 import { sanitizePublicRekberHref } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
@@ -121,11 +122,11 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
       });
     } else {
       const catImports: Array<Promise<any>> = [
-        import('../components/mobile/MobileStorefrontAppShell').then((m) => m.preloadMobileStorefrontCatalogView()),
+        mobileStorefrontCatalogLazy.preload(),
       ];
       if (initialRoute.initialTab === 'about') {
         catImports.push(
-          import('../components/mobile/MobileStorefrontCatalogView').then((m) => m.preloadMobileStorefrontAboutTab()),
+          mobileStorefrontAboutLazy.preload(),
         );
       }
       void Promise.all(catImports).finally(() => {

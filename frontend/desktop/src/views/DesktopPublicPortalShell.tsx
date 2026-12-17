@@ -580,7 +580,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
 
         {portalTab === 'login' && (
           <ErrorBoundary sectionName="Halaman Masuk">
-          {Boolean(token) ? (
+          {token ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem 1.5rem', minHeight: 'calc(100vh - 120px)', alignItems: 'center' }}>
             <div style={{ textAlign: 'center', color: '#475569' }}>
               <Loader2 size={32} className="animate-spin" style={{ color: '#2563eb', margin: '0 auto 0.85rem' }} />

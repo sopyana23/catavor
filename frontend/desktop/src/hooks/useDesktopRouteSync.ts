@@ -980,7 +980,6 @@ export function useDesktopRouteSync(ctx: {
           showStoreSwitcherModal,
           storeSlug: latestStoreSlug,
           token: latestToken,
-          userStores,
         } = latestRef.current.ctx;
         const latestFwdRef = latestRef.current.fwdRef;
         const fetchDetails = (...args: any[]) => latestFwdRef.current.fetchDetails(...args);
@@ -1231,24 +1230,6 @@ export function useDesktopRouteSync(ctx: {
               } else {
                 setActivePublicTab('catalog');
               }
-            } else if (sub === 'preview') {
-            setView('catalog');
-            const previewSub = parsedPub.sub || '';
-            if (previewSub === 'about') {
-              setActivePublicTab('about');
-              if (parsedPub.subSub === 'share' || parsedPub.subSub === 'qrcode' || parsedPub.subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
-                setShowQRModal(true);
-              } else {
-                setShowQRModal(false);
-              }
-            } else if (previewSub === 'share' || previewSub === 'qrcode' || previewSub === 'qr') {
-              setActivePublicTab('about');
-              setShowQRModal(true);
-            } else if (previewSub === 'sightings') {
-              setActivePublicTab('sightings');
-            } else {
-              setActivePublicTab('catalog');
-            }
           } else if (sub === 'about') { setView('catalog'); setActivePublicTab('about'); }
             else if (sub === 'sightings') { setView('catalog'); setActivePublicTab('sightings'); }
             else { setView('catalog'); setActivePublicTab('catalog'); }

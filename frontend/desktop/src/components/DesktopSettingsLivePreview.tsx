@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle, ExternalLink, Globe, LayoutTemplate, MapPin, MessageCircle, Palette, Sparkles, Store } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, Globe, LayoutTemplate, MapPin, Sparkles } from 'lucide-react';
 import { computeStoreProfileCompleteness } from '../../../shared/store/storeProfileCompleteness';
 import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import {

@@ -271,6 +271,11 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
   waitingUserTicketsCount,
 }) => {
   const chatStreamRef = React.useRef<HTMLDivElement | null>(null);
+  const [slaNow, setSlaNow] = React.useState(Date.now);
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setSlaNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [showFilters, setShowFilters] = React.useState(false);
   const selectedTicketId = selectedTicket?.id ?? null;
   const selectedMessageCount = Array.isArray(selectedTicket?.messages) ? selectedTicket.messages.length : 0;
@@ -321,7 +326,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
       );
     }
     if (ticket.status === 'open' && ticket.sla_due_at) {
-      const diffMin = Math.round((new Date(ticket.sla_due_at).getTime() - Date.now()) / (1000 * 60));
+      const diffMin = Math.round((new Date(ticket.sla_due_at).getTime() - slaNow) / (1000 * 60));
       if (diffMin <= 0) {
         return (
           <span

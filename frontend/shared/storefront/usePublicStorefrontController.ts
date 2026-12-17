@@ -758,7 +758,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         }
       }
     },
-    [apiBase, storeSlug, trackAnalytics],
+    [apiBase, storeSlug, trackAnalytics, showToast],
   );
 
   // Hydrate initial ?item=<id> deep-link on boot

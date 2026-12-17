@@ -1,4 +1,3 @@
-import { stageDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { CATALOG_TYPE_OPTIONS } from '../utils/tabletMerchantAdminHelpers';
 import { validateProfileNameField } from '../../../shared/validation/commonFormValidation';

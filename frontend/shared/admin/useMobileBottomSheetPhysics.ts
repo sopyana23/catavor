@@ -35,13 +35,17 @@ export function useMobileBottomSheetPhysics(
   const dragYRef = useRef(0);
   const closeTimerRef = useRef<number | null>(null);
 
+  if ((!open || !enabled) && (dragY !== 0 || isDragging || isClosing || isEntered)) {
+    setDragY(0);
+    setIsDragging(false);
+    setIsClosing(false);
+    setIsEntered(false);
+  }
+
   useEffect(() => {
     if (!open || !enabled) {
-      setDragY(0);
       dragYRef.current = 0;
-      setIsDragging(false);
-      setIsClosing(false);
-      setIsEntered(false);
+      dragStartYRef.current = null;
       return;
     }
     const raf = window.requestAnimationFrame(() => {
