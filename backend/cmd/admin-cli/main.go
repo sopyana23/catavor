@@ -42,6 +42,7 @@ type cliOptions struct {
 	TicketID                     string
 	ApprovedBy                   string
 	ApproverTOTP                 string
+	ApproverTOTPStdin            bool
 	AppEnv                       string
 	MFAKeyMaterial               string
 	EmergencySingleAdminOverride bool
@@ -70,10 +71,15 @@ func parseCLIFlags(args []string, getenv func(string) string, errOut io.Writer) 
 	fs.StringVar(&opts.PasswordFlag, "password", "", "DEPRECATED (dilarang di production/staging): Kata sandi via argumen CLI; gunakan -password-stdin atau ADMIN_CLI_PASSWORD")
 	fs.StringVar(&opts.TicketID, "ticket", "", "Nomor tiket insiden keamanan untuk audit Break-Glass MFA (contoh: INC-2026-001)")
 	fs.StringVar(&opts.ApprovedBy, "approved-by", "", "Email Superadmin kedua penyetuju pemulihan Break-Glass MFA (Dual-Control)")
-	fs.StringVar(&opts.ApproverTOTP, "approver-totp", "", "Kode TOTP 6 digit aktif milik Superadmin kedua (-approved-by) untuk otorisasi Dual-Control")
+	fs.BoolVar(&opts.ApproverTOTPStdin, "approver-totp-stdin", false, "Baca kode TOTP penyetuju dari satu baris STDIN tanpa memasukkannya ke argumen proses")
 	fs.BoolVar(&opts.EmergencySingleAdminOverride, "emergency-single-admin-override", false, "Override darurat hanya bila jumlah Superadmin aktif ber-MFA di sistem < 2")
 
 	if err := fs.Parse(args); err != nil {
+		return opts, err
+	}
+	if opts.ApproverTOTPStdin && (!opts.ResetMFA || opts.EmergencySingleAdminOverride || opts.List || opts.Migrate || opts.BootstrapSchema || opts.CheckGoLive || opts.PasswordStdin || opts.PasswordFlag != "") {
+		err := errors.New("-approver-totp-stdin khusus untuk -reset-mfa dengan persetujuan kedua")
+		fmt.Fprintln(fs.Output(), err)
 		return opts, err
 	}
 	if getenv != nil {
@@ -129,6 +135,14 @@ func runAdminCLI(db *gorm.DB, opts cliOptions, stdin io.Reader, stdout, stderr i
 		return executeCheckGoLive(db, opts, stdout, stderr)
 	}
 	if opts.ResetMFA {
+		if opts.ApproverTOTPStdin {
+			code, err := readApproverTOTP(stdin)
+			if err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			opts.ApproverTOTP = code
+		}
 		return executeBreakGlassMFAReset(db, opts, stdout, stderr)
 	}
 
@@ -492,6 +506,22 @@ func executeProvisionSuperadmin(db *gorm.DB, opts cliOptions, stdin io.Reader, s
 	return 0
 }
 
+func readApproverTOTP(stdin io.Reader) (string, error) {
+	invalid := errors.New("masukkan enam digit TOTP penyetuju melalui STDIN")
+	if stdin == nil {
+		return "", invalid
+	}
+	line, err := bufio.NewReader(io.LimitReader(stdin, 9)).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", invalid
+	}
+	code := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+	if len(code) != 6 || strings.Trim(code, "0123456789") != "" {
+		return "", invalid
+	}
+	return code, nil
+}
+
 func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.Writer) int {
 	targetEmail, err := normalizeValidEmail(opts.Email)
 	if err != nil {
@@ -526,12 +556,12 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	now := time.Now().UTC()
 
 	// SECURITY (AUDIT-MED-04): pada mode Dual-Control, wajibkan pembuktian kepemilikan TOTP aktif
-	// dari Superadmin kedua (-approver-totp) sebelum transaksi reset dibuka, agar kegagalan brute-force
+	// dari Superadmin kedua (-approver-totp-stdin) sebelum transaksi reset dibuka, agar kegagalan brute-force
 	// tercatat secara durable pada tabel lockout dan tidak ter-rollback.
 	if !opts.EmergencySingleAdminOverride {
 		approverTOTP := strings.TrimSpace(opts.ApproverTOTP)
 		if approverTOTP == "" {
-			fmt.Fprintln(stderr, "[GAGAL] Mode Dual-Control mewajibkan -approver-totp (kode TOTP 6 digit aktif milik Superadmin penyetuju).")
+			fmt.Fprintln(stderr, "[GAGAL] Mode Dual-Control mewajibkan -approver-totp-stdin (kode TOTP 6 digit aktif milik Superadmin penyetuju).")
 			return 1
 		}
 		keyMaterial := strings.TrimSpace(opts.MFAKeyMaterial)

@@ -311,7 +311,7 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 		t.Fatal("single-admin override must be rejected when 2 enrolled superadmins exist")
 	}
 
-	// 2b. Dual-Control TANPA -approver-totp WAJIB ditolak (AUDIT-MED-04).
+	// 2b. Dual-Control TANPA -approver-totp-stdin WAJIB ditolak (AUDIT-MED-04).
 	out.Reset()
 	errBuf.Reset()
 	if code := runAdminCLI(db, cliOptions{
@@ -347,13 +347,13 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 	out.Reset()
 	errBuf.Reset()
 	if code := runAdminCLI(db, cliOptions{
-		ResetMFA:       true,
-		Email:          adminA.Email,
-		TicketID:       "INC-2026-103",
-		ApprovedBy:     adminB.Email,
-		ApproverTOTP:   validCodeB,
-		MFAKeyMaterial: fixtureMaterial,
-	}, nil, &out, &errBuf); code != 0 {
+		ResetMFA:          true,
+		Email:             adminA.Email,
+		TicketID:          "INC-2026-103",
+		ApprovedBy:        adminB.Email,
+		ApproverTOTPStdin: true,
+		MFAKeyMaterial:    fixtureMaterial,
+	}, strings.NewReader(validCodeB+"\n"), &out, &errBuf); code != 0 {
 		t.Fatalf("dual-control break-glass reset failed: %s", errBuf.String())
 	}
 

@@ -61,6 +61,21 @@ func (gormZerologWriter) Printf(format string, args ...interface{}) {
 	log.Warn().Str("component", "gorm").Msg(msg)
 }
 
+// When a separate migrator owns DDL, the server must still reject drift before serving traffic.
+func verifyRuntimeSchema(db *gorm.DB, appEnv string) error {
+	switch appEnv {
+	case "production", "prod", "staging":
+		issues, err := VerifyProductionSchema(db)
+		if err != nil {
+			return fmt.Errorf("verifikasi skema runtime: %w", err)
+		}
+		if len(issues) != 0 {
+			return fmt.Errorf("skema runtime belum siap: %s", strings.Join(issues, " | "))
+		}
+	}
+	return nil
+}
+
 func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("database configuration unavailable")
@@ -101,6 +116,10 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 
 	if cfg.SkipDBMigrate || os.Getenv("SKIP_DB_MIGRATE") == "true" {
+		if err := verifyRuntimeSchema(db, cfg.AppEnv); err != nil {
+			_ = sqlDB.Close()
+			return nil, err
+		}
 		DB = db
 		log.Info().Msg("PostgreSQL connected successfully (DB migrations completely SKIPPED via SKIP_DB_MIGRATE)")
 		return db, nil

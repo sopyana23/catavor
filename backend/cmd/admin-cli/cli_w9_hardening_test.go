@@ -33,7 +33,6 @@ func TestW9_CLI_FlagParsingAndRedisInitPredicate(t *testing.T) {
 		"-password", "FlagPass!2026",
 		"-ticket", "INC-2026-900",
 		"-approved-by", "approver@catavor.com",
-		"-approver-totp", "654321",
 		"-emergency-single-admin-override",
 	}, env, &errOut)
 	if err != nil {
@@ -45,7 +44,7 @@ func TestW9_CLI_FlagParsingAndRedisInitPredicate(t *testing.T) {
 		opts.Email != "ops@catavor.com" || opts.Name != "Ops Root" ||
 		opts.PasswordFlag != "FlagPass!2026" || opts.PasswordEnv != "EnvSecret!2026" ||
 		opts.TicketID != "INC-2026-900" || opts.ApprovedBy != "approver@catavor.com" ||
-		opts.ApproverTOTP != "654321" {
+		opts.ApproverTOTPStdin {
 		t.Fatalf("parsed opts mismatch: %+v", opts)
 	}
 
