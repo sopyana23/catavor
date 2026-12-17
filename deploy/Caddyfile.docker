@@ -10,7 +10,8 @@
 		ask http://catavor:8000/internal/tls-ask?secret={$CUSTOM_DOMAIN_TLS_ASK_SECRET:}
 	}
 	servers {
-		import /etc/caddy/cloudflare-ips.caddy
+		import /etc/caddy/cloudflare-ips.caddy trusted_proxies static
+		client_ip_headers CF-Connecting-IP
 		protocols h1 h2 h3
 		timeouts {
 			read_body 30s

@@ -1,0 +1,199 @@
+"""Offline release checks. All service commands operate on temporary fixtures."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+DEPLOY = Path(__file__).resolve().parent
+
+
+class ReleaseControls(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.env = {
+            "PATH": f"{self.bin}:/usr/bin:/bin",
+            "TMPDIR": str(self.root),
+            "HOME": str(self.root),
+            "APP_USER": "catavor-test-no-such-user",
+            "TRACE": str(self.root / "trace"),
+            "ENV_FILE": str(self.root / "config"),
+            "INSTALL_ROOT": str(self.root / "active"),
+            "BACKUP_DIR": str(self.root / "backups"),
+        }
+
+    def script(self, path, body):
+        path.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
+        path.chmod(0o755)
+
+    def cutover(self, **env):
+        root = self.root
+        (root / "backend").mkdir()
+        (root / "deploy").mkdir()
+        for device in ("desktop", "mobile", "tablet"):
+            (root / "frontend" / device).mkdir(parents=True)
+            (root / "public" / device).mkdir(parents=True)
+        active = root / "active/bin"
+        active.mkdir(parents=True)
+        (active / "catavor-server").write_text("original")
+        (root / "config").write_text(
+            f"STORAGE_LOCAL_ROOT={root}/data\nSTORAGE_PRIVATE_ROOT={root}/private\n"
+        )
+        self.script(root / "deploy/preflight-check.sh", "true")
+        script = root / "deploy/backup-and-cutover.sh"
+        shutil.copyfile(DEPLOY / script.name, script)
+        self.script(active / "catavor-admin-cli", """
+echo "active $*" >> "$TRACE"
+test "$1 $2" = "-check-go-live -require-mfa-enrolled"
+test "$FAIL_AT" != active""")
+        self.script(self.bin / "candidate", """
+echo "candidate $*" >> "$TRACE"
+if [[ "$1" == -check-go-live ]]; then
+    test "$2" = -require-mfa-enrolled
+    test "$FAIL_AT" != candidate
+fi""")
+        self.script(self.bin / "go", """
+while [[ "$1" != -o ]]; do shift; done
+cp "$TMPDIR/bin/candidate" "$2" """)
+        self.script(self.bin / "pg_dump", 'echo dump >> "$TRACE"; echo data > "${!#}"')
+        self.script(self.bin / "psql", 'echo f')
+        self.script(self.bin / "systemctl", 'echo "service $*" >> "$TRACE"; test "$1" != is-active')
+        self.script(self.bin / "curl", 'echo health >> "$TRACE"')
+        self.script(self.bin / "runuser", 'shift 3; exec "$@"')
+        for tool in ("pg_restore", "npm", "chgrp"):
+            self.script(self.bin / tool, "true")
+        result = subprocess.run(["bash", script], env={**self.env, **env}, cwd=root,
+                                capture_output=True, text=True, timeout=10)
+        success = env.get("FAIL_AT") == "none"
+        self.assertEqual(result.returncode, 0 if success else 2, result.stderr)
+        self.assertEqual((active / "catavor-server").read_text() == "original", not success)
+        trace = root / "trace"
+        return trace.read_text().splitlines() if trace.exists() else []
+
+    def test_missing_quorum_stops_before_backup(self):
+        self.assertEqual(self.cutover(FAIL_AT="active"),
+                         ["active -check-go-live -require-mfa-enrolled"])
+
+    def test_failed_candidate_stops_before_install_or_restart(self):
+        self.assertEqual(self.cutover(FAIL_AT="candidate"), [
+            "active -check-go-live -require-mfa-enrolled", "dump",
+            "candidate -migrate", "candidate -check-go-live -require-mfa-enrolled",
+        ])
+
+    def test_success_rechecks_strict_gate_after_readiness(self):
+        self.assertEqual(self.cutover(FAIL_AT="none"), [
+            "active -check-go-live -require-mfa-enrolled", "dump", "candidate -migrate",
+            "candidate -check-go-live -require-mfa-enrolled", "service daemon-reload",
+            "service restart catavor.service", "health", "health",
+            "candidate -check-go-live -require-mfa-enrolled",
+        ])
+
+    def test_bootstrap_refuses_existing_install(self):
+        self.assertEqual(self.cutover(BOOTSTRAP_EMPTY_DB="1"), [])
+
+    def test_offline_media_inventory(self):
+        source, restored = self.root / "source", self.root / "restored"
+        def item(key, digest="a"):
+            return json.dumps(dict(key="private/" + key, bytes=19, sha256=digest * 64)) + "\n"
+        source.write_text(item("a") + item("b") + item("c"))
+        for content, code in [(source.read_text(), 0), (item("a") + item("c", "b") + item("d"), 1),
+                              (item("a") * 2, 2), (item("b") + item("a"), 2), ("{}", 2)]:
+            restored.write_text(content)
+            result = subprocess.run(["python3", DEPLOY / "verify_media_restore.py", source, restored],
+                                    env=self.env, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, code)
+            self.assertNotIn("private/", result.stdout + result.stderr)
+            if code == 1:
+                self.assertEqual(json.loads(result.stdout), dict(matched=1, missing=1, extra=1, changed=1))
+
+    def test_caddy_candidate_and_rollback(self):
+        config = self.root / "etc-caddy"
+        config.mkdir()
+        target = config / "cloudflare-ips.caddy"
+        target.write_text("previous")
+        self.ranges()
+        self.script(self.bin / "curl", """
+case "$4" in
+    */ips-v4) cp "$TMPDIR/v4" "$6" ;;
+    */ips-v6) cp "$TMPDIR/v6" "$6" ;;
+    *) if [[ "$(grep -c reload "$TRACE")" = 1 ]]; then echo "$FIRST_STATUS"; else echo "$SECOND_STATUS"; fi ;;
+esac""")
+        self.script(self.bin / "caddy", """
+test "$1" = validate
+test "$(grep -c 'import cloudflare-ips.caddy.tmp ' "$5")" = 3
+echo validated >> "$TRACE"
+test "$VALID" = yes""")
+        self.script(self.bin / "systemctl", """
+if [[ "$1" == reload ]]; then echo reload >> "$TRACE"; fi""")
+        trace = self.root / "trace"
+        current = (DEPLOY / "Caddyfile").read_text()
+        for config_text, valid, first, second, code, reloads in [
+            ("# no import", "yes", 200, 200, 1, 0),
+            ("import cloudflare-ips.caddy", "yes", 200, 200, 1, 0),
+            (current.replace("@staging_direct_origin_bypass", "@missing"), "yes", 200, 200, 1, 0),
+            (current, "no", 200, 200, 1, 0),
+            (current, "yes", 302, 200, 2, 2),
+            (current, "yes", 503, 503, 3, 2),
+            (current, "yes", 200, 200, 0, 1),
+        ]:
+            with self.subTest(valid=valid, first=first, second=second, expected=code):
+                trace.write_text("")
+                (config / "Caddyfile").write_text(config_text)
+                env = dict(self.env, PROXY_TYPE="caddy", CADDY_DIR=str(config),
+                           DEPLOY_DIR=str(self.root), VALID=valid,
+                           FIRST_STATUS=str(first), SECOND_STATUS=str(second))
+                check = subprocess.run(["bash", DEPLOY / "update-cloudflare-ips.sh"], env=env,
+                                       capture_output=True, text=True, timeout=10)
+                self.assertEqual(check.returncode, code, check.stderr)
+                self.assertEqual(trace.read_text().splitlines().count("reload"), reloads)
+                if code:
+                    self.assertEqual(target.read_text(), "previous")
+                else:
+                    self.assertTrue(target.read_text().startswith("{args[:]} "))
+                self.assertFalse((self.root / target.name).exists())
+
+    def test_edge_ranges_are_shared_with_nginx_and_both_hostnames(self):
+        cidrs, _, _ = self.ranges()
+        nginx = [l.split()[1].rstrip(";") for l in (DEPLOY / "cloudflare-ips.conf")
+                 .read_text().splitlines() if l.strip().startswith("set_real_ip_from ")]
+        self.assertCountEqual(cidrs, nginx)
+        caddy = (DEPLOY / "Caddyfile").read_text()
+        self.assertEqual(caddy.count("import cloudflare-ips.caddy "), 3)
+        for matcher in ("direct_origin_bypass", "staging_direct_origin_bypass"):
+            self.assertIn(f"import cloudflare-ips.caddy @{matcher} not remote_ip 127.0.0.1 ::1", caddy)
+        self.assertFalse(any(cidr in caddy for cidr in cidrs))
+
+    def ranges(self):
+        ranges = next(line.split()[1:] for line in (DEPLOY / "cloudflare-ips.caddy")
+                      .read_text().splitlines() if line.startswith("{args[:]} "))
+        v4 = self.root / "v4"
+        v6 = self.root / "v6"
+        v4.write_text("\n".join(x for x in ranges if ":" not in x))
+        v6.write_text("\n".join(x for x in ranges if ":" in x))
+        return ranges, v4, v6
+
+    def test_bad_range_preserves_previous_snippet(self):
+        ranges, v4, v6 = self.ranges()
+        env = dict(self.env, PROXY_TYPE="none", DEPLOY_DIR=str(self.root),
+                   CF_IPS_V4_FILE=str(v4), CF_IPS_V6_FILE=str(v6))
+        command = ["bash", DEPLOY / "update-cloudflare-ips.sh"]
+        subprocess.run(command, env=env, check=True, timeout=10)
+        result = self.root / "test-output/cloudflare-ips.test.caddy"
+        good = result.read_bytes()
+        self.assertTrue(all(x.encode() in good for x in ranges))
+        original = v4.read_text()
+        for bad in ["0.0.0.0/0", "10.0.0.0/8", original.splitlines()[0], "103.21.244.0/23", "invalid"]:
+            v4.write_text(original + "\n" + bad)
+            check = subprocess.run(command, env=env, capture_output=True, timeout=10)
+            self.assertNotEqual(check.returncode, 0)
+            self.assertEqual(result.read_bytes(), good)
+
+
+if __name__ == "__main__":
+    unittest.main()

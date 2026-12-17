@@ -4,20 +4,27 @@
 # ==============================================================================
 
 [Unit]
-Description=Update Cloudflare Trusted Edge Subnets for Catavor Proxy & UFW
+Description=Update Cloudflare Trusted Edge Subnets for Catavor Proxy
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 User=root
-Environment="PROXY_TYPE=nginx"
-Environment="DEPLOY_DIR=/opt/catavor/deploy"
-# Untuk Caddy di Ubuntu systemd (/etc/caddy/Caddyfile), aktifkan: Environment="CADDY_DIR=/etc/caddy"
+Environment="PROXY_TYPE=caddy"
+Environment="DEPLOY_DIR=/etc/caddy"
+Environment="CADDY_DIR=/etc/caddy"
 Environment="CATAVOR_HEALTH_URL=http://127.0.0.1:8000/healthz"
-ExecStart=/usr/bin/env bash /opt/catavor/deploy/update-cloudflare-ips.sh
-# Opsional: buka komentar baris berikut untuk menyegarkan aturan UFW otomatis setelah daftar IP diperbarui:
-# ExecStartPost=/usr/bin/env bash /opt/catavor/deploy/setup-ufw-cloudflare.sh
+ExecStart=/usr/bin/bash /usr/local/libexec/catavor/update-cloudflare-ips.sh
+NoNewPrivileges=true
+PrivateTmp=true
+# Caddy opens its access log even during validation. Never write the live log as root.
+TemporaryFileSystem=/var/log/caddy:rw,nosuid,nodev,noexec,size=8M,mode=0700
+Environment="XDG_DATA_HOME=/tmp/caddy-data" "XDG_CONFIG_HOME=/tmp/caddy-config"
+TimeoutStartSec=120s
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc/caddy
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=catavor-cf-sync

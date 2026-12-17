@@ -21,12 +21,17 @@ Dokumen ini memandu eksekusi **5 Gerbang Operasional Go-Live** untuk peluncuran 
 ## Jalur A — Deployment VPS Linux Native (Ubuntu 22.04 / 24.04 / Debian 12)
 
 ### 1. Siapkan Pengguna Sistem & Direktori Terisolasi
+
+Contoh pemasangan di bawah berlaku untuk mesin baru. Untuk VPS yang sudah melayani trafik, siapkan akses konsol, salinan konfigurasi, hasil latihan restore, jendela dan jalur pemulihan yang disetujui. Verifikasi ACL, tautan simbolis dan pemilik setiap direktori induk. Jangan menjalankan langkah instalasi awal di host yang sedang aktif.
+
 ```bash
 sudo useradd --system --user-group --home-dir /opt/catavor --shell /usr/sbin/nologin catavor || true
 sudo mkdir -p /etc/catavor /opt/catavor/{bin,public,deploy} /var/lib/catavor/{storage,private_storage} /var/backups/catavor
 sudo chmod 0750 /etc/catavor /var/lib/catavor/storage
 sudo chmod 0700 /var/lib/catavor/private_storage /var/backups/catavor
-sudo chown -R catavor:catavor /opt/catavor /var/lib/catavor
+sudo chown root:root /opt/catavor /opt/catavor/{bin,public,deploy}
+sudo chmod 0755 /opt/catavor /opt/catavor/{bin,public,deploy}
+sudo chown catavor:catavor /var/lib/catavor/{storage,private_storage}
 ```
 
 ### 2. Gate #1 — Bangkitkan Rahasia Produksi (CSPRNG 256-bit)
@@ -47,49 +52,52 @@ Edit `/etc/catavor/.env.production` untuk menyesuaikan:
 
 ### 3. Gate #4 — Kunci Firewall Origin UFW & Reverse Proxy + Cloudflare Timer
 1. Pasang sertifikat Cloudflare Origin CA di `/etc/ssl/catavor/origin-cert.pem` (`0644`) dan `/etc/ssl/catavor/origin-key.pem` (`0600`). Set mode SSL/TLS di dashboard Cloudflare ke **Full (Strict)** dan terapkan aturan WAF dari `deploy/cloudflare-waf-rules.md`.
-2. Uji lalu aktifkan firewall UFW khusus subnet resmi Cloudflare:
+2. Verifikasi arsitektur domain dengan [opsi WAF](cloudflare-waf-rules.md). Jika domain merchant masih menuju origin secara langsung, tahan pembatasan 80/443 ke Cloudflare sampai semua domain dan pembaruan sertifikat diuji atau pengecualian disahkan. Catat status Gate 4 secara terpisah. Jangan mengubah firewall atau SSH saat mengganti timer.
+3. Jalankan pembaru dari paket yang telah direview dan diverifikasi di lokasi milik root. Unit bawaan sekarang untuk Caddy dengan `/etc/caddy/Caddyfile` yang mengimpor satu daftar CIDR relatif untuk trusted proxies dan kedua hostname utama. Nginx memerlukan penyesuaian `PROXY_TYPE`, `DEPLOY_DIR`, `ReadWritePaths` dan uji ulang tersendiri. Uji di replika host sebelum menjadwalkan penggantian unit.
+
    ```bash
-   # Uji kering terlebih dahulu (ganti CIDR IP SSH bastion/kantor Anda):
-   DRY_RUN=1 ADMIN_SSH_CIDR="203.0.113.10/32" bash deploy/setup-ufw-cloudflare.sh
-   # Terapkan aturan:
-   sudo ADMIN_SSH_CIDR="203.0.113.10/32" bash deploy/setup-ufw-cloudflare.sh
-   ```
-3. Salin skrip & unit systemd termasuk pembaru mingguan CIDR Cloudflare:
-   ```bash
-   sudo cp -a deploy/* /opt/catavor/deploy/
-   sudo cp deploy/catavor.service /etc/systemd/system/
-   sudo cp deploy/catavor-cloudflare-ips.{service,timer} /etc/systemd/system/
-   sudo systemctl daemon-reload
-   sudo systemctl enable catavor.service
-   sudo systemctl enable --now catavor-cloudflare-ips.timer
+   sudo install -d -o root -g root -m 0755 /usr/local/libexec/catavor
+   sudo install -o root -g root -m 0755 deploy/update-cloudflare-ips.sh /usr/local/libexec/catavor/
+   sudo install -o root -g root -m 0644 deploy/catavor-cloudflare-ips.{service,timer} /etc/systemd/system/
+   sudo systemd-analyze verify /etc/systemd/system/catavor-cloudflare-ips.{service,timer}
    ```
 
-### 4. Gate #2 & #3 — Eksekusi Preflight, Backup `pg_dump`, Migrasi, & Cutover
+   **Format baru Caddy harus dipasang berpasangan.** Pada host lama, pertahankan pengaturan lokal, sertifikat, log, endpoint internal dan domain khusus. Uji terlebih dahulu di salinan terisolasi dengan versi Caddy yang sama. Di bagian servers, gunakan `import cloudflare-ips.caddy trusted_proxies static` diikuti `client_ip_headers CF-Connecting-IP`. Di masing-masing blok domain, ganti baris daftar IP lama dengan `import cloudflare-ips.caddy @direct_origin_bypass not remote_ip 127.0.0.1 ::1` dan `import cloudflare-ips.caddy @staging_direct_origin_bypass not remote_ip 127.0.0.1 ::1` sesuai hostname. Berkas bersama harus dimulai dengan `{args[:]}` pada baris data. Pertahankan blok penolakan asli. Lihat [aturan import Caddy](https://caddyserver.com/docs/caddyfile/directives/import).
+
+   Jangan mengganti cuplikan secara terpisah atau menyalin Caddyfile contoh di atas konfigurasi aktif. Dalam jendela yang disetujui, pastikan timer dan job idle, cadangkan kedua berkas beserta hak aksesnya, validasi pasangan baru dengan `caddy validate --adapter caddyfile` dan cocokkan hasil adaptasi kedua matcher. Sebelum reload, siapkan pengembalian pasangan sebelumnya. Verifikasi health dan readiness kedua layanan, custom domain, serta jalur validasi sertifikat setelah reload. Jika gagal, pulihkan dan validasi kedua berkas sebelum reload ulang. Timer baru memerlukan ketiga import. Jadwalkan aktivasi unit secara terpisah dari perubahan jaringan dan pastikan lokasi log validasi sementara sesuai host.
+
+   Konfirmasi checksum, kepemilikan, sumber CIDR dan unit efektif termasuk drop-in. Jika verifikasi gagal, pulihkan salinan aman sebelum memuat ulang systemd. Saat unit idle dan perubahan disetujui, muat ulang definisi systemd. Periksa waktu eksekusi berikutnya sebelum mengaktifkan timer baru karena `Persistent=true` dapat langsung memicu sinkronisasi. Unit yang sudah terjadwal cukup diverifikasi. Setelah eksekusi normal, cocokkan hasil, healthcheck dan konfigurasi Caddy. Hindari salinan balik ke direktori aplikasi.
+
+### 4. Gate #2 dan #3 untuk upgrade dan instalasi baru
+
+Gunakan skrip ini hanya dari sumber bersih yang sudah dilatih di lab dengan proxy yang benar. Skrip membangun ulang paket secara lokal. Jangan gunakan untuk promosi artefak yang wajib identik, rilis statis, atau host aktif dengan jalur biner yang dapat ditulis akun layanan. Upgrade memeriksa skema dan kuorum MFA ketat menggunakan CLI terpasang sebelum backup, CLI kandidat sesudah migrasi sebelum instalasi, lalu CLI terpasang setelah readiness. Jika migrasi selesai tetapi pemeriksaan berikutnya gagal, pertahankan artefak lama dan evaluasi kompatibilitas skema. Jangan mencoba ulang secara otomatis.
+
 - **Untuk upgrade / cutover database eksisting** (otomatis membuat backup `pg_dump -Fc` + verifikasi SHA-256 sebelum migrasi):
   ```bash
-  sudo ENV_FILE=/etc/catavor/.env.production PROXY_TYPE=nginx bash deploy/backup-and-cutover.sh
+  sudo ENV_FILE=/etc/catavor/.env.production PROXY_TYPE=caddy bash deploy/backup-and-cutover.sh
   ```
 - **Untuk instalasi perdana pada database PostgreSQL kosong** (menginisialisasi skema penuh + matriks RBAC + paket dasar tanpa akun/toko demo):
   ```bash
-  sudo BOOTSTRAP_EMPTY_DB=1 ENV_FILE=/etc/catavor/.env.production PROXY_TYPE=nginx bash deploy/backup-and-cutover.sh
+  sudo BOOTSTRAP_EMPTY_DB=1 ENV_FILE=/etc/catavor/.env.production PROXY_TYPE=caddy bash deploy/backup-and-cutover.sh
   ```
+
+Mode bootstrap menolak database berisi relasi pengguna, biner lama dan layanan aktif. Setelah inisialisasi, skrip berhenti dengan status 2 sebelum restart. Onboarding dilakukan melalui akses privat pada instalasi baru. Verifikasi Gate 5 secara terpisah sebelum mengizinkan trafik publik.
 
 ### 5. Gate #5 — Onboarding Minimal 2 Akun Superadmin & Verifikasi Akhir
 Jangan pernah mengoperasikan produksi hanya dengan 1 akun Superadmin (mencegah lockout tunggal):
 ```bash
-# Buat Superadmin #1 dan #2 secara aman melalui STDIN (tanpa membocorkan password di ps aux):
-sudo systemd-run --pipe --wait -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
+# Ulangi secara terpisah per pengelola sah. Ganti alamat dan nama.
+set -o pipefail
+sudo -v
+systemd-ask-password "Kata sandi Superadmin" | sudo -n systemd-run --uid=catavor --pipe --wait --collect \
+  -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
   /opt/catavor/bin/catavor-admin-cli -email "ops-primary@domainanda.com" -name "Primary Superadmin" -password-stdin
-# (Ketik passphrase kuat >= 12 karakter lalu tekan Enter & Ctrl+D)
-
-sudo systemd-run --pipe --wait -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
-  /opt/catavor/bin/catavor-admin-cli -email "ops-secondary@domainanda.com" -name "Secondary Superadmin" -password-stdin
 ```
 Selanjutnya:
 1. Kedua Superadmin login melalui browser produksi -> sistem otomatis menahan penerbitan sesi dan mengarahkan ke pendaftaran wajib MFA TOTP -> pindai QR pada dua perangkat fisik terpisah dan simpan **10 Backup Codes** di brankas terpisah.
 2. Jalankan audit final Go-Live (wajib keluar dengan kode `0` / `[SIAP GO-LIVE]`):
    ```bash
-   sudo systemd-run --pipe --wait -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
+   sudo systemd-run --uid=catavor --pipe --wait --collect -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
      /opt/catavor/bin/catavor-admin-cli -check-go-live -require-mfa-enrolled
    ```
 
@@ -122,10 +130,10 @@ Selanjutnya:
    ```
 5. Buat minimal 2 akun Superadmin dan verifikasi kesiapan akhir:
    ```bash
-   printf '%s\n' '<PASSPHRASE_KUAT_ADMIN_1>' | docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
+   systemd-ask-password "Kata sandi pengelola pertama" | docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
      exec -T catavor /app/catavor-admin-cli -email "ops-primary@domainanda.com" -name "Primary Superadmin" -password-stdin
 
-   printf '%s\n' '<PASSPHRASE_KUAT_ADMIN_2>' | docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
+   systemd-ask-password "Kata sandi pengelola kedua" | docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
      exec -T catavor /app/catavor-admin-cli -email "ops-secondary@domainanda.com" -name "Secondary Superadmin" -password-stdin
 
    # Setelah kedua Superadmin login & mengaktifkan TOTP MFA:
@@ -140,23 +148,25 @@ Selanjutnya:
 Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perangkat autentikator **sekaligus** seluruh kode cadangan (Backup Codes):
 1. Verifikasi identitas pemohon secara out-of-band (panggilan video + tiket insiden resmi, misal `INC-2026-042`).
 2. Minta persetujuan dari **Superadmin aktif kedua** yang sudah memiliki MFA aktif (`-approved-by`). Sistem menolak *self-approval*.
-3. Eksekusi reset teraudit:
-   ```bash
-   # VPS Systemd:
-   sudo systemd-run --pipe --wait -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
-     /opt/catavor/bin/catavor-admin-cli \
-     -reset-mfa \
-     -email "staf-terkunci@domainanda.com" \
-     -ticket "INC-2026-042" \
-     -approved-by "ops-secondary@domainanda.com"
+3. Pastikan CLI sudah mendukung `-approver-totp-stdin`. Pengelola kedua yang sah memasukkan kode sendiri melalui prompt tersembunyi. Gunakan satu jalur pada terminal tepercaya. Jangan kirim kode lewat chat, variabel lingkungan, argumen atau log.
 
-   # Atau Docker Compose:
-   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
-     exec catavor /app/catavor-admin-cli \
-     -reset-mfa \
-     -email "staf-terkunci@domainanda.com" \
-     -ticket "INC-2026-042" \
-     -approved-by "ops-secondary@domainanda.com"
+   ```bash
+   set -o pipefail
+   sudo -v
+   systemd-ask-password "TOTP pengelola penyetuju" | sudo -n systemd-run --uid=catavor --pipe --wait --collect \
+     -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
+     /opt/catavor/bin/catavor-admin-cli -reset-mfa -approver-totp-stdin \
+     -email "staf-terkunci@domainanda.com" -ticket "INC-2026-042" -approved-by "ops-secondary@domainanda.com"
+   ```
+
+   Untuk Docker Compose di host Linux gunakan jalur ini.
+
+   ```bash
+   set -o pipefail
+   systemd-ask-password "TOTP pengelola penyetuju" | \
+     docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
+     exec -T catavor /app/catavor-admin-cli -reset-mfa -approver-totp-stdin \
+     -email "staf-terkunci@domainanda.com" -ticket "INC-2026-042" -approved-by "ops-secondary@domainanda.com"
    ```
 4. Dampak otomatis:
    - Seluruh secret TOTP lama, backup codes lama, dan status lockout dibersihkan;
@@ -168,13 +178,8 @@ Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perang
 
 ## Prosedur Rollback Darurat Database
 
-Apabila diperlukan pemulihan ke titik tepat sebelum cutover:
-```bash
-sudo systemctl stop catavor.service
-sha256sum -c /var/backups/catavor/<NAMA_BERKAS_BACKUP>.dump.sha256
-PGPASSWORD="<DB_PASSWORD>" PGSSLMODE=require pg_restore \
-  --clean --if-exists --no-owner --no-acl \
-  -h 127.0.0.1 -p 5432 -U catavor_app -d catavor \
-  /var/backups/catavor/<NAMA_BERKAS_BACKUP>.dump
-sudo systemctl start catavor.service
-```
+1. Hentikan promosi. Identifikasi transaksi baru dan lindungi kondisi terkini. Pulihkan versi aplikasi terakhir yang kompatibel jika skema dan data tetap utuh.
+2. Jika data perlu dipulihkan, buka tiket insiden terpisah. Sepakati titik pemulihan dan toleransi kehilangan bersama pemilik. Verifikasi SHA-256, WAL, kunci, globals dan arsip media di luar host.
+3. Pulihkan ke target baru yang terisolasi dengan pengiriman keluar dan worker dinonaktifkan. Jangan membersihkan atau menimpa database aktif. Bandingkan jumlah, checksum, referensi tenant, hak akses dan transaksi pembayaran.
+4. Untuk setiap ruang media publik dan privat, siapkan dua inventaris JSONL independen dari snapshot sumber dan hasil restore pada titik yang sama. Gunakan satu baris per objek dengan field `key` (identitas logis termasuk tenant dan ruang akses), `bytes` (integer) dan `sha256` (64 karakter heksadesimal kecil dari isi objek). Urutkan menaik berdasarkan key unik. Jalankan `python3 deploy/verify_media_restore.py sumber.jsonl hasil.jsonl` di lab. Status 0 berarti isi inventaris sama, 1 ada perbedaan, 2 input tidak valid. Verifikasi izin akses dan kelengkapan inventaris terhadap database secara terpisah.
+5. Setelah validasi dan persetujuan, isolasi penulis lama sebelum pengalihan. Rekonsiliasi callback dan transaksi sesudah titik restore, periksa readiness serta alarm dan pertahankan salinan pra-pemulihan sampai penutupan resmi.
