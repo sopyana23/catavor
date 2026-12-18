@@ -345,6 +345,25 @@ func TestS3StorageService_MockHTTPUploadGetPresignAndDelete(t *testing.T) {
 	if _, statErr := os.Stat(filepath.Join(localRoot, "stores", "1", "pic.png")); statErr != nil {
 		t.Errorf("expected local mirror file: %v", statErr)
 	}
+	key := "private/proof/single-pass.bin"
+	if url, err := svc.Upload(ctx, " /private\\proof\\single-pass.bin ", io.NopCloser(bytes.NewReader(payload)), int64(len(payload)), ""); err != nil || url != "" {
+		t.Fatalf("single-pass private upload: %v, url=%q", err, url)
+	}
+	if data, err := os.ReadFile(filepath.Join(privRoot, "proof", "single-pass.bin")); err != nil || !bytes.Equal(data, payload) {
+		t.Fatalf("incomplete private mirror: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(localRoot, key)); !os.IsNotExist(err) {
+		t.Fatal("private object was mirrored under the public root")
+	}
+	// A broken local mirror must not undo a completed cloud write.
+	if err := os.WriteFile(filepath.Join(localRoot, "blocked"), payload, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []io.Reader{bytes.NewReader(payload), io.NopCloser(bytes.NewReader(payload))} {
+		if _, err := svc.Upload(ctx, "blocked/photo.png", src, int64(len(payload)), ""); err != nil {
+			t.Fatalf("cloud primary failed because mirror was unavailable: %v", err)
+		}
+	}
 
 	// 2. Get happy + mimeByExtension fallback + empty key error
 	if _, _, _, gErr := svc.Get(ctx, ""); gErr == nil {

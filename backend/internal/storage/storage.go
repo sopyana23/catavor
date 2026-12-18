@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -104,63 +105,24 @@ func (s *LocalStorageService) targetFor(key string) (string, string, bool) {
 }
 
 func (s *LocalStorageService) Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error) {
-	root, relKey, _ := s.targetFor(key)
-	cleanKey := normalizeStorageKey(relKey)
-	if cleanKey == "" || root == "" {
-		return "", fmt.Errorf("refusing to upload with empty storage key: %q", key)
+	if r == nil {
+		return "", errors.New("empty upload stream")
 	}
-	// Tolak path absolut, skema drive, dan traversal sebelum menyentuh disk.
-	if filepath.IsAbs(cleanKey) || strings.Contains(cleanKey, ":") ||
-		cleanKey == ".." || strings.HasPrefix(cleanKey, "../") || strings.Contains(cleanKey, "/../") ||
-		!filepath.IsLocal(filepath.FromSlash(cleanKey)) {
-		return "", fmt.Errorf("invalid storage key: %q", key)
+	if ctx != nil && ctx.Err() != nil {
+		return "", ctx.Err()
 	}
-
-	absRoot, err := filepath.Abs(root)
+	object, err := s.beginObject(key)
 	if err != nil {
-		return "", fmt.Errorf("failed to resolve storage root: %w", err)
+		return "", err
 	}
-	if err := os.MkdirAll(absRoot, 0755); err != nil {
-		return "", fmt.Errorf("failed to prepare storage root: %w", err)
+	defer object.close()
+	if _, err := io.Copy(object.file, r); err != nil {
+		return "", fmt.Errorf("write object: %w", err)
 	}
-	if resolvedRoot, err := filepath.EvalSymlinks(absRoot); err == nil {
-		absRoot = resolvedRoot
+	if err := object.commit(ctx, size); err != nil {
+		return "", fmt.Errorf("publish object: %w", err)
 	}
-
-	targetPath := filepath.Join(absRoot, filepath.FromSlash(cleanKey))
-
-	// Ensure subdirectories exist
-	if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
-		return "", fmt.Errorf("failed to create directory structure: %w", err)
-	}
-
-	// Verify resolved parent directory remains strictly within absRoot (prevents symlink directory escape)
-	resolvedParent, err := filepath.EvalSymlinks(filepath.Dir(targetPath))
-	if err != nil {
-		return "", fmt.Errorf("failed to resolve destination directory: %w", err)
-	}
-	relParent, err := filepath.Rel(absRoot, resolvedParent)
-	if err != nil || relParent == ".." || strings.HasPrefix(relParent, ".."+string(os.PathSeparator)) || filepath.IsAbs(relParent) {
-		return "", fmt.Errorf("refusing to upload outside storage root via symlink: %q", key)
-	}
-
-	// Reject writing through an existing symlink file at destination
-	if fi, lstatErr := os.Lstat(targetPath); lstatErr == nil && fi.Mode()&os.ModeSymlink != 0 {
-		return "", fmt.Errorf("refusing to overwrite symlink at storage destination: %q", key)
-	}
-
-	out, err := os.Create(targetPath)
-	if err != nil {
-		return "", fmt.Errorf("failed to create destination file: %w", err)
-	}
-	defer out.Close()
-
-	if _, err := io.Copy(out, r); err != nil {
-		return "", fmt.Errorf("failed to write file content: %w", err)
-	}
-
-	// GetURL memakai key asli agar deteksi namespace privat tetap benar.
-	return s.GetURL(key), nil
+	return s.GetURL(normalizeStorageKey(key)), nil
 }
 
 // resolveSafeKey menormalkan key klien dan memastikan hasilnya tetap di dalam
@@ -261,7 +223,7 @@ func (s *LocalStorageService) ListObjects(ctx context.Context, prefix string) ([
 		if info.IsDir() {
 			return nil
 		}
-		if strings.HasSuffix(info.Name(), ".fiber.gz") {
+		if strings.HasSuffix(info.Name(), ".fiber.gz") || strings.HasPrefix(info.Name(), ".catavor-upload-") {
 			return nil
 		}
 		rel, relErr := filepath.Rel(absRoot, path)
@@ -470,6 +432,23 @@ func (s *S3StorageService) resolveMirrorPath(cleanKey string) (string, os.FileMo
 	return cand, dirPerm, true
 }
 
+// Only a secondary mirror may fail without interrupting the primary stream.
+type mirrorWriter struct {
+	dest io.Writer
+	err  error
+}
+
+func (m *mirrorWriter) Write(data []byte) (int, error) {
+	if m.err == nil {
+		var n int
+		n, m.err = m.dest.Write(data)
+		if m.err == nil && n != len(data) {
+			m.err = io.ErrShortWrite
+		}
+	}
+	return len(data), nil
+}
+
 func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error) {
 	if s == nil {
 		return "", errors.New("s3 storage service unavailable")
@@ -477,12 +456,42 @@ func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, 
 	if r == nil {
 		return "", errors.New("empty upload stream")
 	}
-	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
+	cleanKey := normalizeStorageKey(key)
+	if !validUploadKey(cleanKey) {
+		return "", errors.New("invalid storage destination")
+	}
 	if contentType == "" {
 		contentType = "application/octet-stream"
 	}
 
 	seeker, isSeeker := r.(io.ReadSeeker)
+	local := LocalStorageService{localRoot: s.localRoot, privateRoot: s.privateRoot}
+	mirrorRoot, _, private := local.targetFor(cleanKey)
+	objectID := sha256.Sum256([]byte(cleanKey))
+	var mirror *pendingObject
+	var capture mirrorWriter
+	if !isSeeker && s.client != nil && mirrorRoot != "" {
+		mirror, capture.err = local.beginObject(cleanKey)
+		if capture.err == nil {
+			defer mirror.close()
+			capture.dest = mirror.file
+			r = io.TeeReader(r, &capture)
+		}
+	}
+	saveMirror := func() error {
+		if isSeeker {
+			if _, err := seeker.Seek(0, io.SeekStart); err != nil {
+				return err
+			}
+			_, err := local.Upload(ctx, cleanKey, seeker, size, contentType)
+			return err
+		}
+		if capture.err != nil {
+			return capture.err
+		}
+		return mirror.commit(ctx, size)
+	}
+
 	const maxRetries = 3
 	var lastErr error
 
@@ -503,28 +512,18 @@ func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, 
 				},
 			})
 			if err == nil {
-				// Mirror copy ke disk lokal (publik ke localRoot, privat ke privateRoot 0700)
-				if isSeeker {
-					if targetPath, dirPerm, ok := s.resolveMirrorPath(cleanKey); ok {
-						if mkErr := os.MkdirAll(filepath.Dir(targetPath), dirPerm); mkErr == nil {
-							filePerm := os.FileMode(0644)
-							if dirPerm == 0700 {
-								filePerm = 0600
-							}
-							if out, crErr := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, filePerm); crErr == nil {
-								if _, skErr := seeker.Seek(0, io.SeekStart); skErr == nil {
-									_, _ = io.Copy(out, seeker)
-								}
-								_ = out.Close()
-							}
-						}
+				if mirrorRoot != "" {
+					if mirrorErr := saveMirror(); mirrorErr != nil {
+						log.Error().Str("action", "storage_mirror_failed").Hex("object_id", objectID[:]).
+							Bool("private", private).Str("error_type", fmt.Sprintf("%T", mirrorErr)).
+							Msg("Cloud object stored, local copy requires reconciliation")
 					}
 				}
 				return s.GetURL(cleanKey), nil
 			}
 
 			lastErr = err
-			log.Warn().Err(err).Int("attempt", attempt).Int("max_attempts", maxRetries).Str("key", cleanKey).Msg("Transient error uploading object to Cloud Storage; retrying...")
+			log.Warn().Int("attempt", attempt).Int("max_attempts", maxRetries).Hex("object_id", objectID[:]).Msg("Cloud upload attempt failed")
 
 			if ctx.Err() != nil {
 				return "", ctx.Err()
@@ -544,28 +543,15 @@ func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, 
 		}
 	}
 
-	// Resilient fallback: bila Cloud Storage tidak dapat dijangkau setelah retry,
-	// simpan salinan lokal ke root yang sesuai (publik -> localRoot, privat -> privateRoot 0700).
-	if isSeeker {
-		if targetPath, dirPerm, ok := s.resolveMirrorPath(cleanKey); ok {
-			if mkErr := os.MkdirAll(filepath.Dir(targetPath), dirPerm); mkErr == nil {
-				filePerm := os.FileMode(0644)
-				if dirPerm == 0700 {
-					filePerm = 0600
-				}
-				if out, crErr := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, filePerm); crErr == nil {
-					if _, skErr := seeker.Seek(0, io.SeekStart); skErr == nil {
-						_, _ = io.Copy(out, seeker)
-						_ = out.Close()
-						log.Warn().Err(lastErr).Str("key", cleanKey).Msg("Cloud storage unavailable; saved to local storage mirror successfully")
-						return s.GetURL(cleanKey), nil
-					}
-					_ = out.Close()
-				}
-			}
+	// Never fall back to a partially consumed single-pass stream.
+	if isSeeker && mirrorRoot != "" {
+		if mirrorErr := saveMirror(); mirrorErr != nil {
+			return "", fmt.Errorf("cloud upload and local fallback failed: %w", errors.Join(lastErr, mirrorErr))
 		}
+		log.Warn().Str("action", "storage_cloud_fallback").Hex("object_id", objectID[:]).
+			Bool("private", private).Msg("Cloud unavailable, complete local copy saved")
+		return s.GetURL(cleanKey), nil
 	}
-
 	return "", fmt.Errorf("failed to upload object to S3 after retries: %w", lastErr)
 }
 
