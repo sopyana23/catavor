@@ -112,6 +112,20 @@ cp "$TMPDIR/bin/candidate" "$2" """)
             if code == 1:
                 self.assertEqual(json.loads(result.stdout), dict(matched=1, missing=1, extra=1, changed=1))
 
+    def test_cloudflare_job_is_separate_from_application_files(self):
+        unit = (DEPLOY / "catavor-cloudflare-ips.service").read_text()
+        directives = [s.strip() for s in unit.splitlines() if not s.lstrip().startswith(("#", ";"))]
+        self.assertEqual([s for s in directives if s.startswith("Exec")], [
+            "ExecStart=/usr/bin/bash /usr/local/libexec/catavor/update-cloudflare-ips.sh",
+        ])
+        self.assertNotIn("/opt/catavor", "\n".join(directives))
+        for key, value in (("ProtectSystem", "strict"), ("ReadWritePaths", "/etc/caddy"),
+                           ("PrivateTmp", "true"), ("NoNewPrivileges", "true")):
+            self.assertEqual([s for s in directives if s.startswith(key + "=")], [f"{key}={value}"])
+        # The legacy updater copies the result back when these directories differ.
+        self.assertIn('Environment="DEPLOY_DIR=/etc/caddy"', directives)
+        self.assertIn('Environment="CADDY_DIR=/etc/caddy"', directives)
+
     def test_caddy_candidate_and_rollback(self):
         config = self.root / "etc-caddy"
         config.mkdir()

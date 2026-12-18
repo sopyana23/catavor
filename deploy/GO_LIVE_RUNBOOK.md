@@ -55,6 +55,10 @@ Edit `/etc/catavor/.env.production` untuk menyesuaikan:
 2. Verifikasi arsitektur domain dengan [opsi WAF](cloudflare-waf-rules.md). Jika domain merchant masih menuju origin secara langsung, tahan pembatasan 80/443 ke Cloudflare sampai semua domain dan pembaruan sertifikat diuji atau pengecualian disahkan. Catat status Gate 4 secara terpisah. Jangan mengubah firewall atau SSH saat mengganti timer.
 3. Jalankan pembaru dari paket yang telah direview dan diverifikasi di lokasi milik root. Unit bawaan sekarang untuk Caddy dengan `/etc/caddy/Caddyfile` yang mengimpor satu daftar CIDR relatif untuk trusted proxies dan kedua hostname utama. Nginx memerlukan penyesuaian `PROXY_TYPE`, `DEPLOY_DIR`, `ReadWritePaths` dan uji ulang tersendiri. Uji di replika host sebelum menjadwalkan penggantian unit.
 
+   **Jika host masih memakai satu baris `import cloudflare-ips.caddy` tanpa argumen**, pisahkan pengamanan unit dari migrasi format. Ambil pembaru yang kompatibel dari revisi Git tepercaya yang telah diuji dan cocokkan SHA-256. Jangan menyalin skrip dari direktori milik aplikasi. Pasang pembaru itu pada jalur root di bawah dan ganti hanya unit layanan saat tugas idle. Pertahankan timer aktif serta konfigurasi Caddy. Gunakan `DEPLOY_DIR=CADDY_DIR=/etc/caddy` agar tidak ada salinan balik. Simpan cadangan privat, periksa pemilik seluruh direktori induk, ACL dan hak efektif kedua akun aplikasi.
+
+   Sebelum [memuat ulang definisi systemd](https://man7.org/linux/man-pages/man1/systemctl.1.html), verifikasi unit dan pastikan tidak ada perubahan lain yang tertunda. Setelahnya periksa `ExecStart`, drop-in, waktu pemicu terakhir, jadwal berikutnya, PID layanan dan kesiapan aplikasi. Jadwal dapat bergeser karena `RandomizedDelaySec`. Jangan memicu tugas atau memuat ulang Caddy untuk menguji pergantian unit. Saat pemulihan, pertahankan jalur milik root. Perintah berikut khusus paket dengan format Caddy yang sudah cocok.
+
    ```bash
    sudo install -d -o root -g root -m 0755 /usr/local/libexec/catavor
    sudo install -o root -g root -m 0755 deploy/update-cloudflare-ips.sh /usr/local/libexec/catavor/
