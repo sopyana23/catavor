@@ -65,7 +65,38 @@ def snapshot(path):
         yield key, after.st_size, digest.hexdigest()
 
 
-def compare(source, restored, reader=records, retry=None):
+def archive_only(index, expected_digest, copy, reader):
+    """Verify the index and every excluded object against a separate recovery copy."""
+    raw = index.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_digest:
+        raise ValueError
+    doc = json.loads(raw)
+    if (not isinstance(doc, dict) or doc.get("version") != 1 or
+            doc.get("classification") != "archive-only-no-automatic-publication" or
+            not isinstance(doc.get("objects"), list) or not doc["objects"]):
+        raise ValueError
+    pending = {}
+    for item in doc["objects"]:
+        if not isinstance(item, dict) or type(item.get("bytes")) is not int:
+            raise ValueError
+        identifier = item.get("object_id")
+        if not isinstance(identifier, str) or identifier in pending:
+            raise ValueError
+        pending[identifier] = (item["bytes"], item.get("sha256"), item.get("scope"))
+    archived = {}
+    for key, size, digest in reader(copy):
+        meta = pending.pop(hashlib.sha256(key.encode()).hexdigest(), None)
+        if meta is None:
+            continue
+        if meta != (size, digest, "private" if key.startswith("private/") else "public"):
+            raise ValueError
+        archived[key] = (size, digest)
+    if pending:
+        raise ValueError
+    return archived
+
+
+def compare(source, restored, reader=records, retry=None, archived=None):
     if source.samefile(restored):
         raise ValueError
     expected, actual = reader(source), reader(restored)
@@ -73,8 +104,18 @@ def compare(source, restored, reader=records, retry=None):
     if left is None:
         raise ValueError
     counts = dict(matched=0, missing=0, extra=0, changed=0)
+    if archived:
+        counts["archived_only"] = 0
     while left or right:
+        if archived and right and right[0] in archived:
+            raise ValueError  # An archive-only object reappeared in active storage.
         if not right or (left and left[0] < right[0]):
+            if archived and left[0] in archived:
+                if archived.pop(left[0]) != left[1:]:
+                    raise ValueError
+                counts["archived_only"] += 1
+                left = next(expected, None)
+                continue
             if retry is not None:
                 retry.append((left[0], "missing"))
             counts["missing"] += 1
@@ -87,6 +128,8 @@ def compare(source, restored, reader=records, retry=None):
                 retry.append((left[0], "changed"))
             counts["matched" if left == right else "changed"] += 1
             left, right = next(expected, None), next(actual, None)
+    if archived:
+        raise ValueError
     return counts
 
 
@@ -113,13 +156,25 @@ if __name__ == "__main__":
                         help="Each directory contains storage/ and private_storage/")
     parser.add_argument("--retry-plan", type=Path,
                         help="Create a new private JSONL list of missing/changed object IDs only")
+    parser.add_argument("--archive-index", type=Path, help="Decrypted reconciliation index")
+    parser.add_argument("--index-sha256", help="Trusted SHA-256 of the decrypted index")
+    parser.add_argument("--archive-copy", type=Path, help="Independent restored tree or inventory")
     args = parser.parse_args()
     try:
         retry = [] if args.retry_plan else None
-        if args.retry_plan and args.trees:
-            if any(root.resolve() in args.retry_plan.resolve().parents for root in (args.source, args.restored)):
+        roots = [args.source, args.restored]
+        reader = snapshot if args.trees else records
+        archived = None
+        proof = (args.archive_index, args.index_sha256, args.archive_copy)
+        if any(arg is not None for arg in proof):
+            if not all(proof) or any(args.archive_copy.samefile(root) for root in roots):
                 raise ValueError
-        totals = compare(args.source, args.restored, snapshot if args.trees else records, retry)
+            archived = archive_only(*proof, reader)
+            roots.append(args.archive_copy)
+        if args.retry_plan and args.trees:
+            if any(root.resolve() in args.retry_plan.resolve().parents for root in roots):
+                raise ValueError
+        totals = compare(args.source, args.restored, reader, retry, archived)
         if args.retry_plan:
             write_plan(args.retry_plan, retry)
     except (ValueError, OSError):

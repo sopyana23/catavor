@@ -164,6 +164,54 @@ cp "$TMPDIR/bin/candidate" "$2" """)
         (dst / "private_storage/proof").write_bytes(b"paid")
         self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
 
+    def test_archive_only_requires_independent_evidence(self):
+        src, active, archive = (self.root / name for name in ("disk", "active", "recovered"))
+        index = self.root / "index"
+        plan = self.root / "plan"
+        key = "private/stores/1/billing/test.webp"
+        old = dict(key=key, bytes=8, sha256="a"*64)
+        public = dict(key="stores/9/products/item", bytes=2, sha256="b"*64)
+        rows = "".join(json.dumps(r) + "\n" for r in (old, public))
+        src.write_text(rows)
+        active.write_text(json.dumps(public))
+        archive.write_text(rows)
+        item = dict(object_id=hashlib.sha256(key.encode()).hexdigest(), bytes=8,
+                    sha256="a"*64, scope="private")
+        index.write_text(json.dumps(dict(version=1, objects=[item],
+                                         classification="archive-only-no-automatic-publication")))
+        cmd = ["python3", DEPLOY / "verify_media_restore.py", src, active, "--archive-index", index,
+               "--index-sha256", hashlib.sha256(index.read_bytes()).hexdigest(), "--archive-copy"]
+        def verify(copy, code):
+            r = subprocess.run(cmd + [copy, "--retry-plan", plan], text=True, capture_output=True, timeout=10)
+            self.assertEqual(r.returncode, code)
+            self.assertNotIn(key, r.stdout + r.stderr)
+            if code == 2:
+                self.assertFalse(plan.exists())
+            return r
+        verify(src, 2)
+        archive.write_text(json.dumps(public))
+        verify(archive, 2)
+        archive.write_text(rows.replace("a"*64, "c"*64))
+        verify(archive, 2)
+        archive.write_text(rows)
+        active.write_text(rows)
+        verify(archive, 2)
+        active.write_text(json.dumps(public))
+        src.write_text(rows.replace("a"*64, "d"*64))
+        verify(archive, 2)
+        src.write_text(rows)
+        signed = index.read_bytes()
+        index.write_bytes(signed + b" ")
+        verify(archive, 2)
+        index.write_bytes(signed)
+        self.assertEqual(json.loads(verify(archive, 0).stdout),
+                         dict(matched=1, archived_only=1, changed=0, missing=0, extra=0))
+        self.assertEqual(plan.read_bytes(), b"")
+        plan.unlink()
+        active.write_text("")
+        self.assertEqual(json.loads(verify(archive, 1).stdout)["missing"], 1)
+        self.assertEqual(json.loads(plan.read_text())["object_id"], hashlib.sha256(public["key"].encode()).hexdigest())
+
     def test_backup_failure_keeps_previous_recovery_set(self):
         backup = self.root / "archives"
         old = backup / "postgres/catavor-old.dump.gpg"

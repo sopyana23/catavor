@@ -201,3 +201,31 @@ Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perang
    Gunakan keluaran hanya jika proses selesai dengan status 0 atau 1. Selisih `extra` perlu peninjauan riwayat dan referensi tenant. Periksa sumber yang berwenang pada waktu pemulihan sebelum menyalin ulang. Alat ini tidak mengunggah, menimpa, atau menghapus objek. Setelah pemulihan ulang, buat dua snapshot baru dan ulangi perbandingan dengan nama keluaran baru.
 
 5. Setelah validasi dan persetujuan, isolasi penulis lama sebelum pengalihan. Rekonsiliasi callback dan transaksi sesudah titik restore, periksa readiness serta alarm dan pertahankan salinan pra-pemulihan sampai penutupan resmi.
+
+### Rekonsiliasi media aktif dan arsip
+
+Gunakan perbandingan dua arah biasa untuk verifikasi restore penuh. Saat membandingkan disk dengan bucket aplikasi, sebagian berkas lama bisa berada hanya di arsip. Jangan menyalin ulang media toko yang telah dihapus, data privat, atau berkas yang sudah digantikan berdasarkan selisih daftar saja. Periksa referensi database, status pemilik, penggunaan aset statis, hak akses dan kebijakan retensi.
+
+Untuk objek yang telah ditinjau dan diklasifikasikan khusus arsip, siapkan indeks yang sudah didekripsi serta satu salinan pemulihan independen. Ambil SHA-256 indeks terbuka dari catatan verifikasi tepercaya. Gunakan tiga inventaris JSONL terurut seperti pada langkah 4, atau tiga direktori beku dengan tambahan opsi `--trees`. Pastikan ruang media, titik waktu dan pengecualian cache konsisten.
+
+```bash
+python3 deploy/verify_media_restore.py "$DISK" "$ACTIVE" \
+  --archive-index "$PRIVATE_DIR/index.json" --index-sha256 "$EXPECTED_INDEX_SHA256" \
+  --archive-copy "$RECOVERED" --retry-plan "$PRIVATE_DIR/review.jsonl"
+```
+
+Indeks versi 1 memakai `classification` bernilai `archive-only-no-automatic-publication`. Setiap entri `objects` berisi `object_id`, `bytes`, `sha256` dan `scope` bernilai `public` atau `private`. Hanya berkas yang terbukti sama pada disk dan hasil pemulihan yang dapat dihitung sebagai `archived_only`. Jika bukti tidak cocok atau objek arsip muncul di bucket aktif, perintah keluar dengan status 2. Tinjau ulang klasifikasinya. Indeks tidak menyimpan isi media dan tidak memperpanjang retensi cadangan. Periksa cadangan baru sebelum arsip lama kedaluwarsa.
+
+### Menyalin media yang memang perlu aktif
+
+`migrate-storage` sekarang hanya menerima daftar yang telah ditinjau. Alat ini tidak menyapu seluruh direktori. Berkas `review.jsonl` dari pembanding hanya berisi ID dan alasan. Buat berkas persetujuan terpisah dari baris inventaris sumber yang relevan, satu objek JSON per baris berisi `key`, `bytes` dan `sha256`. Gunakan izin 0600 di luar web root. Pisahkan daftar publik dan privat. Alat menolak ukuran kosong atau lebih dari 12 MiB, sesuai batas unggahan server.
+
+Gunakan lingkungan proses khusus dengan `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_SSL=true` dan `S3_USE_PATH_STYLE` sesuai penyedia. Direktori sumber absolut memakai `STORAGE_LOCAL_ROOT` untuk publik atau `STORAGE_PRIVATE_ROOT` untuk privat. CLI tidak membaca berkas dotenv. Gunakan akses minimum untuk membaca dan membuat objek tanpa hak menghapus. Pastikan penyedia mendukung penulisan bersyarat `If-None-Match: *` dan tolak akses anonim untuk data privat. Untuk privat, sertakan `-private` pada kedua langkah hanya setelah kebijakan itu diverifikasi.
+
+```bash
+migrate-storage -approved "$PRIVATE_DIR/approved.jsonl"
+# Setelah mereview hasil simulasi dan memastikan tujuan serta izin sesuai
+migrate-storage -approved "$PRIVATE_DIR/approved.jsonl" -apply
+```
+
+Konflik sebelum penulisan menghentikan seluruh batch. Setiap pembuatan memakai syarat objek belum ada dan diikuti pembacaan ulang serta pemeriksaan SHA-256. Jika eksekusi terputus, jalankan simulasi kembali. Objek yang sudah terverifikasi tetap ada. Jangan menghapus sumber atau menganggap satu batch sebagai transaksi atomik.
