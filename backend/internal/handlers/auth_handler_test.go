@@ -533,7 +533,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 
 		sa := models.User{Name: "Only SA", Email: "sa-only@example.invalid", PlatformRole: "superadmin"}
 		merch := models.User{Name: "Merch Del", Email: "merch-del@example.invalid", PlatformRole: "merchant", HasCustomPassword: true}
-		_ = merch.SetPassword("StrongPass!789")
+		merch.Password = fixturePasswordHash(t, "StrongPass!789")
 		oauthUser := models.User{Name: "OAuth User", Email: "oauth-del@example.invalid", PlatformRole: "merchant", HasCustomPassword: false}
 		mustCreate(t, db, &sa)
 		mustCreate(t, db, &merch)
@@ -834,9 +834,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 
 		// Happy merchant password reset -> 200 & password updated
 		merch := models.User{Name: "Merch Reset", Email: "merch-reset@example.com", PlatformRole: "merchant", HasCustomPassword: true, IsPasswordChanged: true, TokenVersion: 1}
-		if err := merch.SetPassword("OldResetPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		merch.Password = fixturePasswordHash(t, "OldResetPass!2026")
 		mustCreate(t, db, &merch)
 		issueResetOTP(merch.Email, "334455")
 
@@ -872,7 +870,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		nilH := NewAuthHandler(cfg, nil)
 
 		u := models.User{Name: "Profile Old", Email: "prof-w8@example.com", PlatformRole: "merchant", HasCustomPassword: true}
-		_ = u.SetPassword("StrongProf!2026")
+		u.Password = fixturePasswordHash(t, "StrongProf!2026")
 		mustCreate(t, db, &u)
 		other := models.User{Name: "Other", Email: "taken-w8@example.com", PlatformRole: "merchant"}
 		mustCreate(t, db, &other)

@@ -69,9 +69,7 @@ func TestLoginRequiresMFAFactorAndNeverLeaksSessionToken(t *testing.T) {
 		Email:        "mfa-owner@catavor.test",
 		PlatformRole: "merchant",
 	}
-	if err := user.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -240,9 +238,7 @@ func TestLoginWithoutMFABehaviourUnchanged(t *testing.T) {
 	cfg := testCfg()
 
 	user := models.User{Name: "Tanpa MFA", Email: "plain@catavor.test", PlatformRole: "merchant"}
-	if err := user.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -279,9 +275,7 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 	cfg := testCfg()
 
 	user := models.User{Name: "Calon MFA", Email: "enroll@catavor.test", PlatformRole: "merchant"}
-	if err := user.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -447,9 +441,7 @@ func TestLoginWhenMFAFlagOffDoesNotTrapUser(t *testing.T) {
 	cfg.MFAEnabled = false
 
 	user := models.User{Name: "Sudah Enroll", Email: "trapped@catavor.test", PlatformRole: "merchant"}
-	if err := user.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -504,9 +496,7 @@ func TestChallengeRejectedAfterTTL(t *testing.T) {
 	cfg := testCfg()
 
 	user := models.User{Name: "TTL", Email: "ttl@catavor.test", PlatformRole: "merchant"}
-	if err := user.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}

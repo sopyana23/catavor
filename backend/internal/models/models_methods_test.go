@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/datatypes"
 )
 
@@ -37,7 +38,10 @@ func TestUser_PasswordHashAndVerification(t *testing.T) {
 		t.Fatalf("SetPassword err=%v", err)
 	}
 	if u.Password == "" || u.Password == "Rahasia!2026Catavor" {
-		t.Fatalf("expected hashed password, got %q", u.Password)
+		t.Fatal("expected hashed password")
+	}
+	if cost, err := bcrypt.Cost([]byte(u.Password)); err != nil || cost < 12 {
+		t.Fatalf("SetPassword bcrypt cost = %d, want at least 12 (err=%v)", cost, err)
 	}
 	if !u.CheckPassword("Rahasia!2026Catavor") {
 		t.Fatal("CheckPassword returned false for matching password")

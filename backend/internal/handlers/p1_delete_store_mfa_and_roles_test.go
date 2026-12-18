@@ -32,9 +32,7 @@ func TestDeleteStore_P1Hardening_SSE_Reauth_MFA_AndNoRawTokenLeak(t *testing.T) 
 	// 1. SSE ticket scope rejection
 	t.Run("rejects_sse_ticket_auth", func(t *testing.T) {
 		owner := models.User{Name: "SSE Owner", Email: "sse-del@catavor.test", HasCustomPassword: true, TokenVersion: 1}
-		if err := owner.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		owner.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&owner).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -113,9 +111,7 @@ func TestDeleteStore_P1Hardening_SSE_Reauth_MFA_AndNoRawTokenLeak(t *testing.T) 
 			HasCustomPassword: true,
 			TokenVersion:      1,
 		}
-		if err := owner.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		owner.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&owner).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -204,9 +200,7 @@ func TestDeleteStore_P1Hardening_SSE_Reauth_MFA_AndNoRawTokenLeak(t *testing.T) 
 			TwoFactorEnabled:  false,
 			TokenVersion:      1,
 		}
-		if err := unenforced.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		unenforced.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&unenforced).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -254,9 +248,7 @@ func TestDeleteStore_P1Hardening_FullSuccess_Postgres(t *testing.T) {
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := owner.SetPassword("StrongPass!2026"); err != nil {
-		t.Fatal(err)
-	}
+	owner.Password = fixturePasswordHash(t, "StrongPass!2026")
 	if err := pgDB.Create(&owner).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -389,9 +381,7 @@ func TestSetPlatformStaffPolicy_DynamicCustomStaffRole(t *testing.T) {
 
 	// Seed superadmin (enrolled) + custom staff (unenrolled, TwoFactorEnforced=false)
 	superadmin := models.User{Name: "Root", Email: "root-custom-role@catavor.test", PlatformRole: "superadmin", TwoFactorEnforced: true, TokenVersion: 1}
-	if err := superadmin.SetPassword("SuperPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	superadmin.Password = fixturePasswordHash(t, "SuperPass#2026!")
 	if err := db.Create(&superadmin).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -402,9 +392,7 @@ func TestSetPlatformStaffPolicy_DynamicCustomStaffRole(t *testing.T) {
 	}
 
 	customStaff := models.User{Name: "Custom Auditor", Email: "auditor@catavor.test", PlatformRole: "security_auditor", TwoFactorEnforced: false, TwoFactorEnabled: false, TokenVersion: 1}
-	if err := customStaff.SetPassword("AuditPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	customStaff.Password = fixturePasswordHash(t, "AuditPass#2026!")
 	if err := db.Create(&customStaff).Error; err != nil {
 		t.Fatal(err)
 	}

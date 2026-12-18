@@ -425,7 +425,7 @@ func TestAutomationRuntime(t *testing.T) {
 	})
 	t.Run("store_dormancy_and_owner_erasure", func(t *testing.T) {
 		owner := models.User{Name: "Pemilik QA", Email: "two-shops@example.invalid", HasCustomPassword: true, EmailVerifiedAt: &now}
-		must(t, owner.SetPassword("local-fixture-pass"))
+		owner.Password = fixturePasswordHash(t, "local-fixture-pass")
 		must(t, db.Create(&owner).Error)
 		createStore := func(slug string) models.Store {
 			row := models.Store{Slug: slug, StoreTitle: slug, UserID: owner.ID, LastActivityAt: now}

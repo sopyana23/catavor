@@ -22,9 +22,21 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
+
+// Disposable users only. Login still verifies real bcrypt hashes. Password
+// creation and changes through the application keep the production cost.
+func fixturePasswordHash(t *testing.T, password string) string {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+	if err != nil {
+		t.Fatalf("hash fixture password: %v", err)
+	}
+	return string(hash)
+}
 
 // ---------------------------------------------------------------------------
 // Harness: GORM di atas SQLite in-memory (driver pure-Go, sudah jadi dependency
@@ -327,9 +339,7 @@ func TestRegister_SQLite(t *testing.T) {
 		// Blacklist email bersifat DB-driven: user lama dengan is_blacklisted=true.
 		seedRegistrationToken(t, db, "spammer@blacklist.test", "vt_test_valid")
 		banned := models.User{Name: "Spammer", Email: "spammer@blacklist.test", IsBlacklisted: true}
-		if err := banned.SetPassword("BintangTerang99!"); err != nil {
-			t.Fatalf("SetPassword: %v", err)
-		}
+		banned.Password = fixturePasswordHash(t, "BintangTerang99!")
 		mustCreate(t, db, &banned)
 		app := newTestApp(db)
 		b := validBody()
@@ -353,9 +363,7 @@ func TestRegister_SQLite(t *testing.T) {
 	t.Run("slug_sudah_dipakai_422", func(t *testing.T) {
 		db := newTestDB(t)
 		u := models.User{Name: "Lain", Email: "lain@example.com"}
-		if err := u.SetPassword("BintangTerang99!"); err != nil {
-			t.Fatalf("SetPassword: %v", err)
-		}
+		u.Password = fixturePasswordHash(t, "BintangTerang99!")
 		mustCreate(t, db, &u)
 		mustCreate(t, db, &models.Store{UserID: u.ID, Slug: "tokobudi", StoreTitle: "Toko Lain"})
 		app := newTestApp(db)
@@ -368,9 +376,7 @@ func TestRegister_SQLite(t *testing.T) {
 	t.Run("email_sudah_terdaftar_422", func(t *testing.T) {
 		db := newTestDB(t)
 		u := models.User{Name: "Budi", Email: "budi@example.com"}
-		if err := u.SetPassword("BintangTerang99!"); err != nil {
-			t.Fatalf("SetPassword: %v", err)
-		}
+		u.Password = fixturePasswordHash(t, "BintangTerang99!")
 		mustCreate(t, db, &u)
 		app := newTestApp(db)
 		r := call(t, app, "POST", "/api/auth/register", validBody())
@@ -566,9 +572,7 @@ func TestLogin_SQLite(t *testing.T) {
 	seedUser := func(t *testing.T, db *gorm.DB, email, password string) models.User {
 		t.Helper()
 		u := models.User{Name: "Budi", Email: email}
-		if err := u.SetPassword(password); err != nil {
-			t.Fatalf("SetPassword: %v", err)
-		}
+		u.Password = fixturePasswordHash(t, password)
 		mustCreate(t, db, &u)
 		return u
 	}
@@ -659,9 +663,7 @@ func TestLogin_SQLite(t *testing.T) {
 func productFixtures(t *testing.T, db *gorm.DB) models.Store {
 	t.Helper()
 	u := models.User{Name: "Budi", Email: "budi@example.com"}
-	if err := u.SetPassword("BintangTerang99!"); err != nil {
-		t.Fatalf("SetPassword: %v", err)
-	}
+	u.Password = fixturePasswordHash(t, "BintangTerang99!")
 	mustCreate(t, db, &u)
 	st := models.Store{UserID: u.ID, Slug: "tokobudi", StoreTitle: "Toko Budi", Plan: "free"}
 	mustCreate(t, db, &st)
@@ -905,9 +907,7 @@ func TestStoreCheckSlug_SQLite(t *testing.T) {
 	t.Run("slug_sudah_dipakai", func(t *testing.T) {
 		db := newTestDB(t)
 		u := models.User{Name: "Budi", Email: "budi@example.com"}
-		if err := u.SetPassword("BintangTerang99!"); err != nil {
-			t.Fatalf("SetPassword: %v", err)
-		}
+		u.Password = fixturePasswordHash(t, "BintangTerang99!")
 		mustCreate(t, db, &u)
 		mustCreate(t, db, &models.Store{UserID: u.ID, Slug: "tokobudi", StoreTitle: "Toko Budi"})
 		app := newTestApp(db)
@@ -930,9 +930,7 @@ func TestFeaturedStores_SQLite(t *testing.T) {
 	t.Run("menyaring_toko_suspend_banned_blacklist", func(t *testing.T) {
 		db := newTestDB(t)
 		u := models.User{Name: "Budi", Email: "budi@example.com"}
-		if err := u.SetPassword("BintangTerang99!"); err != nil {
-			t.Fatalf("SetPassword: %v", err)
-		}
+		u.Password = fixturePasswordHash(t, "BintangTerang99!")
 		mustCreate(t, db, &u)
 		mustCreate(t, db, &models.Store{UserID: u.ID, Slug: "toko-aktif", StoreTitle: "Toko Aktif", DormancyStatus: "active"})
 		mustCreate(t, db, &models.Store{UserID: u.ID, Slug: "toko-suspend", StoreTitle: "Toko Suspend", DormancyStatus: "suspended"})
@@ -967,7 +965,7 @@ func TestFeaturedStores_SQLite(t *testing.T) {
 	t.Run("sorting_popularitas_dan_filter_tipe", func(t *testing.T) {
 		db := newTestDB(t)
 		u := models.User{Name: "Dewi", Email: "dewi@example.com"}
-		_ = u.SetPassword("BintangTerang99!")
+		u.Password = fixturePasswordHash(t, "BintangTerang99!")
 		mustCreate(t, db, &u)
 
 		mustCreate(t, db, &models.Store{
@@ -1025,7 +1023,7 @@ func TestFeaturedStores_SQLite(t *testing.T) {
 func TestProducts_PopularitySorting_SQLite(t *testing.T) {
 	db := newTestDB(t)
 	u := models.User{Name: "Siti", Email: "siti@example.com"}
-	_ = u.SetPassword("BintangTerang99!")
+	u.Password = fixturePasswordHash(t, "BintangTerang99!")
 	mustCreate(t, db, &u)
 
 	store := models.Store{UserID: u.ID, Slug: "store-test", StoreTitle: "Store Test", DormancyStatus: "active"}

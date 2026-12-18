@@ -25,9 +25,7 @@ func TestPortalLoginSeparation(t *testing.T) {
 		Email:        "superadmin@catavor.test",
 		PlatformRole: "superadmin",
 	}
-	if err := adminUser.SetPassword("AdminSecret123!"); err != nil {
-		t.Fatalf("SetPassword admin: %v", err)
-	}
+	adminUser.Password = fixturePasswordHash(t, "AdminSecret123!")
 	if err := db.Create(&adminUser).Error; err != nil {
 		t.Fatalf("Create adminUser: %v", err)
 	}
@@ -37,9 +35,7 @@ func TestPortalLoginSeparation(t *testing.T) {
 		Email:        "juragan@catavor.test",
 		PlatformRole: "merchant",
 	}
-	if err := merchantUser.SetPassword("MerchantSecret123!"); err != nil {
-		t.Fatalf("SetPassword merchant: %v", err)
-	}
+	merchantUser.Password = fixturePasswordHash(t, "MerchantSecret123!")
 	if err := db.Create(&merchantUser).Error; err != nil {
 		t.Fatalf("Create merchantUser: %v", err)
 	}

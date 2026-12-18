@@ -63,9 +63,7 @@ func TestDeleteAccount_SecurityGuards_And_MFAStepUp(t *testing.T) {
 	// 3. SSE ticket auth rejected on BOTH DeleteAccount & UpdateProfile -> 401 SSE_TICKET_SCOPE_VIOLATION
 	t.Run("rejects_sse_ticket_auth_on_delete_account_and_update_profile", func(t *testing.T) {
 		owner := models.User{Name: "SSE Guard User", Email: "sse-del-acc@catavor.test", HasCustomPassword: true, TokenVersion: 1}
-		if err := owner.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		owner.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&owner).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -114,9 +112,7 @@ func TestDeleteAccount_SecurityGuards_And_MFAStepUp(t *testing.T) {
 		isoDB := newTestDB(t)
 		isoH := NewAuthHandler(cfg, isoDB)
 		sa := models.User{Name: "Sole Superadmin", Email: "sole-sa@catavor.test", PlatformRole: "superadmin", HasCustomPassword: true, TokenVersion: 1}
-		if err := sa.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		sa.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := isoDB.Create(&sa).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -142,9 +138,7 @@ func TestDeleteAccount_SecurityGuards_And_MFAStepUp(t *testing.T) {
 	// 5. Invalid JSON, wrong confirmation phrase, wrong password, and account lockout (429 ACCOUNT_LOCKED)
 	t.Run("validation_password_and_lockout_guards", func(t *testing.T) {
 		u := models.User{Name: "Lockout Target", Email: "del-lockout@catavor.test", HasCustomPassword: true, TokenVersion: 1}
-		if err := u.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		u.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&u).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -242,9 +236,7 @@ func TestDeleteAccount_SecurityGuards_And_MFAStepUp(t *testing.T) {
 	t.Run("mfa_step_up_matrix", func(t *testing.T) {
 		// 7a. Mandatory MFA unenrolled -> 403 MFA_SETUP_REQUIRED
 		unenrolled := models.User{Name: "MFA Mandatory", Email: "mfa-mand-del@catavor.test", HasCustomPassword: true, TwoFactorEnforced: true, TwoFactorEnabled: false, TokenVersion: 1}
-		if err := unenrolled.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		unenrolled.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&unenrolled).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -268,9 +260,7 @@ func TestDeleteAccount_SecurityGuards_And_MFAStepUp(t *testing.T) {
 
 		// 7b. Enrolled MFA user: missing code (428), invalid code (401), replay code (401), factor locked (429)
 		mfaUser := models.User{Name: "MFA User", Email: "mfa-del-acc@catavor.test", HasCustomPassword: true, TokenVersion: 1}
-		if err := mfaUser.SetPassword("StrongPass!2026"); err != nil {
-			t.Fatal(err)
-		}
+		mfaUser.Password = fixturePasswordHash(t, "StrongPass!2026")
 		if err := db.Create(&mfaUser).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -379,8 +369,8 @@ func TestDeleteStore_IDOR_Guards_And_MFALockout(t *testing.T) {
 
 	ownerA := models.User{Name: "Tenant A", Email: "tenant-a-del@catavor.test", HasCustomPassword: true, TokenVersion: 1}
 	ownerB := models.User{Name: "Tenant B", Email: "tenant-b-del@catavor.test", HasCustomPassword: true, TokenVersion: 1}
-	_ = ownerA.SetPassword("StrongPass!2026")
-	_ = ownerB.SetPassword("StrongPass!2026")
+	ownerA.Password = fixturePasswordHash(t, "StrongPass!2026")
+	ownerB.Password = fixturePasswordHash(t, "StrongPass!2026")
 	if err := db.Create(&ownerA).Error; err != nil {
 		t.Fatal(err)
 	}

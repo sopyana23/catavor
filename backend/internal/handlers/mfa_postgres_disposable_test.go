@@ -141,9 +141,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			PlatformRole: "superadmin",
 			TokenVersion: 1,
 		}
-		if err := staff.SetPassword("PostgresKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "PostgresKuat#2026!")
 		if err := pgDB.Create(&staff).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -257,9 +255,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			PlatformRole: "finance",
 			TokenVersion: 1,
 		}
-		if err := staff.SetPassword("PostgresKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "PostgresKuat#2026!")
 		if err := pgDB.Create(&staff).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -354,9 +350,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			PlatformRole: "support",
 			TokenVersion: 1,
 		}
-		if err := staff.SetPassword("PostgresKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "PostgresKuat#2026!")
 		if err := pgDB.Create(&staff).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -419,9 +413,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			PlatformRole: "merchant",
 			TokenVersion: 1,
 		}
-		if err := merch.SetPassword("PostgresKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		merch.Password = fixturePasswordHash(t, "PostgresKuat#2026!")
 		if err := pgDB.Create(&merch).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -514,9 +506,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			PlatformRole: "content",
 			TokenVersion: 1,
 		}
-		if err := staff.SetPassword("PostgresKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "PostgresKuat#2026!")
 		if err := pgDB.Create(&staff).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -584,9 +574,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			IsPasswordChanged: true,
 			TokenVersion:      1,
 		}
-		if err := merch.SetPassword("HapusAkunKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		merch.Password = fixturePasswordHash(t, "HapusAkunKuat#2026!")
 		if err := pgDB.Create(&merch).Error; err != nil {
 			t.Fatal(err)
 		}

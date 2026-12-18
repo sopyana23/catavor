@@ -223,9 +223,7 @@ func TestRotateStoreContextSession_UnboundZeroStoreVerify(t *testing.T) {
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := owner.SetPassword("StrongPass!2026"); err != nil {
-		t.Fatalf("set password: %v", err)
-	}
+	owner.Password = fixturePasswordHash(t, "StrongPass!2026")
 	mustCreate(t, db, &owner)
 
 	cfg := testCfg()
@@ -300,9 +298,7 @@ func TestDeleteStore_ActiveVsInactiveSessionRotationAndVerify_Postgres(t *testin
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := owner.SetPassword("StrongPass!2026"); err != nil {
-		t.Fatalf("set password: %v", err)
-	}
+	owner.Password = fixturePasswordHash(t, "StrongPass!2026")
 	if err := pgDB.Create(&owner).Error; err != nil {
 		t.Fatalf("create owner: %v", err)
 	}
@@ -443,12 +439,12 @@ func TestRegister_MandatoryNonUniqueWhatsAppAndImmediateItemCreation(t *testing.
 		t.Fatalf("automigrate: %v", err)
 	}
 	db.Create(&models.SubscriptionPlan{
-		Code:             "free",
-		Name:             "Gratis",
-		MaxItems:         15,
+		Code:              "free",
+		Name:              "Gratis",
+		MaxItems:          15,
 		StorageLimitBytes: 100 * 1024 * 1024,
-		MaxImagesPerItem: 5,
-		IsActive:         true,
+		MaxImagesPerItem:  5,
+		IsActive:          true,
 	})
 
 	cfg := testCfg()

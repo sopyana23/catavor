@@ -146,9 +146,7 @@ func TestW3MFAHandler_GuardsReauthAndHelperEdges(t *testing.T) {
 
 	// 4. requireFreshAuth: sse_ticket_auth rejected, expired setup_claims rejected, inline current_password wrong/locked/valid
 	user := models.User{Name: "", Email: "w3-reauth@test.com", PlatformRole: "merchant", HasCustomPassword: true}
-	if err := user.SetPassword("SandiKuat#2026"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "SandiKuat#2026")
 	mustCreate(t, db, &user)
 	t.Cleanup(func() {
 		database.ResetLoginFailures(user.Email)
@@ -252,9 +250,7 @@ func TestW3MFAHandler_ConfirmVerifyDisablePolicy_ErrorsAndDIRBAC(t *testing.T) {
 		TokenVersion:      2,
 		HasCustomPassword: true,
 	}
-	if err := staff.SetPassword("StaffPass#2026"); err != nil {
-		t.Fatal(err)
-	}
+	staff.Password = fixturePasswordHash(t, "StaffPass#2026")
 	mustCreate(t, db, &staff)
 	h := NewMFAHandler(cfg, db, cfg.MFAEncryptionKey, cfg.JWTSecret, true)
 

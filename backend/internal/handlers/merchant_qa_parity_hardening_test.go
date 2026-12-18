@@ -28,12 +28,12 @@ func TestMerchantAuditLogs_SupportCloseNotificationsAndSelfReportGuard(t *testin
 
 	verifiedAt := time.Now().UTC()
 	owner := models.User{Name: "QA Merchant", Email: "qa-merchant@test.com", PlatformRole: "merchant", EmailVerifiedAt: &verifiedAt}
-	_ = owner.SetPassword("Secret123!")
+	owner.Password = fixturePasswordHash(t, "Secret123!")
 	if err := db.Create(&owner).Error; err != nil {
 		t.Fatalf("create owner: %v", err)
 	}
 	otherUser := models.User{Name: "Other Visitor", Email: "other-visitor@test.com", PlatformRole: "merchant"}
-	_ = otherUser.SetPassword("Secret123!")
+	otherUser.Password = fixturePasswordHash(t, "Secret123!")
 	if err := db.Create(&otherUser).Error; err != nil {
 		t.Fatalf("create otherUser: %v", err)
 	}

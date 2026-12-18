@@ -199,9 +199,7 @@ func TestCanonicalStaffRolesMandatoryMFA_UnenrolledOnlyGetsSetupCapability(t *te
 				PlatformRole: role,
 				TokenVersion: 1,
 			}
-			if err := staff.SetPassword("StafKuat#2026!"); err != nil {
-				t.Fatal(err)
-			}
+			staff.Password = fixturePasswordHash(t, "StafKuat#2026!")
 			if err := db.Create(&staff).Error; err != nil {
 				t.Fatal(err)
 			}
@@ -416,9 +414,7 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := merchMFA.SetPassword("MerchSandi#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	merchMFA.Password = fixturePasswordHash(t, "MerchSandi#2026!")
 	if err := db.Create(&merchMFA).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -576,9 +572,7 @@ func TestMFAFailClosedOnDisabledFlagMissingConfigAndSchemaFault(t *testing.T) {
 		app, _, _ := newFullMFARoutingApp(t, db, cfg)
 
 		staff := models.User{Name: "Admin Flag Off", Email: "flagoff-staff@catavor.test", PlatformRole: "superadmin", TokenVersion: 1}
-		if err := staff.SetPassword("SandiKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "SandiKuat#2026!")
 		if err := db.Create(&staff).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -613,9 +607,7 @@ func TestMFAFailClosedOnDisabledFlagMissingConfigAndSchemaFault(t *testing.T) {
 		seedCfg := testCfg()
 
 		merch := models.User{Name: "Merchant Keyless", Email: "keyless-merch@catavor.test", PlatformRole: "merchant", TokenVersion: 1}
-		if err := merch.SetPassword("SandiKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		merch.Password = fixturePasswordHash(t, "SandiKuat#2026!")
 		if err := db.Create(&merch).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -643,9 +635,7 @@ func TestMFAFailClosedOnDisabledFlagMissingConfigAndSchemaFault(t *testing.T) {
 		app, _, _ := newFullMFARoutingApp(t, db, cfg)
 
 		staff := models.User{Name: "Staff Schema", Email: "schema-staff@catavor.test", PlatformRole: "compliance", TokenVersion: 1}
-		if err := staff.SetPassword("SandiKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "SandiKuat#2026!")
 		if err := db.Create(&staff).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -679,9 +669,7 @@ func TestChallengeReplayDuplicateJTIAndBruteForceLockout(t *testing.T) {
 	app, _, _ := newFullMFARoutingApp(t, db, cfg)
 
 	staff := models.User{Name: "Security Tester", Email: "replay-staff@catavor.test", PlatformRole: "superadmin", TokenVersion: 1}
-	if err := staff.SetPassword("SandiKuat#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	staff.Password = fixturePasswordHash(t, "SandiKuat#2026!")
 	if err := db.Create(&staff).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -864,9 +852,7 @@ func TestSensitiveMutationsReauthStepUpDisableAndSessionRevocation(t *testing.T)
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := staff.SetPassword("AdminKuat#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	staff.Password = fixturePasswordHash(t, "AdminKuat#2026!")
 	if err := db.Create(&staff).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -895,9 +881,7 @@ func TestSensitiveMutationsReauthStepUpDisableAndSessionRevocation(t *testing.T)
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := merch.SetPassword("SandiAwal#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	merch.Password = fixturePasswordHash(t, "SandiAwal#2026!")
 	if err := db.Create(&merch).Error; err != nil {
 		t.Fatal(err)
 	}

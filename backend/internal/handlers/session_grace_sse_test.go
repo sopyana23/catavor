@@ -27,9 +27,7 @@ func TestStreamTicketIssuedDuringGraceWindowStaysBoundToNewSession(t *testing.T)
 		IsPasswordChanged: true,
 		TokenVersion:      1,
 	}
-	if err := user.SetPassword("MerchantGrace#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "MerchantGrace#2026!")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
