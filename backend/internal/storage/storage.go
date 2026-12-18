@@ -68,6 +68,17 @@ func IsPrivateKey(key string) bool {
 	return strings.HasPrefix(clean, PrivateKeyPrefix)
 }
 
+// HasPrivateSegment includes legacy proofs that predate the private/ namespace.
+func HasPrivateSegment(key string) bool {
+	for _, part := range strings.Split(normalizeStorageKey(key), "/") {
+		switch strings.ToLower(part) {
+		case "private", "support", "billing", "ad_proofs":
+			return true
+		}
+	}
+	return false
+}
+
 // LocalStorageService implements StorageService using local filesystem with S3-mirroring key structure.
 type LocalStorageService struct {
 	localRoot     string

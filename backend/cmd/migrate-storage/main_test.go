@@ -26,6 +26,23 @@ func TestApprovedScope(t *testing.T) {
 	if _, err := approved(strings.NewReader(string(line)+"\n"+string(line)), false); err == nil {
 		t.Fatal("duplicate")
 	}
+	for _, prefix := range []string{`"key":"other",`, `"Key":"other",`, `"unused":0,`} {
+		if _, err := approved(strings.NewReader("{"+prefix+string(line[1:])), false); err == nil {
+			t.Fatal("ambiguous inventory accepted")
+		}
+	}
+	for _, part := range []string{"ad_proofs", "AD_PROOFS", "Billing", "PRIVATE", "Support"} {
+		e.Key = "stores/9/" + part + "/file.webp"
+		line, _ = json.Marshal(e)
+		if _, err := approved(bytes.NewReader(line), false); err == nil {
+			t.Fatalf("public upload accepted private segment %s", part)
+		}
+		e.Key = "private/" + e.Key
+		line, _ = json.Marshal(e)
+		if _, err := approved(bytes.NewReader(line), true); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, k := range []string{"private/stores/9/billing/x", "stores/9/billing/x", "/stores/x", "../x", "x/./z", "a\\b", "a/%2e%2e/x", "stores/.catavor-upload-1", "x.fiber.gz", "index.html", ""} {
 		e.Key = k
 		line, _ = json.Marshal(e)
@@ -44,7 +61,8 @@ func TestApprovedScope(t *testing.T) {
 }
 
 func TestSyncOnlyCreatesMissingAndVerifies(t *testing.T) {
-	for _, mode := range []string{"missing", "matching", "conflict", "forbidden", "concurrent", "readback", "wrong-source", "link"} {
+	for _, mode := range []string{"missing", "matching", "conflict", "forbidden", "empty404", "NoSuchBucket", "unknown",
+		"duplicate", "trailing", "oversized", "concurrent", "readback", "wrong-source", "link"} {
 		t.Run(mode, func(t *testing.T) {
 			src := []byte("photo")
 			e := entry{Key: "item.webp", Bytes: int64(len(src)), SHA256: digest(src)}
@@ -91,6 +109,22 @@ func TestSyncOnlyCreatesMissingAndVerifies(t *testing.T) {
 				}
 				switch r.Method {
 				case "GET":
+					switch mode {
+					case "empty404":
+						w.WriteHeader(http.StatusNotFound)
+						return
+					case "duplicate", "trailing", "oversized":
+						w.WriteHeader(http.StatusNotFound)
+						_, _ = io.WriteString(w, map[string]string{
+							"duplicate": "<Error><Code>AccessDenied</Code><Code>NoSuchKey</Code></Error>",
+							"trailing":  "<Error><Code>NoSuchKey</Code></Error><Error/>",
+							"oversized": "<Error><Code>NoSuchKey</Code></Error>" + strings.Repeat(" ", 64<<10),
+						}[mode])
+						return
+					case "NoSuchBucket", "unknown":
+						fail(404, mode)
+						return
+					}
 					if mode == "forbidden" {
 						fail(403, "AccessDenied")
 						return
@@ -130,7 +164,7 @@ func TestSyncOnlyCreatesMissingAndVerifies(t *testing.T) {
 				}
 			}))
 			defer srv.Close()
-			client, err := minio.NewCore(strings.TrimPrefix(srv.URL, "https://"), &minio.Options{Secure: true, Transport: srv.Client().Transport, Region: "auto", BucketLookup: minio.BucketLookupPath, Creds: credentials.NewStaticV4("test", "only-for-lab", "")})
+			client, err := minio.NewCore(strings.TrimPrefix(srv.URL, "https://"), &minio.Options{Secure: true, MaxRetries: 1, Transport: strictGet{srv.Client().Transport}, Region: "auto", BucketLookup: minio.BucketLookupPath, Creds: credentials.NewStaticV4("test", "only-for-lab", "")})
 			if err != nil {
 				t.Fatal(err)
 			}

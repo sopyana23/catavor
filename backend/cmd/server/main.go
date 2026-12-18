@@ -404,11 +404,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		if strings.Contains(rel, "..") || filepath.IsAbs(rel) || strings.Contains(rel, ":") {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 		}
-		for _, seg := range strings.Split(rel, "/") {
-			switch seg {
-			case "private", "support", "billing", "ad_proofs":
-				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
-			}
+		if storage.HasPrivateSegment(rel) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 		}
 		return c.Next()
 	})
@@ -433,11 +430,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 			if strings.Contains(lowerKey, "..") || filepath.IsAbs(lowerKey) || strings.Contains(lowerKey, ":") {
 				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 			}
-			for _, seg := range strings.Split(lowerKey, "/") {
-				switch seg {
-				case "private", "support", "billing", "ad_proofs":
-					return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
-				}
+			if storage.HasPrivateSegment(lowerKey) {
+				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 			}
 
 			// 1. Coba ambil dari Cloud Storage (R2 / S3)

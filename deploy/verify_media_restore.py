@@ -9,12 +9,19 @@ import tempfile
 from pathlib import Path
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+
 def records(path):
     previous = ""
     with path.open(encoding="utf-8") as stream:
         for line in stream:
-            row = json.loads(line)
-            if not isinstance(row, dict):
+            row = json.loads(line, object_pairs_hook=unique_fields)
+            if not isinstance(row, dict) or set(row) != {"key", "bytes", "sha256"}:
                 raise ValueError
             key, size, digest = (row.get(k) for k in ("key", "bytes", "sha256"))
             if not isinstance(key, str) or key <= previous or not key.strip():
@@ -70,7 +77,7 @@ def archive_only(index, expected_digest, copy, reader):
     raw = index.read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected_digest:
         raise ValueError
-    doc = json.loads(raw)
+    doc = json.loads(raw, object_pairs_hook=unique_fields)
     if (not isinstance(doc, dict) or doc.get("version") != 1 or
             doc.get("classification") != "archive-only-no-automatic-publication" or
             not isinstance(doc.get("objects"), list) or not doc["objects"]):
