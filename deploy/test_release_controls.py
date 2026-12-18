@@ -1,4 +1,5 @@
 """Offline release checks. All service commands operate on temporary fixtures."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -125,6 +126,92 @@ cp "$TMPDIR/bin/candidate" "$2" """)
         # The legacy updater copies the result back when these directories differ.
         self.assertIn('Environment="DEPLOY_DIR=/etc/caddy"', directives)
         self.assertIn('Environment="CADDY_DIR=/etc/caddy"', directives)
+
+    def test_snapshot_reconciliation(self):
+        src, dst = self.root / "source", self.root / "target"
+        for tree in (src, dst):
+            for folder in ("storage", "private_storage"):
+                (tree / folder).mkdir(parents=True)
+        cmd = ["python3", DEPLOY / "verify_media_restore.py", "--trees", src, dst]
+        for tree in (src, dst):
+            (tree / "storage/product").write_bytes(b"ok")
+        (src / "private_storage/proof").write_bytes(b"paid")
+        (src / "storage/missing").write_bytes(b"missing")
+        (dst / "private_storage/proof").write_bytes(b"lost")
+        (dst / "storage/extra").write_bytes(b"extra")
+        (dst / "storage/.catavor-upload-pending").write_bytes(b"partial")
+        plan = self.root / "retry.jsonl"
+        result = subprocess.run(cmd + ["--retry-plan", plan], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), dict(changed=1, matched=1, extra=1, missing=1))
+        self.assertEqual(plan.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("proof", result.stdout + result.stderr + plan.read_text())
+        tasks = [json.loads(line) for line in plan.read_text().splitlines()]
+        self.assertEqual(tasks, [dict(object_id=hashlib.sha256(k).hexdigest(), reason=r)
+                                 for k, r in [(b"missing", "missing"), (b"private/proof", "changed")]])
+        self.assertEqual(subprocess.run(cmd + ["--retry-plan", plan], capture_output=True).returncode, 2)
+        self.assertEqual(tasks, [json.loads(line) for line in plan.read_text().splitlines()])
+        self.assertEqual(subprocess.run(cmd + ["--retry-plan", src / "plan"], capture_output=True).returncode, 2)
+        reserved = dst / "storage/.catavor-upload-folder"
+        reserved.mkdir()
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
+        reserved.rmdir()
+        (dst / "storage/link").symlink_to(src / "storage/product")
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
+        (dst / "storage/link").unlink()
+        (dst / "storage/extra").unlink()
+        (dst / "storage/missing").write_bytes(b"missing")
+        (dst / "private_storage/proof").write_bytes(b"paid")
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+
+    def test_backup_failure_keeps_previous_recovery_set(self):
+        backup = self.root / "archives"
+        old = backup / "postgres/catavor-old.dump.gpg"
+        old.parent.mkdir(parents=True)
+        old.write_text("previous")
+        os.utime(old, (1, 1))
+        key = self.root / "backup-encryption.key"
+        (self.root / "monitor-alert.env").write_text("")
+        script = self.root / "backup.sh"
+        source = (DEPLOY / "catavor-pg-backup.sh").read_text()
+        for path, dst in [("/var/backups/catavor", backup), ("/usr/local/sbin", self.bin),
+                          ("/etc/catavor", self.root), ("/var/lib/catavor", self.root)]:
+            source = source.replace(path, str(dst))
+        script.write_text(source)
+        self.script(self.bin / "su", "echo synthetic")
+        self.script(self.bin / "pg_restore", "true")
+        self.script(self.bin / "gpg", """
+cp "${!#}" "${@: -2:1}"
+if [[ "$MODE" = encryption-failure ]]; then exit 23; fi""")
+        self.script(self.bin / "tar", """[[ "$2" = '--exclude=.catavor-upload-*' ]]
+echo synthetic > "$4" """)
+        self.script(self.bin / "catavor-r2-sync.py", """
+if [[ "$1" = --record-state ]]; then exit 0; fi
+if [[ "$2" = "private/backups/$MODE" ]]; then exit 1; fi""")
+        self.script(self.bin / "logger", "true")
+        self.script(self.bin / "curl", 'echo "$*" >> "$TRACE"')
+        self.script(self.bin / "catavor-healthcheck.py", 'echo alert >> "$TRACE"')
+        trace = self.root / "trace"
+        for mode in ("missing-key", "directory-key", "empty-key", "encryption-failure",
+                     "postgres", "globals", "storage", "success"):
+            if mode == "directory-key":
+                key.mkdir()
+            elif mode == "empty-key":
+                key.rmdir()
+                key.touch()
+            elif mode != "missing-key":
+                key.write_text("fixture")
+            trace.write_text("")
+            env = dict(self.env, MODE=mode)
+            result = subprocess.run(["bash", script], env=env, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode == 0, mode == "success", mode)
+            self.assertEqual(old.exists(), mode != "success", mode)
+            self.assertEqual(trace.read_text().count("alert"), int(mode != "success"), mode)
+            if mode == "encryption-failure":
+                self.assertEqual(result.returncode, 23)
+                self.assertIn("exit=23", trace.read_text())
+            self.assertIn('"success"' if mode == "success" else '"failed"', trace.read_text())
+            self.assertFalse(list(backup.rglob("*.tmp")), mode)
 
     def test_caddy_candidate_and_rollback(self):
         config = self.root / "etc-caddy"

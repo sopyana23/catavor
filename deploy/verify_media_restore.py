@@ -1,7 +1,11 @@
-"""Compare two independently generated, sorted SHA-256 inventories offline."""
+"""Compare sorted SHA-256 inventories or two immutable media snapshots offline."""
 import argparse
+import hashlib
 import json
+import os
 import re
+import stat
+import tempfile
 from pathlib import Path
 
 
@@ -23,35 +27,102 @@ def records(path):
             yield key, size, digest
 
 
-def compare(source, restored):
+def snapshot(path):
+    # os.walk must propagate read errors. Skipping a folder could hide missing data.
+    def fail(error):
+        raise error
+
+    if path.is_symlink():
+        raise ValueError
+    entries = {}
+    for name, prefix in (("storage", ""), ("private_storage", "private/")):
+        root = path / name
+        if root.is_symlink() or not root.is_dir():
+            raise ValueError
+        for folder, dirs, files in os.walk(root, onerror=fail):
+            if any(d.startswith(".catavor-upload-") or (Path(folder) / d).is_symlink() for d in dirs):
+                raise ValueError
+            for item in files:
+                file = Path(folder) / item
+                info = file.lstat()
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    raise ValueError
+                if item.endswith(".fiber.gz") or item.startswith(".catavor-upload-"):
+                    continue
+                key = prefix + file.relative_to(root).as_posix()
+                if key in entries or (not prefix and key.startswith("private/")):
+                    raise ValueError
+                entries[key] = file
+    for key, file in sorted(entries.items()):
+        with file.open("rb") as stream:
+            before = os.fstat(stream.fileno())
+            digest = hashlib.sha256()
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+            after = os.fstat(stream.fileno())
+            if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+                raise ValueError
+        yield key, after.st_size, digest.hexdigest()
+
+
+def compare(source, restored, reader=records, retry=None):
     if source.samefile(restored):
         raise ValueError
-    expected, actual = records(source), records(restored)
+    expected, actual = reader(source), reader(restored)
     left, right = next(expected, None), next(actual, None)
     if left is None:
         raise ValueError
     counts = dict(matched=0, missing=0, extra=0, changed=0)
     while left or right:
         if not right or (left and left[0] < right[0]):
+            if retry is not None:
+                retry.append((left[0], "missing"))
             counts["missing"] += 1
             left = next(expected, None)
         elif not left or right[0] < left[0]:
             counts["extra"] += 1
             right = next(actual, None)
         else:
+            if left != right and retry is not None:
+                retry.append((left[0], "changed"))
             counts["matched" if left == right else "changed"] += 1
             left, right = next(expected, None), next(actual, None)
     return counts
+
+
+def write_plan(path, retry):
+    # Publish only the complete list. link() cannot overwrite an earlier plan.
+    out = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    try:
+        with out:
+            for key, reason in retry:
+                identifier = hashlib.sha256(key.encode()).hexdigest()
+                print(json.dumps(dict(object_id=identifier, reason=reason)), file=out)
+            out.flush()
+            os.fsync(out.fileno())
+        os.link(out.name, path)
+    finally:
+        os.unlink(out.name)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("restored", type=Path)
+    parser.add_argument("--trees", action="store_true",
+                        help="Each directory contains storage/ and private_storage/")
+    parser.add_argument("--retry-plan", type=Path,
+                        help="Create a new private JSONL list of missing/changed object IDs only")
     args = parser.parse_args()
     try:
-        totals = compare(args.source, args.restored)
+        retry = [] if args.retry_plan else None
+        if args.retry_plan and args.trees:
+            if any(root.resolve() in args.retry_plan.resolve().parents for root in (args.source, args.restored)):
+                raise ValueError
+        totals = compare(args.source, args.restored, snapshot if args.trees else records, retry)
+        if args.retry_plan:
+            write_plan(args.retry_plan, retry)
     except (ValueError, OSError):
-        parser.exit(2, "Invalid, unsorted, duplicate or unreadable inventory.\n")
+        parser.exit(2, "Invalid inventory, unreadable snapshot or unavailable plan output.\n")
     print(json.dumps(totals))
     raise SystemExit(1 if totals["missing"] or totals["extra"] or totals["changed"] else 0)

@@ -224,13 +224,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Validasi sintaks skrip operasional deploy/
+      - name: Validasi skrip, pemulihan, pemantauan dan kontrol rilis
         run: |
           set -euo pipefail
-          for s in deploy/*.sh; do
+          for s in deploy/*.sh deploy/pitr/*.sh; do
             bash -n "$s"
           done
-          python3 -B deploy/test_release_controls.py -v
+          python3 -I -B deploy/test_release_controls.py -v
+          python3 -I -B deploy/pitr/test_pitr_r2.py -v
+          python3 -I -B deploy/monitoring/test_alert_relay.py -v
+          python3 -I -B deploy/monitoring/test_healthcheck.py -v
           DRY_RUN=1 bash deploy/generate-prod-secrets.sh
           TMP_ENV="$(mktemp)"
           trap 'rm -f "$TMP_ENV"' EXIT
@@ -259,7 +262,7 @@ jobs:
       - name: Govulncheck
         working-directory: backend
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
           govulncheck ./...
 
       - name: Setup Node

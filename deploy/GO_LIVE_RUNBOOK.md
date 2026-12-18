@@ -186,4 +186,18 @@ Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perang
 2. Jika data perlu dipulihkan, buka tiket insiden terpisah. Sepakati titik pemulihan dan toleransi kehilangan bersama pemilik. Verifikasi SHA-256, WAL, kunci, globals dan arsip media di luar host.
 3. Pulihkan ke target baru yang terisolasi dengan pengiriman keluar dan worker dinonaktifkan. Jangan membersihkan atau menimpa database aktif. Bandingkan jumlah, checksum, referensi tenant, hak akses dan transaksi pembayaran.
 4. Untuk setiap ruang media publik dan privat, siapkan dua inventaris JSONL independen dari snapshot sumber dan hasil restore pada titik yang sama. Gunakan satu baris per objek dengan field `key` (identitas logis termasuk tenant dan ruang akses), `bytes` (integer) dan `sha256` (64 karakter heksadesimal kecil dari isi objek). Urutkan menaik berdasarkan key unik. Jalankan `python3 deploy/verify_media_restore.py sumber.jsonl hasil.jsonl` di lab. Status 0 berarti isi inventaris sama, 1 ada perbedaan, 2 input tidak valid. Verifikasi izin akses dan kelengkapan inventaris terhadap database secara terpisah.
+
+   Dekripsi arsip ke media sementara terisolasi dengan izin pemilik saja. Tunggu GPG selesai dan periksa status autentikasi sebelum menjalankan `pg_restore`. Pembacaan sebagian melalui pipe dapat menghentikan GPG sebelum verifikasi selesai. Bersihkan salinan terbuka setelah latihan.
+
+   Jika tersedia dua salinan beku dan independen dengan direktori `storage/` dan `private_storage/`, bandingkan langsung di lab tanpa memasang direktori aktif. Siapkan direktori keluaran privat di luar kedua salinan.
+
+   ```bash
+   python3 deploy/verify_media_restore.py --trees "$SOURCE" "$RESTORED" \
+     --retry-plan "$PRIVATE_DIR/rekonsiliasi.jsonl"
+   ```
+
+   Pemeriksa mengabaikan cache `.fiber.gz` dan berkas sementara `.catavor-upload-*`. Symlink, hardlink, sumber kosong atau keluaran yang sudah ada menghentikan pemeriksaan. Setiap entri rencana berisi alasan `missing` atau `changed` dan `object_id` berupa SHA-256 kunci logis UTF-8, memakai awalan `private/` untuk ruang privat. Cocokkan ID ini dengan log `storage_mirror_failed` atau `storage_cloud_fallback`. Hash isi berkas berbeda fungsinya dari ID tersebut. Simpan rencana dengan akses terbatas.
+
+   Gunakan keluaran hanya jika proses selesai dengan status 0 atau 1. Selisih `extra` perlu peninjauan riwayat dan referensi tenant. Periksa sumber yang berwenang pada waktu pemulihan sebelum menyalin ulang. Alat ini tidak mengunggah, menimpa, atau menghapus objek. Setelah pemulihan ulang, buat dua snapshot baru dan ulangi perbandingan dengan nama keluaran baru.
+
 5. Setelah validasi dan persetujuan, isolasi penulis lama sebelum pengalihan. Rekonsiliasi callback dan transaksi sesudah titik restore, periksa readiness serta alarm dan pertahankan salinan pra-pemulihan sampai penutupan resmi.

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+umask 077
 
 # Catavor PostgreSQL 17 scheduled encrypted logical dump + globals + storage backup
 # Syncs verified GPG AES-256 archives to Cloudflare R2 and reports both SUCCESS and FAILURE
@@ -16,9 +17,11 @@ TMP_FILES=()
 
 cleanup_tmp() {
     for tf in "${TMP_FILES[@]:-}"; do
-        [[ -n "$tf" ]] && rm -f "$tf" || true
+        if [[ -n "$tf" ]]; then rm -f "$tf" || true; fi
     done
+    TMP_FILES=()
 }
+trap cleanup_tmp EXIT
 
 report_backup_event() {
     local status="$1"
@@ -50,8 +53,10 @@ report_backup_event() {
 }
 
 on_backup_error() {
-    local rc=$?
+    local rc="$2"
     local line="${1:-unknown}"
+    # Command substitutions return their status to the parent. Alert only once.
+    if (( BASH_SUBSHELL )); then return "$rc"; fi
     cleanup_tmp
     logger -t catavor-backup "backup failed exit=$rc line=$line" || true
     /usr/local/sbin/catavor-r2-sync.py --record-state "{\"ts_utc\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"ok\":false,\"error\":\"exit=${rc} line=${line}\"}" >/dev/null 2>&1 || true
@@ -60,7 +65,7 @@ on_backup_error() {
     [[ -n "$BACKUP_PING_URL" ]] && curl -fsS -m 5 "${BACKUP_PING_URL%/}/fail" >/dev/null 2>&1 || true
     /usr/local/sbin/catavor-healthcheck.py --send-alert "[Catavor Backup] FAILED" "Backup terenkripsi DB/Globals/Storage gagal (exit=$rc, line=$line) pada $(date -u +%Y-%m-%dT%H:%M:%SZ). Periksa /var/log/catavor-pg-backup.log." >/dev/null 2>&1 || true
 }
-trap 'on_backup_error "$LINENO"' ERR
+trap 'on_backup_error "$LINENO" "$?"' ERR
 
 encrypt_file() {
     local src="$1"
@@ -71,8 +76,9 @@ encrypt_file() {
     chmod 0600 "$dst"
 }
 
-if [[ ! -f "$KEY_FILE" ]]; then
+if [[ ! -f "$KEY_FILE" || ! -s "$KEY_FILE" ]]; then
     echo "Missing encryption key: $KEY_FILE" >&2
+    on_backup_error "$LINENO" 1
     exit 1
 fi
 
@@ -111,21 +117,21 @@ ENC_STORAGE_TMP="$STORAGE_DIR/storage-${STAMP}.tar.zst.gpg.tmp"
 ENC_STORAGE="$STORAGE_DIR/storage-${STAMP}.tar.zst.gpg"
 TMP_FILES+=("$RAW_STORAGE" "$ENC_STORAGE_TMP")
 
-tar --zstd -cf "$RAW_STORAGE" -C /var/lib/catavor storage private_storage
+tar --zstd --exclude='.catavor-upload-*' -cf "$RAW_STORAGE" -C /var/lib/catavor storage private_storage
 encrypt_file "$RAW_STORAGE" "$ENC_STORAGE_TMP"
 rm -f "$RAW_STORAGE"
 mv "$ENC_STORAGE_TMP" "$ENC_STORAGE"
 chmod 0600 "$ENC_STORAGE"
 
-# Prune old local encrypted & legacy unencrypted dumps >14 days
-find "$PG_DIR" -maxdepth 1 -type f \( -name 'catavor-*.dump.gpg' -o -name 'catavor-*.dump' \) -mtime +14 -delete
-find "$GLOBALS_DIR" -maxdepth 1 -type f -name 'globals-*.sql.gpg' -mtime +14 -delete
-find "$STORAGE_DIR" -maxdepth 1 -type f -name 'storage-*.tar.zst.gpg' -mtime +14 -delete
-
 # Sync all 3 verified encrypted archives off-site to Cloudflare R2
 SYNC_DB="$(/usr/local/sbin/catavor-r2-sync.py --prefix private/backups/postgres "$ENC_DUMP")"
 SYNC_GL="$(/usr/local/sbin/catavor-r2-sync.py --prefix private/backups/globals "$ENC_GLOBALS")"
 SYNC_ST="$(/usr/local/sbin/catavor-r2-sync.py --prefix private/backups/storage "$ENC_STORAGE")"
+
+# Preserve the previous recovery set if any of the three uploads failed.
+find "$PG_DIR" -maxdepth 1 -type f \( -name 'catavor-*.dump.gpg' -o -name 'catavor-*.dump' \) -mtime +14 -delete
+find "$GLOBALS_DIR" -maxdepth 1 -type f -name 'globals-*.sql.gpg' -mtime +14 -delete
+find "$STORAGE_DIR" -maxdepth 1 -type f -name 'storage-*.tar.zst.gpg' -mtime +14 -delete
 
 DUMP_BYTES="$(stat -c%s "$ENC_DUMP")"
 DUMP_SHA="$(sha256sum "$ENC_DUMP" | awk '{print $1}')"
