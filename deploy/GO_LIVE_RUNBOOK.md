@@ -11,8 +11,8 @@ Dokumen ini memandu eksekusi **5 Gerbang Operasional Go-Live** untuk peluncuran 
 | Gerbang | Komponen | Verifikasi Lulus |
 | :--- | :--- | :--- |
 | **Gate #1** | Rahasia `.env.production` & Pemisahan Kunci MFA | `JWT_SECRET` != `MFA_ENCRYPTION_KEY` (masing-masing 256-bit CSPRNG), `REQUIRE_SEPARATE_MFA_KEY=true`, izin berkas `0600` |
-| **Gate #2** | Persistensi Keamanan Redis (Fail-Closed) | `REDIS_ADDR` + `REDIS_PASSWORD` aktif (`PONG`), mode AOF menyala (`appendonly yes`) |
-| **Gate #3** | Backup Database & Migrasi Skema N-60 | Snapshot `pg_dump -Fc` terverifikasi + SHA-256 sebelum migrasi; `catavor-admin-cli -migrate` lulus |
+| **Gate #2** | Persistensi keamanan Redis | Autentikasi dan `PONG`, AOF aktif, penulisan dan rewrite sehat, kebijakan `noeviction` |
+| **Gate #3** | Backup database dan migrasi skema | Sesi PostgreSQL terenkripsi, snapshot `pg_dump -Fc` beserta SHA-256 terverifikasi sebelum migrasi, `catavor-admin-cli -migrate` lulus |
 | **Gate #4** | Edge WAF Cloudflare, TLS Strict, & Firewall Origin | SSL/TLS Cloudflare `Full (Strict)` + Origin CA, UFW hanya mengizinkan CIDR Cloudflare pada `80`/`443` & menolak `8000` langsung, timer mingguan aktif |
 | **Gate #5** | Kuorum >= 2 Superadmin & SOP Break-Glass MFA | Minimal **2 akun Superadmin terpisah** aktif & menuntaskan aktivasi MFA TOTP (`catavor-admin-cli -check-go-live -require-mfa-enrolled`) |
 
@@ -37,9 +37,7 @@ sudo chown catavor:catavor /var/lib/catavor/{storage,private_storage}
 ### 2. Gate #1 — Bangkitkan Rahasia Produksi (CSPRNG 256-bit)
 ```bash
 sudo OUT_FILE=/etc/catavor/.env.production bash deploy/generate-prod-secrets.sh
-sudo chown root:catavor /etc/catavor/.env.production
-sudo chmod 0640 /etc/catavor/.env.production
-# Catatan: untuk preflight ketat single-owner root sebelum systemd membaca EnvironmentFile, gunakan 0600 bila unit dibaca oleh systemd master process (PID 1 berjalan sebagai root):
+sudo chown root:root /etc/catavor/.env.production
 sudo chmod 0600 /etc/catavor/.env.production
 ```
 Edit `/etc/catavor/.env.production` untuk menyesuaikan:
@@ -85,7 +83,11 @@ Gunakan skrip ini hanya dari sumber bersih yang sudah dilatih di lab dengan prox
   sudo BOOTSTRAP_EMPTY_DB=1 ENV_FILE=/etc/catavor/.env.production PROXY_TYPE=caddy bash deploy/backup-and-cutover.sh
   ```
 
-Mode bootstrap menolak database berisi relasi pengguna, biner lama dan layanan aktif. Setelah inisialisasi, skrip berhenti dengan status 2 sebelum restart. Onboarding dilakukan melalui akses privat pada instalasi baru. Verifikasi Gate 5 secara terpisah sebelum mengizinkan trafik publik.
+Mode bootstrap memerlukan database tanpa relasi pengguna, seluruh target biner dan SPA kosong, serta status layanan `inactive`. Setelah inisialisasi, skrip berhenti dengan status 2 sebelum restart. Onboarding dilakukan secara privat. Verifikasi Gate 5 sebelum mengizinkan trafik publik.
+
+Pisahkan direktori build dari instalasi dan pastikan direktori induk dikuasai operator. Isolasi trafik dan kendalikan penulis data sebelum upgrade. Siapkan ruang untuk dump, biner, ketiga SPA dan satu salinan pemulihan. Lokasi privat `pre_cutover_*` berisi `database.dump`, `release.tar` dan checksum. Simpan secara terenkripsi dengan retensi terpisah. Snapshot rilis tidak mencakup penyimpanan merchant. Preflight memeriksa Redis AOF, noeviction dan TLS sesi PostgreSQL aktual.
+
+Pemulihan otomatis artefak hanya aktif dengan `ROLLBACK_COMPATIBLE=1` setelah versi lama lulus uji dengan skema pascamigrasi di lab. Jika instalasi, restart, kedua probe HTTP 200 atau pemeriksaan akhir gagal, jalur ini memverifikasi arsip dan CLI lama sebelum pemulihan, lalu memeriksa ulang kesehatan dan kuorum. Status keluar tetap gagal termasuk saat versi lama berhasil pulih. Jika pemulihan belum diaktifkan, checksum berubah atau CLI lama gagal, kandidat dapat masih terpasang. Tetap isolasi trafik dan buka prosedur insiden. Tidak ada rollback database otomatis. Jalur native ini masih memakai satu peran database sehingga belum cocok untuk host yang mewajibkan migrator terpisah.
 
 ### 5. Gate #5 — Onboarding Minimal 2 Akun Superadmin & Verifikasi Akhir
 Jangan pernah mengoperasikan produksi hanya dengan 1 akun Superadmin (mencegah lockout tunggal):
@@ -109,41 +111,48 @@ Selanjutnya:
 
 ## Jalur B — Deployment Docker Compose Produksi
 
-1. Bangkitkan rahasia produksi `deploy/.env.production` (`0600`):
+Gunakan image yang sudah dipublikasikan dan diverifikasi. Ekspor `CATAVOR_IMAGE_REPOSITORY` berisi repositori tepercaya tanpa tag dan `CATAVOR_IMAGE_SHA256` berisi 64 digit heksadesimal dari bukti rilis. Cocokkan digest dengan CI, arsitektur CPU host, tanda tangan dan identitas pembuat. Simpan digest dan konfigurasi lama beserta snapshot data teruji.
+
+1. Isolasi trafik di luar stack. Untuk upgrade, periksa kuorum MFA melalui CLI versi lama terlebih dahulu. Kendalikan penulis data dan hentikan proxy lama secara terencana. Profil privat tidak menghentikan kontainer yang sudah aktif.
+2. Hanya untuk instalasi baru, jalankan `bash deploy/generate-prod-secrets.sh` dan sesuaikan domain, origin, SMTP, OAuth serta penyimpanan. PostgreSQL menerima rahasia admin terpisah dari berkas privat `/etc/catavor/pg-init-password` atau lokasi `CATAVOR_PG_INIT_PASSWORD_FILE` pada host. Jangan masukkan rahasia admin database ke env aplikasi. Inisialisasi PostgreSQL tidak mengubah akun pada volume lama. Tahan upgrade jika akun aplikasi masih memiliki hak superuser.
+3. Gunakan satu sesi Bash. Validasi konfigurasi tanpa menampilkan rahasia dan siapkan layanan data.
+
    ```bash
-   bash deploy/generate-prod-secrets.sh
-   ```
-   Sesuaikan `CATAVOR_DOMAIN`, `APP_URL`, `ALLOWED_ORIGINS`, `GOOGLE_CLIENT_*`, dan `SMTP_*` di `deploy/.env.production`.
-2. Validasi konfigurasi statis sebelum build:
-   ```bash
+   set -euo pipefail
+   compose=(docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml)
    SKIP_LIVE_PROBES=1 ENV_FILE=deploy/.env.production bash deploy/preflight-check.sh
+   "${compose[@]}" --profile public config --quiet
+   "${compose[@]}" pull catavor
+   "${compose[@]}" up -d --wait postgres redis
    ```
-3. Bangun image produksi Tri-Frontend + Distroless dan nyalakan stack:
-   ```bash
-   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml up -d --build
-   ```
-4. Inisialisasi skema (instalasi baru) atau jalankan migrasi SQL:
-   ```bash
-   # Instalasi perdana DB kosong (tanpa data demo):
-   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
-     exec catavor /app/catavor-admin-cli -bootstrap-schema
 
-   # Upgrade database eksisting:
-   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
-     exec catavor /app/catavor-admin-cli -migrate
-   ```
-5. Buat minimal 2 akun Superadmin dan verifikasi kesiapan akhir:
+4. Pada instalasi baru, DBA membuat peran migrasi dan runtime terbatas sesuai skema serta mengatur hak atas objek baru. Peran runtime harus sama dengan `DB_USER`. Uji hak DML aplikasi dan penolakan DDL. Pastikan TLS sesi aplikasi, Redis AOF sehat dan `noeviction` secara terpisah dari validasi statis.
+5. Gunakan kredensial sementara migrator dari penyimpanan rahasia hanya untuk CLI. Pilih `SCHEMA_ACTION=-bootstrap-schema` untuk DB kosong atau `SCHEMA_ACTION=-migrate` untuk upgrade dengan backup dan pemeriksaan awal terverifikasi.
+
    ```bash
-   systemd-ask-password "Kata sandi pengelola pertama" | docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
-     exec -T catavor /app/catavor-admin-cli -email "ops-primary@domainanda.com" -name "Primary Superadmin" -password-stdin
-
-   systemd-ask-password "Kata sandi pengelola kedua" | docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
-     exec -T catavor /app/catavor-admin-cli -email "ops-secondary@domainanda.com" -name "Secondary Superadmin" -password-stdin
-
-   # Setelah kedua Superadmin login & mengaktifkan TOTP MFA:
-   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml \
-     exec catavor /app/catavor-admin-cli -check-go-live -require-mfa-enrolled
+   (
+     export DB_USER="${MIGRATOR_USER:?}" DB_PASSWORD="${MIGRATOR_PASSWORD:?}"
+     "${compose[@]}" run --rm --no-deps -T -e DB_USER -e DB_PASSWORD \
+       --entrypoint /app/catavor-admin-cli catavor "${SCHEMA_ACTION:?}"
+   )
    ```
+
+6. Untuk upgrade, jalankan `"${compose[@]}" --profile public run --rm --no-deps -T release-check` sebelum mengganti aplikasi. Kemudian mulai secara privat dengan `"${compose[@]}" up -d catavor`. Pada instalasi baru gunakan prosedur Gate 5 melalui `"${compose[@]}" exec -T catavor /app/catavor-admin-cli` dengan sandi melalui stdin. Dua pengelola berbeda harus mengaktifkan MFA.
+7. Periksa MFA, identitas image dan HTTP dari host. Hanya setelah lulus, mulai profil publik sambil tetap menahan trafik luar.
+
+   ```bash
+   "${compose[@]}" --profile public run --rm --no-deps -T release-check
+   expected="${CATAVOR_IMAGE_REPOSITORY:?}@sha256:${CATAVOR_IMAGE_SHA256:?}"
+   test "$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q catavor)")" = \
+        "$(docker image inspect --format '{{.Id}}' "$expected")"
+   for path in healthz readyz; do
+     status="$(curl -q --noproxy '*' -sS -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000/$path")"
+     test "$status" = 200
+   done
+   "${compose[@]}" --profile public up -d caddy
+   ```
+
+8. Ulangi pemeriksaan identitas, HTTP, kuorum, proxy, domain dan isolasi tenant sebelum mengembalikan trafik. [Profil Compose](https://docs.docker.com/compose/how-tos/profiles/) memisahkan startup privat. [Ketergantungan Compose](https://docs.docker.com/compose/how-tos/startup-order/) menunggu keberhasilan CLI pada startup yang dikelola Compose. Status `service_started` sendiri belum membuktikan readiness. Restart daemon, kebijakan restart dan penggunaan `--no-deps` pada proxy dapat melewati urutan ini. Jika gagal, tahan trafik dan periksa kompatibilitas skema sebelum memulihkan digest lama.
 
 ---
 
@@ -179,6 +188,16 @@ Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perang
    - `two_factor_enforced` tetap `true`, sehingga pada login berikutnya akun tersebut wajib mendaftarkan ulang TOTP baru sebelum memperoleh sesi.
 
 ---
+
+## Pengamanan cadangan PITR sebelum pemasangan
+
+Sebelum mengganti pengirim WAL, jalankan `python3 -I -B deploy/pitr/catavor-pitr-r2.py check-config` dari sumber tepercaya dengan akses operator terbatas pada host yang disiapkan. Perintah hanya membaca konfigurasi lokal. `DRY_RUN=1` pada skrip pemasangan hanya memeriksa ketersediaan aset. Pemasangan nyata dapat mengubah PostgreSQL dan timer sehingga perlu jendela kerja terpisah.
+
+- Isi `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` dan `BACKUP_S3_SECRET_ACCESS_KEY` di `/etc/catavor/backup-r2.env`. Pastikan bucket serta kredensial berbeda dari aplikasi. Cocokkan terhadap staging dan kebijakan IAM. Tidak ada pengambilan otomatis dari env aplikasi bila isian kosong.
+- Tinjau inventaris lengkap dan uji pemulihan salinan terpisah sebelum mengaktifkan retensi. Nama dan keberadaan checksum hanya bukti inventaris. Verifikasi isi, kesinambungan WAL, kunci dekripsi dan kemampuan pemulihan terpisah. Satu pasangan dasar menahan pemangkasan lokal dan jarak jauh. Kegagalan setelah sebagian penghapusan memerlukan inventaris ulang.
+- Pemulihan otomatis mengharapkan paket bawaan dengan `base.tar.zst`, `backup_manifest` dan opsional `pg_wal.tar.zst`. Gunakan direktori kerja privat baru. Tablespace tambahan memerlukan penanganan tersendiri. Pilih cadangan sesuai titik pemulihan. Mode otomatis memilih pasangan lengkap terbaru menurut waktu pembuatan.
+- Verifikasi [manifest dan WAL dengan pg_verifybackup PostgreSQL 17](https://www.postgresql.org/docs/17/app-pgverifybackup.html) setelah ekstraksi dan sebelum menyalakan instans pemulihan. Hentikan jika PID terbawa arsip, ada symlink, atau pemeriksaan gagal. Gunakan juga uji pemulihan nyata untuk memastikan titik waktu yang diminta tercapai.
+- Latihan terjadwal menulis penanda pada skema acak per latihan dan meminta pergantian WAL pada sumber. Jangan menjalankannya untuk audit baca-saja. Jika pembersihan ditolak, tinjau objek dan nama skema pada log operator. Hindari penghapusan rekursif. Bandingkan pemulihan dengan bukti yang dibekukan pada titik yang sama. Status latihan sukses saja belum membuktikan kesetaraan seluruh data.
 
 ## Prosedur Rollback Darurat Database
 
@@ -216,7 +235,11 @@ python3 deploy/verify_media_restore.py "$DISK" "$ACTIVE" \
 
 Indeks versi 1 memakai `classification` bernilai `archive-only-no-automatic-publication`. Setiap entri `objects` berisi `object_id`, `bytes`, `sha256` dan `scope` bernilai `public` atau `private`. Hanya berkas yang terbukti sama pada disk dan hasil pemulihan yang dapat dihitung sebagai `archived_only`. Jika bukti tidak cocok atau objek arsip muncul di bucket aktif, perintah keluar dengan status 2. Tinjau ulang klasifikasinya. Indeks tidak menyimpan isi media dan tidak memperpanjang retensi cadangan. Periksa cadangan baru sebelum arsip lama kedaluwarsa.
 
+Status `archived_only` menunjukkan objek tidak ada dalam inventaris bucket aktif. Server masih dapat membaca berkas dari direktori publik lokal jika pembacaan cloud gagal. Periksa direktori yang dilayani, rujukan tenant, cache dan akses anonim secara terpisah. Jangan menghapus sumber atau memublikasikan ulang hanya untuk menyamakan angka.
+
 ### Menyalin media yang memang perlu aktif
+
+Nama kolom inventaris wajib tepat, unik dan huruf kecil. Jalur publik menolak segmen `billing`, `support`, `private` dan `ad_proofs` dengan semua kombinasi huruf besar dan kecil. Hanya 404 dengan satu kode XML eksplisit `NoSuchKey` yang dapat melanjutkan ke penulisan bersyarat.
 
 `migrate-storage` sekarang hanya menerima daftar yang telah ditinjau. Alat ini tidak menyapu seluruh direktori. Berkas `review.jsonl` dari pembanding hanya berisi ID dan alasan. Buat berkas persetujuan terpisah dari baris inventaris sumber yang relevan, satu objek JSON per baris berisi `key`, `bytes` dan `sha256`. Gunakan izin 0600 di luar web root. Pisahkan daftar publik dan privat. Alat menolak ukuran kosong atau lebih dari 12 MiB, sesuai batas unggahan server.
 

@@ -13,8 +13,7 @@
 #   4. Port 8000 aplikasi hanya dibuka ke loopback host (127.0.0.1:8000) untuk
 #      probe /healthz & /readyz lokal, TIDAK terekspos ke publik.
 #
-# Cara menjalankan (dari root repositori):
-#   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml up -d --build
+# Ikuti GO_LIVE_RUNBOOK.md Jalur B. Profil public hanya setelah onboarding privat.
 # ==============================================================================
 
 name: catavor-prod
@@ -24,10 +23,12 @@ services:
     image: postgres:17.12-bookworm
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER:-catavor_app}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env.production}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_init_password
       POSTGRES_DB: ${DB_NAME:-catavor}
       TZ: UTC
+    secrets:
+      - pg_init_password
     volumes:
       - catavor_pg_data:/var/lib/postgresql/data
       - catavor_pg_ssl:/var/lib/postgresql/ssl
@@ -75,7 +76,7 @@ services:
       - --maxmemory
       - 512mb
       - --maxmemory-policy
-      - volatile-lru
+      - noeviction
     volumes:
       - catavor_redis_data:/data
     networks:
@@ -89,21 +90,16 @@ services:
       - no-new-privileges:true
 
   catavor:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-      args:
-        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
-    image: catavor:prod
+    image: &release_image "${CATAVOR_IMAGE_REPOSITORY:?Repositori rilis wajib diisi}@sha256:${CATAVOR_IMAGE_SHA256:?Digest rilis wajib diisi}"
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    env_file:
+    env_file: &app_env_file
       - ./.env.production
-    environment:
+    environment: &app_environment
       APP_ENV: production
       PORT: "8000"
       BIND_ADDR: "0.0.0.0"
@@ -132,11 +128,37 @@ services:
       - catavor_edge_internal
       - catavor_public_egress
 
+  release-check:
+    profiles: ["public"]
+    image: *release_image
+    entrypoint: ["/app/catavor-admin-cli"]
+    command: ["-check-go-live", "-require-mfa-enrolled"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: *app_env_file
+    environment:
+      <<: *app_environment
+      PGOPTIONS: "-c default_transaction_read_only=on"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - catavor_data_internal
+
   caddy:
+    profiles: ["public"]
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
-      - catavor
+      catavor:
+        condition: service_started
+      release-check:
+        condition: service_completed_successfully
     environment:
       CATAVOR_DOMAIN: ${CATAVOR_DOMAIN:-catavor.com}
       ACME_EMAIL: ${ACME_EMAIL:-ops@catavor.com}
@@ -159,6 +181,10 @@ services:
       catavor_edge_internal:
         ipv4_address: 172.28.10.10
       catavor_public_egress: {}
+
+secrets:
+  pg_init_password:
+    file: ${CATAVOR_PG_INIT_PASSWORD_FILE:-/etc/catavor/pg-init-password}
 
 networks:
   catavor_data_internal:

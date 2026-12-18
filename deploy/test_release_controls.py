@@ -33,39 +33,85 @@ class ReleaseControls(unittest.TestCase):
         path.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
         path.chmod(0o755)
 
-    def cutover(self, **env):
+    def test_preflight_checks_actual_tls_persistence_and_eviction(self):
+        subprocess.run(["bash", DEPLOY / "generate-prod-secrets.sh"],
+                       env=dict(self.env, OUT_FILE=self.env["ENV_FILE"]), capture_output=True, check=True)
+        self.script(self.bin / "redis-cli", """
+if [[ "${!#}" == ping ]]; then echo PONG; else printf '%s' "$STATUS"; fi""")
+        self.script(self.bin / "psql", """
+[[ "$*" == *pg_stat_ssl* && "$*" == *pg_backend_pid* ]] && echo "$TLS" """)
+        healthy = ("aof_enabled:1\r\naof_last_write_status:ok\r\n"
+                   "aof_last_bgrewrite_status:ok\r\nmaxmemory_policy:noeviction\r\n")
+        for status, tls, rc in [(healthy, "1", 0), (healthy, "0", 1), (healthy, "", 1), ("", "1", 1),
+                                (healthy.replace(":1", ":0"), "1", 1),
+                                (healthy.replace("rewrite_status:ok", "rewrite_status:err"), "1", 1),
+                                (healthy.replace("write_status:ok", "write_status:err"), "1", 1),
+                                (healthy.replace("noeviction", "volatile-lru"), "1", 1)]:
+            with self.subTest(tls=tls, status=status):
+                result = subprocess.run(["bash", DEPLOY / "preflight-check.sh"], timeout=10,
+                                        env=dict(self.env, STATUS=status, TLS=tls), capture_output=True)
+                self.assertEqual(result.returncode, rc)
+
+    def cutover(self, *, active_after="original", **env):
         root = self.root
         (root / "backend").mkdir()
         (root / "deploy").mkdir()
         for device in ("desktop", "mobile", "tablet"):
             (root / "frontend" / device).mkdir(parents=True)
             (root / "public" / device).mkdir(parents=True)
+            (root / "public" / device / "index.html").write_text("candidate")
+            prior = root / "active/public" / device
+            prior.mkdir(parents=True)
+            (prior / "index.html").write_text("original")
         active = root / "active/bin"
         active.mkdir(parents=True)
-        (active / "catavor-server").write_text("original")
+        if env.get("FAIL_AT") != "partial-install":
+            (active / "catavor-server").write_text("original")
+        if env.get("FAIL_AT") == "unsafe-build":
+            (root / "public/mobile/link").symlink_to(root / "config")
         (root / "config").write_text(
             f"STORAGE_LOCAL_ROOT={root}/data\nSTORAGE_PRIVATE_ROOT={root}/private\n"
         )
-        self.script(root / "deploy/preflight-check.sh", "true")
+        self.script(root / "deploy/preflight-check.sh", '[[ "$SKIP_LIVE_PROBES" == 0 && "$SKIP_PERM_CHECK" == 0 ]]')
         script = root / "deploy/backup-and-cutover.sh"
         shutil.copyfile(DEPLOY / script.name, script)
         self.script(active / "catavor-admin-cli", """
 echo "active $*" >> "$TRACE"
 test "$1 $2" = "-check-go-live -require-mfa-enrolled"
+[[ "${FAIL_AT:-}" != hold-old || "$0" != */recovery/* ]]
 test "$FAIL_AT" != active""")
         self.script(self.bin / "candidate", """
 echo "candidate $*" >> "$TRACE"
 if [[ "$1" == -check-go-live ]]; then
     test "$2" = -require-mfa-enrolled
     test "$FAIL_AT" != candidate
+    if [[ "$0" == "$INSTALL_ROOT/bin/catavor-admin-cli" ]]; then
+        case "$FAIL_AT" in
+            corrupt) echo damaged >> "$BACKUP_DIR"/*/release.tar; exit 2 ;;
+            final|hold-old) exit 2 ;;
+        esac
+    fi
 fi""")
         self.script(self.bin / "go", """
 while [[ "$1" != -o ]]; do shift; done
 cp "$TMPDIR/bin/candidate" "$2" """)
         self.script(self.bin / "pg_dump", 'echo dump >> "$TRACE"; echo data > "${!#}"')
-        self.script(self.bin / "psql", 'echo f')
-        self.script(self.bin / "systemctl", 'echo "service $*" >> "$TRACE"; test "$1" != is-active')
-        self.script(self.bin / "curl", 'echo health >> "$TRACE"')
+        self.script(self.bin / "psql", 'echo t')
+        self.script(self.bin / "systemctl", """
+echo "service $*" >> "$TRACE"
+test "$1" != is-active
+if [[ "$1" == restart && "$FAIL_AT" == restart ]] && ! grep -q original "$INSTALL_ROOT/bin/catavor-server"; then
+    exit 2
+fi""")
+        self.script(self.bin / "curl", """
+echo health >> "$TRACE"
+[[ "$*" == *"%{http_code}"* ]]
+if [[ "$FAIL_AT" == redirect && "${!#}" == */readyz ]] && ! grep -q original "$INSTALL_ROOT/bin/catavor-server"; then
+    echo 302
+else
+    echo 200
+fi""")
+        self.script(self.bin / "sleep", "true")
         self.script(self.bin / "runuser", 'shift 3; exec "$@"')
         for tool in ("pg_restore", "npm", "chgrp"):
             self.script(self.bin / tool, "true")
@@ -73,7 +119,19 @@ cp "$TMPDIR/bin/candidate" "$2" """)
                                 capture_output=True, text=True, timeout=10)
         success = env.get("FAIL_AT") == "none"
         self.assertEqual(result.returncode, 0 if success else 2, result.stderr)
-        self.assertEqual((active / "catavor-server").read_text() == "original", not success)
+        if env.get("FAIL_AT") == "partial-install":
+            self.assertFalse((active / "catavor-server").exists())
+            self.assertTrue((active / "catavor-admin-cli").exists())
+        else:
+            self.assertEqual((active / "catavor-server").read_text() == "original",
+                             not success and active_after == "original")
+        for device in ("desktop", "mobile", "tablet"):
+            self.assertEqual((root / "active/public" / device / "index.html").read_text(),
+                             "candidate" if success else active_after)
+        if env.get("FAIL_AT") not in (None, "active", "partial-install"):
+            archive, = (root / "backups").glob("*/release.tar")
+            intact = Path(str(archive) + ".sha256").read_text().split()[0] == hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual(intact, env.get("FAIL_AT") != "corrupt")
         trace = root / "trace"
         return trace.read_text().splitlines() if trace.exists() else []
 
@@ -95,8 +153,41 @@ cp "$TMPDIR/bin/candidate" "$2" """)
             "candidate -check-go-live -require-mfa-enrolled",
         ])
 
+    def test_compatible_rollback_rechecks_previous_release_on_redirect(self):
+        trace = self.cutover(FAIL_AT="redirect", ROLLBACK_COMPATIBLE="1")
+        self.assertEqual(trace.count("service restart catavor.service"), 2)
+        self.assertEqual(trace[-3:], ["health", "health", "active -check-go-live -require-mfa-enrolled"])
+
+    def test_compatible_rollback_on_restart_failure(self):
+        trace = self.cutover(FAIL_AT="restart", ROLLBACK_COMPATIBLE="1")
+        self.assertEqual(trace[-3:], ["health", "health", "active -check-go-live -require-mfa-enrolled"])
+
+    def test_compatible_rollback_on_failed_final_gate(self):
+        trace = self.cutover(FAIL_AT="final", ROLLBACK_COMPATIBLE="1")
+        self.assertEqual(trace[-3:], ["health", "health", "active -check-go-live -require-mfa-enrolled"])
+
     def test_bootstrap_refuses_existing_install(self):
         self.assertEqual(self.cutover(BOOTSTRAP_EMPTY_DB="1"), [])
+
+    def test_bootstrap_refuses_remaining_spa_and_cli_even_without_server(self):
+        self.assertEqual(self.cutover(BOOTSTRAP_EMPTY_DB="1", FAIL_AT="partial-install"), [])
+
+    def test_unsafe_build_stops_before_migration(self):
+        self.assertEqual(self.cutover(FAIL_AT="unsafe-build"),
+                         ["active -check-go-live -require-mfa-enrolled", "dump"])
+
+    def test_no_automatic_downgrade_without_compatibility(self):
+        trace = self.cutover(FAIL_AT="final", active_after="candidate")
+        self.assertEqual(trace.count("service restart catavor.service"), 1)
+
+    def test_rollback_rejects_damaged_archive(self):
+        trace = self.cutover(FAIL_AT="corrupt", ROLLBACK_COMPATIBLE="1", active_after="candidate")
+        self.assertEqual(trace.count("service restart catavor.service"), 1)
+
+    def test_rollback_requires_previous_cli_to_accept_current_schema(self):
+        trace = self.cutover(FAIL_AT="hold-old", ROLLBACK_COMPATIBLE="1", active_after="candidate")
+        self.assertEqual(trace.count("service restart catavor.service"), 1)
+        self.assertTrue(trace[-1].startswith("active -check-go-live"))
 
     def test_offline_media_inventory(self):
         source, restored = self.root / "source", self.root / "restored"
@@ -104,7 +195,9 @@ cp "$TMPDIR/bin/candidate" "$2" """)
             return json.dumps(dict(key="private/" + key, bytes=19, sha256=digest * 64)) + "\n"
         source.write_text(item("a") + item("b") + item("c"))
         for content, code in [(source.read_text(), 0), (item("a") + item("c", "b") + item("d"), 1),
-                              (item("a") * 2, 2), (item("b") + item("a"), 2), ("{}", 2)]:
+                              (item("a") * 2, 2), (item("b") + item("a"), 2), ("{}", 2),
+                              ('{"key":"alias",' + item("a")[1:], 2),
+                              ('{"Key":"alias",' + item("a")[1:], 2)]:
             restored.write_text(content)
             result = subprocess.run(["python3", DEPLOY / "verify_media_restore.py", source, restored],
                                     env=self.env, capture_output=True, text=True, timeout=10)
@@ -211,6 +304,28 @@ cp "$TMPDIR/bin/candidate" "$2" """)
         active.write_text("")
         self.assertEqual(json.loads(verify(archive, 1).stdout)["missing"], 1)
         self.assertEqual(json.loads(plan.read_text())["object_id"], hashlib.sha256(public["key"].encode()).hexdigest())
+
+    def test_archive_index_requires_matching_scope_across_three_trees(self):
+        disk, active, recovered = (self.root / n for n in ("disk", "active", "recovered"))
+        for tree in (disk, active, recovered):
+            for folder in ("storage", "private_storage"):
+                (tree / folder).mkdir(parents=True)
+            (tree / "storage/product").write_bytes(b"ok")
+            if tree != active:
+                (tree / "private_storage/proof").write_bytes(b"paid")
+        index = self.root / "index"
+        for scope, rc in [("public", 2), ("private", 0)]:
+            entry = dict(object_id=hashlib.sha256(b"private/proof").hexdigest(), scope=scope,
+                         bytes=4, sha256=hashlib.sha256(b"paid").hexdigest())
+            index.write_text(json.dumps(dict(version=1, objects=[entry],
+                                             classification="archive-only-no-automatic-publication")))
+            cmd = ["python3", DEPLOY / "verify_media_restore.py", "--trees", disk, active,
+                   "--archive-index", index, "--index-sha256", hashlib.sha256(index.read_bytes()).hexdigest(),
+                   "--archive-copy", recovered]
+            result = subprocess.run(cmd, env=self.env, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, rc)
+            if not rc:
+                self.assertEqual(json.loads(result.stdout)["archived_only"], 1)
 
     def test_backup_failure_keeps_previous_recovery_set(self):
         backup = self.root / "archives"

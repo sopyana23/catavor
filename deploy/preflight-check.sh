@@ -23,7 +23,7 @@ fi
 
 if [[ "$SKIP_PERM_CHECK" != "1" ]]; then
     PERM_OCTAL="$(stat -c '%a' "$ENV_FILE" 2>/dev/null || stat -f '%Lp' "$ENV_FILE" 2>/dev/null || echo "")"
-    if [[ -n "$PERM_OCTAL" && "$PERM_OCTAL" != "600" && "$PERM_OCTAL" != "400" ]]; then
+    if [[ -L "$ENV_FILE" || ! -O "$ENV_FILE" || ( "$PERM_OCTAL" != "600" && "$PERM_OCTAL" != "400" ) ]]; then
         echo "[GAGAL] Izin berkas $ENV_FILE terlalu terbuka ($PERM_OCTAL). Wajib 600 atau 400 ('chmod 600 $ENV_FILE')." >&2
         exit 1
     fi
@@ -191,7 +191,17 @@ if [[ "${PONG_OUT%$'\r'}" != "PONG" ]]; then
     echo "[GAGAL] Gate #2: Redis pada $REDIS_HOST:$REDIS_PORT gagal merespons PONG. Ingat: APP_ENV=production menerapkan fail-closed jika Redis mati!" >&2
     exit 1
 fi
-echo "[OK] Gate #2: Koneksi Redis produksi aktif dan terautentikasi (PONG)."
+if ! REDIS_STATUS="$(REDISCLI_AUTH="${CFG[REDIS_PASSWORD]}" redis-cli --raw -h "$REDIS_HOST" -p "$REDIS_PORT" -n "$REDIS_DB" INFO 2>/dev/null)"; then
+    echo "[GAGAL] Tidak dapat memeriksa persistensi Redis." >&2
+    exit 1
+fi
+for expected in aof_enabled:1 aof_last_write_status:ok aof_last_bgrewrite_status:ok maxmemory_policy:noeviction; do
+    if ! grep -Fqx "$expected" <<< "${REDIS_STATUS//$'\r'/}"; then
+        echo "[GAGAL] Redis belum memenuhi $expected." >&2
+        exit 1
+    fi
+done
+echo "[OK] Redis merespons PONG, AOF sehat dan kebijakan noeviction aktif."
 
 DB_HOST="${CFG[DB_HOST]:-127.0.0.1}"
 DB_PORT="${CFG[DB_PORT]:-5432}"
@@ -202,8 +212,9 @@ if ! command -v psql >/dev/null 2>&1; then
     echo "[GAGAL] Gate #3: utilitas psql tidak ditemukan untuk memverifikasi koneksi TLS PostgreSQL." >&2
     exit 1
 fi
-PG_PROBE="$(PGPASSWORD="${CFG[DB_PASSWORD]}" PGSSLMODE="${DB_SSL,,}" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT 1;" 2>/dev/null || true)"
-if [[ "$(printf '%s' "$PG_PROBE" | tr -d '[:space:]')" != "1" ]]; then
+if ! PG_PROBE="$(PGPASSWORD="${CFG[DB_PASSWORD]}" PGSSLMODE="${DB_SSL,,}" psql -X -v ON_ERROR_STOP=1 \
+    -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+    -tAc "SELECT 1 FROM pg_stat_ssl WHERE pid=pg_backend_pid() AND ssl;" 2>/dev/null)" || [[ "$PG_PROBE" != "1" ]]; then
     echo "[GAGAL] Gate #3: Koneksi PostgreSQL dengan sslmode=${DB_SSL,,} ke $DB_HOST:$DB_PORT/$DB_NAME gagal." >&2
     exit 1
 fi
