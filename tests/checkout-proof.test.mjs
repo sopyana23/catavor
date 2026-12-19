@@ -132,7 +132,11 @@ for (const [device, width] of [['mobile', 390], ['tablet', 820], ['desktop', 140
     };
     const expectProofCleared = async () => {
       await preview.waitFor({ state: 'detached' });
-      if (await send.isVisible() && await send.isEnabled()) {
+      if (device === 'tablet') {
+        const blocked = page.getByRole('button', {name: 'Unggah Bukti Transfer untuk Melanjutkan'});
+        await blocked.waitFor({ state: 'visible' });
+        assert.equal(await blocked.isDisabled(), true);
+      } else {
         await send.click();
         await page.getByText(/(harap|mohon) unggah bukti transfer/i).first().waitFor({ state: 'visible' });
       }
