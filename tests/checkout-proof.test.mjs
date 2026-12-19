@@ -123,14 +123,27 @@ for (const [device, width] of [['mobile', 390], ['tablet', 820], ['desktop', 140
       assert.equal(order.expected_final_amount, 129000 - 15000 - amount);
       assert.equal(order.payment_proof_url, '/proof-' + orders.length + '.png');
     }
-    await upload();
-    await send.waitFor({state: 'visible'});
+    const uploadAndWait = async () => {
+      const done = page.waitForResponse(res => res.url().includes('storage/upload'));
+      await upload();
+      assert.equal(await (await done).finished(), null);
+      await preview.waitFor({ state: 'visible' });
+      await send.and(page.locator('button:enabled')).waitFor({ state: 'visible' });
+    };
+    const expectProofCleared = async () => {
+      await preview.waitFor({ state: 'detached' });
+      if (await send.isVisible() && await send.isEnabled()) {
+        await send.click();
+        await page.getByText(/(harap|mohon) unggah bukti transfer/i).first().waitFor({ state: 'visible' });
+      }
+      assert.equal(orders.length, 2);
+    };
+    await uploadAndWait();
     await applyCoupon();
-    await preview.waitFor({state: 'detached'});
-    await upload();
-    await send.waitFor({state: 'visible'});
+    await expectProofCleared();
+    await uploadAndWait();
     await remove.click();
-    await preview.waitFor({state: 'detached'});
+    await expectProofCleared();
 
     for (const result of ['success', 'failed']) {
       let unblock;
@@ -145,9 +158,7 @@ for (const [device, width] of [['mobile', 390], ['tablet', 820], ['desktop', 140
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.deepEqual(await page.evaluate(() => window.fixture.messages), []);
       assert.equal(await page.getByText('Stale upload failed').count(), 0);
-      await preview.waitFor({state: 'detached'});
-      if (await send.isVisible() && await send.isEnabled()) await send.click();
-      assert.equal(orders.length, 2);
+      await expectProofCleared();
       await remove.click();
     }
 
