@@ -1,3 +1,4 @@
+import { useCheckoutProof } from '../../../shared/subscription/useCheckoutProof';
 import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
@@ -221,14 +222,16 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   // Manual payment inputs
   const [senderAccountName, setSenderAccountName] = useState<string>('');
   const [senderPhone, setSenderPhone] = useState<string>('');
-  const [paymentProofUrl, setPaymentProofUrl] = useState<string>('');
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
-  const [isUploadingProof, setIsUploadingProof] = useState<boolean>(false);
 
   // Coupon promo state
   const [couponCode, setCouponCode] = useState<string>('');
   const [couponValidating, setCouponValidating] = useState<boolean>(false);
   const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
+  const selectedPlan = plans.find(p => p.code === selectedPlanCode) || plans[1] || plans[0];
+  const { beginProofUpload, clearProof, paymentProofUrl, proofPreview, isUploadingProof } = useCheckoutProof(
+    storeSlug, selectedPlan?.code, selectedPlan ? resolvePlanPricing(selectedPlan).effectivePrice : 0,
+    Number(currentQuota?.remaining_credit_amount || 0), appliedCoupon,
+  );
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccessMsg, setCouponSuccessMsg] = useState<string | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
@@ -381,8 +384,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     if (isOpen) {
       setCheckoutStep('plan_select');
       setOrderInvoice(null);
-      setPaymentProofUrl('');
-      setProofPreview(null);
+      clearProof();
       setSenderAccountName('');
       setSenderPhone('');
       setCouponCode('');
@@ -432,14 +434,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     modalId: 'tablet-subscription-substep'
   });
 
-  useEffect(() => {
-    return () => {
-      if (proofPreview && proofPreview.startsWith('blob:')) {
-        URL.revokeObjectURL(proofPreview);
-      }
-    };
-  }, [proofPreview]);
-
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   useEffect(() => {
     if (!isOpen) return;
@@ -449,7 +443,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     return () => window.clearInterval(timer);
   }, [isOpen]);
 
-  const selectedPlan = plans.find(p => p.code === selectedPlanCode) || plans[1] || plans[0];
   const activeCouponPlanCode = selectedPlan?.code || selectedPlanCode;
   if (appliedCoupon && activeCouponPlanCode && !isCouponCompatibleWithPlan(appliedCoupon, activeCouponPlanCode)) {
     setCouponError(formatCouponPlanMismatchNotice(appliedCoupon, plans as CouponPlanOption[]));
@@ -696,7 +689,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       return;
     }
 
-    setIsUploadingProof(true);
+    const finishUpload = beginProofUpload(file);
     try {
       const formData = new FormData();
       formData.append('image', file);
@@ -711,22 +704,14 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       const data = await res.json();
       const uploadedProofRef = data.url || data.storage_key || data.key || '';
       if (res.ok && data.success && uploadedProofRef) {
-        setPaymentProofUrl(uploadedProofRef);
-        const nextBlobUrl = URL.createObjectURL(file);
-        setProofPreview((prev) => {
-          if (prev && prev.startsWith('blob:')) {
-            URL.revokeObjectURL(prev);
-          }
-          return nextBlobUrl;
-        });
+        finishUpload(uploadedProofRef);
         showToast('Bukti transfer berhasil diunggah', 'success');
       } else {
         throw new Error(data.message || 'Gagal mengupload bukti pembayaran.');
       }
     } catch (err: any) {
+      finishUpload();
       showToast(err.message || 'Gagal mengunggah berkas bukti pembayaran.', 'error');
-    } finally {
-      setIsUploadingProof(false);
     }
   };
 
@@ -804,13 +789,11 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         setGatewayPhase('idle');
         setGatewayDisruption(null);
         setGatewayRedirectUrl(null);
-        setPaymentProofUrl('');
-        setProofPreview(null);
+        clearProof();
         setAppliedCoupon(null);
         const notice = appliedCoupon
           ? 'Harga berubah. Terapkan ulang kupon dan periksa total terbaru. Jika sudah membayar, hubungi bantuan sebelum membayar lagi.'
           : 'Harga atau kredit berubah. Muat ulang halaman dan periksa tagihan terbaru sebelum melanjutkan.';
-        if (proofPreview?.startsWith('blob:')) URL.revokeObjectURL(proofPreview);
         setCouponSuccessMsg(null);
         setCouponError(appliedCoupon ? notice : null);
         showToast(notice, 'error');

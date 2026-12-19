@@ -1,3 +1,4 @@
+import { useCheckoutProof } from '../../../shared/subscription/useCheckoutProof';
 import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -324,10 +325,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   const [senderPhone] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
+  const { beginProofUpload, clearProof, paymentProofUrl, proofPreview, isUploadingProof } = useCheckoutProof(
+    activeStoreSlug, selectedTargetPlan?.code, selectedTargetPlan ? resolvePlanPricing(selectedTargetPlan).effectivePrice : 0,
+    Number(effectiveQuota?.remaining_credit_amount || 0), appliedCoupon,
+  );
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [paymentProofUrl, setPaymentProofUrl] = useState('');
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
-  const [isUploadingProof, setIsUploadingProof] = useState(false);
 
   // Lock body scroll when overlay/modal is open
   useEffect(() => {
@@ -728,8 +730,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponMsg(null);
-    setPaymentProofUrl('');
-    setProofPreview(null);
+    clearProof();
     setActionSuccess(null);
     setActionError(null);
     changeView('checkout', targetPlan, type, replaceEntry);
@@ -852,15 +853,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setProofPreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-
-    setIsUploadingProof(true);
+    const finishUpload = beginProofUpload(file);
     setActionError(null);
-    setPaymentProofUrl('');
     try {
       const formData = new FormData();
       formData.append('image', file);
@@ -876,16 +870,14 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       const data = await res.json();
       const uploadedUrl = data.url || data.storage_key || data.key || (data.data && (data.data.url || data.data.storage_key || data.data.key));
       if (res.ok && data.success && uploadedUrl) {
-        setPaymentProofUrl(uploadedUrl);
+        finishUpload(uploadedUrl);
       } else {
-        setPaymentProofUrl('');
+        finishUpload();
         setActionError(data.message || 'Gagal mengunggah bukti pembayaran ke server. Silakan coba lagi.');
       }
     } catch {
-      setPaymentProofUrl('');
+      finishUpload();
       setActionError('Gagal mengunggah bukti pembayaran ke server. Periksa koneksi lalu coba ulang.');
-    } finally {
-      setIsUploadingProof(false);
     }
   };
 
@@ -943,7 +935,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     const prorationCredit =
       checkoutType === 'upgrade' &&
       getPlanLevel(selectedTargetPlan.code) > getPlanLevel(effectiveQuota?.plan?.code || 'free')
-        ? Math.min(originalPrice, Number((effectiveQuota as any)?.remaining_credit_amount || 0))
+        ? Math.min(originalPrice, Number(effectiveQuota?.remaining_credit_amount || 0))
         : 0;
     const netBeforeCoupon = Math.max(0, originalPrice - prorationCredit);
     let discountAmount = 0;
@@ -1045,8 +1037,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         setGatewayPhase('idle');
         setGatewayDisruption(null);
         setGatewayRedirectUrl(null);
-        setPaymentProofUrl('');
-        setProofPreview(null);
+        clearProof();
         setAppliedCoupon(null);
         const notice = appliedCoupon
           ? 'Harga berubah. Terapkan ulang kupon dan periksa total terbaru. Jika sudah membayar, hubungi bantuan sebelum membayar lagi.'
