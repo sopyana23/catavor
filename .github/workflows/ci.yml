@@ -3,9 +3,9 @@ name: CI
 on:
   workflow_call:
   push:
-    branches: [ main, dev, 'agent-*' ]
+    branches: [ main, dev, staging, 'agent-*' ]
   pull_request:
-    branches: [ main, dev, 'agent-*' ]
+    branches: [ main, dev, staging, 'agent-*' ]
 
 permissions:
   contents: read
