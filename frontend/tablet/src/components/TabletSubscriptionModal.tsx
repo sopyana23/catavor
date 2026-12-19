@@ -704,13 +704,13 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       const data = await res.json();
       const uploadedProofRef = data.url || data.storage_key || data.key || '';
       if (res.ok && data.success && uploadedProofRef) {
-        finishUpload(uploadedProofRef);
+        if (!finishUpload(uploadedProofRef)) return;
         showToast('Bukti transfer berhasil diunggah', 'success');
       } else {
         throw new Error(data.message || 'Gagal mengupload bukti pembayaran.');
       }
     } catch (err: any) {
-      finishUpload();
+      if (!finishUpload()) return;
       showToast(err.message || 'Gagal mengunggah berkas bukti pembayaran.', 'error');
     }
   };

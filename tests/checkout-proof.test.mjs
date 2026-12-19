@@ -39,9 +39,9 @@ async function bundleCheckout(device) {
           const settings = { payment_system_mode: 'manual_qris', payment_manual_enabled: '1',
             payment_manual_qris_enabled: '1', payment_manual_bank_enabled: '0', payment_manual_ewallet_enabled: '0',
             payment_qris_manual_merchant: 'Lab', payment_gateway_aulaa_enabled: '0' };
-          window.fixture = { plans, settings };
+          window.fixture = { plans, settings, messages: [] };
           createRoot(document.getElementById('app')).render(
-            <Checkout isOpen initialPlan="pro_business" onClose={() => {}} showToast={() => {}}
+            <Checkout isOpen initialPlan="pro_business" onClose={() => {}} showToast={message => window.fixture.messages.push(message)}
               token="fixture" storeSlug="fixture" apiBase="/api" currentQuota={quota} quota={quota}
               plans={plans} settings={settings} />
           );
@@ -77,7 +77,9 @@ for (const [device, width] of [['mobile', 390], ['tablet', 820], ['desktop', 140
           } } });
         case '/api/storage/upload': {
           const id = ++uploads;
-          if (pending) await pending;
+          if (pending && await pending === 'failed') {
+            return route.fulfill({ status: 400, json: {success: false, message: 'Stale upload failed'} });
+          }
           return route.fulfill({ json: { success: true, url: '/proof-' + id + '.png' } });
         }
         case '/api/subscription/order':
@@ -130,18 +132,24 @@ for (const [device, width] of [['mobile', 390], ['tablet', 820], ['desktop', 140
     await remove.click();
     await preview.waitFor({state: 'detached'});
 
-    let unblock;
-    pending = new Promise(resolve => { unblock = resolve; });
-    const response = page.waitForResponse(res => res.url().includes('storage/upload'));
-    await upload();
-    await preview.waitFor({state: 'attached'});
-    await applyCoupon();
-    unblock();
-    await response;
-    await page.waitForLoadState('networkidle');
-    await preview.waitFor({state: 'detached'});
-    if (await send.isVisible() && await send.isEnabled()) await send.click();
-    assert.equal(orders.length, 2);
+    for (const result of ['success', 'failed']) {
+      let unblock;
+      pending = new Promise(resolve => { unblock = resolve; });
+      const response = page.waitForResponse(res => res.url().includes('storage/upload'));
+      await upload();
+      await preview.waitFor({state: 'attached'});
+      await applyCoupon();
+      await page.evaluate(() => { window.fixture.messages.length = 0; });
+      unblock(result);
+      await (await response).finished();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.deepEqual(await page.evaluate(() => window.fixture.messages), []);
+      assert.equal(await page.getByText('Stale upload failed').count(), 0);
+      await preview.waitFor({state: 'detached'});
+      if (await send.isVisible() && await send.isEnabled()) await send.click();
+      assert.equal(orders.length, 2);
+      await remove.click();
+    }
 
     discount = 129000;
     await page.goto(origin + '/?plan=pro_business', {waitUntil: 'networkidle'});

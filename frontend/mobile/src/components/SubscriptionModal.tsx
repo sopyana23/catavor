@@ -872,11 +872,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       if (res.ok && data.success && uploadedUrl) {
         finishUpload(uploadedUrl);
       } else {
-        finishUpload();
+        if (!finishUpload()) return;
         setActionError(data.message || 'Gagal mengunggah bukti pembayaran ke server. Silakan coba lagi.');
       }
     } catch {
-      finishUpload();
+      if (!finishUpload()) return;
       setActionError('Gagal mengunggah bukti pembayaran ke server. Periksa koneksi lalu coba ulang.');
     }
   };

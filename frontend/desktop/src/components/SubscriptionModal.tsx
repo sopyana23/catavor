@@ -772,7 +772,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         throw new Error(data.message || 'Gagal mengupload bukti pembayaran.');
       }
     } catch (err: any) {
-      finishUpload();
+      if (!finishUpload()) return;
       setActionError(err.message || 'Gagal mengupload gambar bukti transfer.');
     }
   };
