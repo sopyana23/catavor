@@ -208,6 +208,14 @@ Sebelum mengganti pengirim WAL, jalankan `python3 -I -B deploy/pitr/catavor-pitr
 
    Dekripsi arsip ke media sementara terisolasi dengan izin pemilik saja. Tunggu GPG selesai dan periksa status autentikasi sebelum menjalankan `pg_restore`. Pembacaan sebagian melalui pipe dapat menghentikan GPG sebelum verifikasi selesai. Bersihkan salinan terbuka setelah latihan.
 
+   Untuk memeriksa salinan terjadwal, gunakan kontainer Linux sekali pakai tanpa jaringan, proses non-root, PostgreSQL 17, GnuPG dan ruang sementara privat yang cukup untuk arsip, dump serta klaster baru. Pasang hanya salinan arsip tepercaya dan berkas kunci milik pengguna lab dengan mode 0400 atau 0600. Ambil SHA-256 dari catatan terpisah saat pembuatan cadangan. Jalankan pemeriksaan berikut di lab.
+
+   ```bash
+   bash deploy/verify-scheduled-pg-restore.sh "$ENCRYPTED_DUMP" "$RECORDED_SHA256" "$KEY_FILE"
+   ```
+
+   Periksa kode keluar dan tanda `SCHEDULED_DUMP_RESTORE=PASSED`. Bandingkan hitungan dengan inventaris pada waktu cadangan, lalu buang kontainer termasuk ruang sementaranya meskipun proses gagal. Periksa globals, kepemilikan, hak akses dan media secara terpisah. Skrip lama `verify-pg-backup-restore.sh` menguji dump baru dan hanya mengamati usia cadangan.
+
    Jika tersedia dua salinan beku dan independen dengan direktori `storage/` dan `private_storage/`, bandingkan langsung di lab tanpa memasang direktori aktif. Siapkan direktori keluaran privat di luar kedua salinan.
 
    ```bash

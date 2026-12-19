@@ -1,3 +1,5 @@
+import { resolvePublicStorefrontRoute } from '../storefront/publicStorefrontRoute.ts';
+
 export type CookieConsentChoice = 'accepted' | 'essential_only';
 
 export const CONSENT_STORAGE_KEY = 'catavor_cookie_consent_v1';
@@ -42,8 +44,6 @@ const RESTRICTED_PATH_PREFIXES = [
   '/sandbox',
 ];
 
-let lastGaPath = '';
-let lastGaTimestamp = 0;
 
 export function normalizeAdSenseClientId(raw?: string | null): string {
   if (!raw) return '';
@@ -172,7 +172,11 @@ export function setStoredConsent(choice: CookieConsentChoice): void {
   } catch {
     // Ignore quota errors
   }
-  const isAccepted = choice === 'accepted';
+  applyConsent(choice);
+}
+
+function applyConsent(choice: CookieConsentChoice): void {
+  const isAccepted = choice === 'accepted' && getStoredConsent() === 'accepted';
   ensureConsentDefaultsInitialized();
   const gtag = getGtagFn();
   if (gtag) {
@@ -186,6 +190,7 @@ export function setStoredConsent(choice: CookieConsentChoice): void {
   const w = window as unknown as { adsbygoogle?: any[] & { requestNonPersonalizedAds?: number } };
   w.adsbygoogle = w.adsbygoogle || [];
   w.adsbygoogle.requestNonPersonalizedAds = isAccepted ? 0 : 1;
+  syncAnalyticsConsent();
   window.dispatchEvent(new CustomEvent('catavor:consent-updated', { detail: choice }));
 }
 
@@ -324,69 +329,86 @@ export function initGoogleAnalytics(
   const gaEnabled = settings?.ga_enabled === '1' || settings?.ga_enabled === 'true';
   const measurementId = String(settings?.ga_measurement_id || '').trim().toUpperCase();
   const w = window as unknown as Record<string, any>;
-
-  if (!gaEnabled || !isValidGaMeasurementId(measurementId)) {
-    if (measurementId && isValidGaMeasurementId(measurementId)) {
-      w[`ga-disable-${measurementId}`] = true;
-    }
-    const oldScript = document.getElementById(GA_SCRIPT_ID);
-    if (oldScript && oldScript.parentNode) {
-      oldScript.parentNode.removeChild(oldScript);
-    }
-    return;
+  w.__catavorGaRequestedId = gaEnabled && isValidGaMeasurementId(measurementId) ? measurementId : '';
+  if (!w.__catavorGaConsentListener) {
+    window.addEventListener('storage', (event) => {
+      if (event.key === CONSENT_STORAGE_KEY || event.key === null) {
+        applyConsent(getStoredConsent() ?? 'essential_only');
+      }
+    });
+    w.__catavorGaConsentListener = true;
   }
+  syncAnalyticsConsent();
+}
 
-  w[`ga-disable-${measurementId}`] = false;
+// Only route labels may leave the app. Never forward a slug, ID, search, title or fragment.
+function analyticsPage() {
+  const { pathname, search, origin } = window.location;
+  if (isRestrictedAdRoute(pathname)) return null;
+  const route = resolvePublicStorefrontRoute({ pathname, search });
+  let label: string;
+  if (route.isPublicLanding) {
+    label = route.initialLandingTab;
+  } else if (route.isPublicStorefront) {
+    label = route.initialItemId ? 'item' : route.initialTab;
+  } else {
+    return null;
+  }
+  const path = label === 'home' ? '/' : '/' + label;
+  return { page_path: path, page_location: origin + path, page_title: label, page_referrer: '' };
+}
+
+function syncAnalyticsConsent(): void {
+  const w = window as unknown as Record<string, any>;
+  const previous = w.__catavorGaConfiguredId;
+  const page = getStoredConsent() === 'accepted' ? analyticsPage() : null;
+  const id = page ? w.__catavorGaRequestedId : '';
+  if (previous && previous !== id) {
+    w[`ga-disable-${previous}`] = true;
+    const script = document.getElementById(GA_SCRIPT_ID);
+    script?.remove();
+    delete w.__catavorGaConfiguredId;
+    delete w.__catavorGaLastPage;
+  }
+  if (!id) return;
+
   ensureConsentDefaultsInitialized();
   const gtag = getGtagFn();
   if (!gtag) return;
-
-  if (!document.getElementById(GA_SCRIPT_ID)) {
+  w[`ga-disable-${id}`] = false;
+  if (previous !== id) {
     const script = document.createElement('script');
     script.id = GA_SCRIPT_ID;
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+    script.referrerPolicy = 'no-referrer';
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+    gtag('js', new Date());
+    gtag('config', id, { ...page, anonymize_ip: true, send_page_view: false });
+    w.__catavorGaConfiguredId = id;
     document.head.appendChild(script);
   }
-
-  if (w.__catavorGaConfiguredId !== measurementId) {
-    gtag('js', new Date());
-    gtag('config', measurementId, {
-      anonymize_ip: true,
-      send_page_view: true,
-    });
-    w.__catavorGaConfiguredId = measurementId;
-    lastGaPath = `${window.location.pathname || '/'}${window.location.search || ''}`;
-    lastGaTimestamp = Date.now();
-  }
+  trackPageView();
 }
 
-export function trackPageView(path: string, title?: string): void {
-  if (typeof window === 'undefined') return;
+export function trackPageView(): void {
+  if (typeof window === 'undefined' || getStoredConsent() !== 'accepted') return;
   const w = window as unknown as Record<string, any>;
   if (!w.__catavorGaConfiguredId || typeof w.gtag !== 'function') return;
-
-  const cleanPath = String(path || window.location.pathname || '/');
+  const page = analyticsPage();
+  if (!page) return;
   const now = Date.now();
-  if (lastGaPath === cleanPath && now - lastGaTimestamp < 500) {
-    return;
-  }
-  lastGaPath = cleanPath;
-  lastGaTimestamp = now;
-
-  w.gtag('event', 'page_view', {
-    page_path: cleanPath,
-    page_title: title || document.title || 'Catavor',
-    page_location: window.location.href,
-  });
+  const last = w.__catavorGaLastPage;
+  if (last?.path === page.page_path && now - last.at < 500) return;
+  w.__catavorGaLastPage = { path: page.page_path, at: now };
+  w.gtag('event', 'page_view', page);
 }
 
 export function trackEvent(eventName: string, params?: Record<string, any>): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || getStoredConsent() !== 'accepted') return;
   const w = window as unknown as Record<string, any>;
-  if (!w.__catavorGaConfiguredId || typeof w.gtag !== 'function') return;
-  if (!eventName) return;
-  w.gtag('event', eventName, params || {});
+  if (!w.__catavorGaConfiguredId || typeof w.gtag !== 'function' || !eventName) return;
+  const page = analyticsPage();
+  if (page) w.gtag('event', eventName, { ...params, ...page });
 }
 
 export function getAuthHeaders(_token?: string | null, storeSlug?: string | null): Record<string, string> {

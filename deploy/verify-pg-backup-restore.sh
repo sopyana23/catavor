@@ -91,4 +91,5 @@ for tbl in users stores products subscription_plans activity_logs; do
   fi
 done
 
+echo "SCHEDULED_DUMP_RESTORE=NOT_TESTED"
 echo "DR_RESTORE_DRILL=PASSED"

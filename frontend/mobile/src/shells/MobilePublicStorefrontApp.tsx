@@ -18,7 +18,7 @@ import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeleton
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
 import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
 
@@ -143,7 +143,6 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
 
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
-    trackPageView(window.location.pathname + window.location.search);
   }, []);
 
   const handleSyncAdSense = useCallback(

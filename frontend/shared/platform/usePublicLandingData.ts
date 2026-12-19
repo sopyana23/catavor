@@ -124,9 +124,9 @@ export function usePublicLandingData({
         setPlatformSettings((prev) => ({ ...prev, ...data }));
         seedPlatformBrandingCache(data);
         syncDocumentBranding(data, { isStorefront: false, preloadUsage });
-        if (data.ga_measurement_id && onSyncAnalytics) {
+        if (onSyncAnalytics) {
           const isGaEnabled = data.ga_enabled === '1' || data.ga_enabled === 'true';
-          onSyncAnalytics(data.ga_measurement_id, isGaEnabled);
+          onSyncAnalytics(data.ga_measurement_id || '', isGaEnabled);
         }
       })
       .catch(() => {});

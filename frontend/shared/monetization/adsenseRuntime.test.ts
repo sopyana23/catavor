@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initGoogleAnalytics, setStoredConsent, trackPageView } from './adsenseRuntime.ts';
+import { initGoogleAnalytics, setStoredConsent, trackPageView, trackEvent } from './adsenseRuntime.ts';
 
 function setupBrowserGlobals() {
   const appended: any[] = [];
@@ -20,6 +20,7 @@ function setupBrowserGlobals() {
     },
     createElement(tag: string) {
       return {
+        remove() { byId.delete(this.id); },
         tagName: tag.toUpperCase(),
         id: '',
         async: false,
@@ -28,8 +29,12 @@ function setupBrowserGlobals() {
     },
   };
 
+  const storageListeners: Array<(event: {key: string | null}) => void> = [];
   const mockWindow: any = {
-    location: { pathname: '/dfauna', search: '', href: 'https://catavor.com/dfauna' },
+    addEventListener: (name: string, fn: (event: {key: string | null}) => void) => {
+      if (name === 'storage') storageListeners.push(fn);
+    },
+    location: { origin: 'https://example.invalid', pathname: '/dfauna', search: '?item=123&private=test', href: 'https://example.invalid/dfauna?item=123&private=test#private' },
     localStorage: {
       getItem: (k: string) => storage.get(k) ?? null,
       setItem: (k: string, v: string) => storage.set(k, v),
@@ -48,45 +53,68 @@ function setupBrowserGlobals() {
     }
   };
 
-  return { mockWindow, appended, dispatched };
+  return { mockWindow, appended, dispatched, storage, storageListeners };
 }
 
-test('initGoogleAnalytics pushes native Arguments objects into window.dataLayer', () => {
+test('GA requires consent and sends a single public label without the URL or referrer', () => {
   const { mockWindow, appended } = setupBrowserGlobals();
-
   initGoogleAnalytics('G-D30EHH5K3K', true);
-  // Immediate duplicate trackPageView for same path within 500ms should be suppressed
-  trackPageView('/dfauna', 'DFauna');
-
-  assert.equal(appended.length, 1);
-  assert.equal(
-    appended[0].src,
-    'https://www.googletagmanager.com/gtag/js?id=G-D30EHH5K3K'
-  );
-  assert.ok(Array.isArray(mockWindow.dataLayer));
-  assert.equal(mockWindow.dataLayer.length, 3);
-
-  for (const entry of mockWindow.dataLayer) {
-    assert.equal(
-      Object.prototype.toString.call(entry),
-      '[object Arguments]',
-      'gtag.js requires Arguments objects rather than plain Array instances'
-    );
-  }
-
-  assert.equal(mockWindow.dataLayer[0][0], 'consent');
-  assert.equal(mockWindow.dataLayer[0][1], 'default');
-  assert.equal(mockWindow.dataLayer[1][0], 'js');
-  assert.equal(mockWindow.dataLayer[2][0], 'config');
-  assert.equal(mockWindow.dataLayer[2][1], 'G-D30EHH5K3K');
-
+  assert.equal(appended.length, 0);
+  setStoredConsent('essential_only');
+  trackPageView();
+  assert.equal(appended.length, 0);
+  assert.equal(mockWindow.dataLayer[0][2].analytics_storage, 'denied');
   setStoredConsent('accepted');
-  assert.equal(mockWindow.dataLayer.length, 4);
-  assert.equal(
-    Object.prototype.toString.call(mockWindow.dataLayer[3]),
-    '[object Arguments]'
-  );
-  assert.equal(mockWindow.dataLayer[3][0], 'consent');
-  assert.equal(mockWindow.dataLayer[3][1], 'update');
-  assert.equal(mockWindow.dataLayer[3][2].analytics_storage, 'granted');
+  trackPageView();
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].referrerPolicy, 'no-referrer');
+  assert.equal(appended[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-D30EHH5K3K');
+  const events = mockWindow.dataLayer;
+  for (const entry of events) assert.equal(Object.prototype.toString.call(entry), '[object Arguments]');
+  assert.equal(events[2][2].analytics_storage, 'granted');
+  assert.equal(events[3][0], 'js');
+  assert.equal(events[4][0], 'config');
+  assert.equal(events[4][2].send_page_view, false);
+  assert.equal(events[4][2].page_location, 'https://example.invalid/item');
+  assert.equal(events.length, 6);
+  assert.equal(events[5][1], 'page_view');
+  assert.deepEqual(events[5][2], {
+    page_path: '/item', page_location: 'https://example.invalid/item', page_title: 'item', page_referrer: '',
+  });
+  assert.doesNotMatch(JSON.stringify(events), /dfauna|private|123/);
+  mockWindow.location.pathname = '/dfauna/admin';
+  trackPageView();
+  trackEvent('example');
+  assert.equal(events.length, 6);
+});
+
+test('GA stops after consent is revoked, including in a sibling tab, or settings disable it', () => {
+  const { mockWindow, appended, storage, storageListeners } = setupBrowserGlobals();
+  setStoredConsent('accepted');
+  initGoogleAnalytics('G-D30EHH5K3K', true);
+  assert.equal(appended.length, 1);
+  storage.clear();
+  storageListeners[0]({key: null});
+  assert.equal(mockWindow['ga-disable-G-D30EHH5K3K'], true);
+  assert.equal(mockWindow.dataLayer.at(-1)[2].analytics_storage, 'denied');
+  setStoredConsent('accepted');
+  assert.equal(appended.length, 2);
+  setStoredConsent('essential_only');
+  const before = mockWindow.dataLayer.length;
+  trackEvent('test');
+  trackPageView();
+  assert.equal(mockWindow.dataLayer.length, before);
+  initGoogleAnalytics('', false);
+  setStoredConsent('accepted');
+  assert.equal(appended.length, 2);
+});
+
+test('GA skips login, recovery, preview and administrative routes even with consent', () => {
+  const { mockWindow, appended } = setupBrowserGlobals();
+  setStoredConsent('accepted');
+  for (const path of ['/login', '/reset-password', '/dfauna/preview', '/dfauna/admin', '/platform']) {
+    mockWindow.location.pathname = path;
+    initGoogleAnalytics('G-D30EHH5K3K', true);
+  }
+  assert.equal(appended.length, 0);
 });

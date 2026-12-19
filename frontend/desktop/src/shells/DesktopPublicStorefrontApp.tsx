@@ -21,7 +21,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { getCatalogItemUnit } from '../utils/appRouteHelpers';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
 
 const desktopCatalogViewLazy = createPreloadableLazy(() =>
@@ -119,7 +119,6 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
 
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
-    trackPageView(window.location.pathname + window.location.search);
   }, []);
 
   const handleSyncAdSense = useCallback(

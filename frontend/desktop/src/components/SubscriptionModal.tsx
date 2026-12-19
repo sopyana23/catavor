@@ -3950,10 +3950,10 @@ export const QuotaDashboardWidget: React.FC<{
             </span>
             <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: '3px' }}>
               <strong style={{ color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 800 }}>
-                {quota.active_items_count.toLocaleString('id-ID')}
+                {quota.active_items_count?.toLocaleString('id-ID') ?? '—'}
               </strong>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem', fontWeight: 600 }}>
-                / {isUnlimited ? '∞' : `${quota.max_items.toLocaleString('id-ID')} Item`}
+                / {isUnlimited ? '∞' : `${quota.max_items?.toLocaleString('id-ID') ?? '—'} Item`}
               </span>
             </div>
           </div>
@@ -3969,7 +3969,7 @@ export const QuotaDashboardWidget: React.FC<{
             ) : (
               <div style={{
                 height: '100%',
-                width: `${Math.min(quota.items_usage_percent, 100)}%`,
+                width: `${Math.min(quota.items_usage_percent ?? 0, 100)}%`,
                 background: quota.is_items_over_limit ? '#ef4444' : quota.items_usage_percent > 80 ? '#f59e0b' : 'var(--primary)',
                 borderRadius: '3px',
                 transition: 'width 0.3s ease'

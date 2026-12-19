@@ -17,7 +17,7 @@ import { sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, trySilentCookieRefresh } from '../utils/authSync';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
 import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
@@ -432,11 +432,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
             websiteUrl: (s.rekber_website_url || 'https://rekbersyariah.com').trim(),
             waNumber: ((s.rekber_wa_number || '62811220227').trim().replace(/\D/g, '') || '62811220227')
           });
-          if (s.ga_measurement_id) {
-            const isGaEnabled = s.ga_enabled === '1' || s.ga_enabled === 'true';
-            initGoogleAnalytics(s.ga_measurement_id, isGaEnabled);
-            trackPageView(window.location.pathname + window.location.search);
-          }
+          initGoogleAnalytics(s);
         }
       } catch (err) {
         console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);

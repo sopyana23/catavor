@@ -392,3 +392,58 @@ func TestSupportLifecycleAndComplianceEmails(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanOldActivityLogsRequiresCompleteArchive(t *testing.T) {
+	for _, scenario := range []string{"missing archive", "conflicting copy", "delete failure", "selective copy"} {
+		t.Run(scenario, func(t *testing.T) {
+			db := openWave2ServicesDB(t)
+			stale := time.Now().UTC().AddDate(-2, 0, 0)
+			rows := []models.ActivityLog{
+				{ActorName: "Ops", Action: "first", Category: "security", Description: "retain one", CreatedAt: stale},
+				{ActorName: "Ops", Action: "second", Category: "billing", Description: "retain two", CreatedAt: stale},
+			}
+			if err := db.Create(&rows).Error; err != nil {
+				t.Fatal(err)
+			}
+			var setup string
+			var wantArchived int64
+			switch scenario {
+			case "missing archive":
+				setup = "DROP TABLE archived_activity_logs"
+			case "conflicting copy":
+				if err := db.Create(&models.ArchivedActivityLog{OriginalID: rows[1].ID, Description: "other", ArchivedAt: time.Now()}).Error; err != nil {
+					t.Fatal(err)
+				}
+				wantArchived = 1
+			case "delete failure":
+				setup = "CREATE TRIGGER block_delete BEFORE DELETE ON activity_logs BEGIN SELECT RAISE(ABORT, 'blocked'); END"
+			case "selective copy":
+				setup = "CREATE TRIGGER ignore_second BEFORE INSERT ON archived_activity_logs WHEN NEW.action='second' BEGIN SELECT RAISE(IGNORE); END"
+			}
+			if setup != "" {
+				if err := db.Exec(setup).Error; err != nil {
+					t.Fatal(err)
+				}
+			}
+			n, err := CleanOldActivityLogs(db)
+			var hot []models.ActivityLog
+			if q := db.Order("id").Find(&hot); q.Error != nil {
+				t.Fatal(q.Error)
+			}
+			if scenario == "selective copy" {
+				if err != nil || n != 1 || len(hot) != 1 || hot[0].ID != rows[1].ID {
+					t.Fatalf("partial copy: processed=%d, hot=%d, err=%v", n, len(hot), err)
+				}
+				wantArchived = 1
+			} else if err == nil || n != 0 || len(hot) != 2 {
+				t.Fatalf("expected rollback, processed=%d hot=%d err=%v", n, len(hot), err)
+			}
+			if scenario != "missing archive" {
+				var count int64
+				if err := db.Model(&models.ArchivedActivityLog{}).Count(&count).Error; err != nil || count != wantArchived {
+					t.Fatalf("archive count=%d want=%d err=%v", count, wantArchived, err)
+				}
+			}
+		})
+	}
+}

@@ -40,7 +40,7 @@ export type { RichTextareaProps }
 
 import { checkUrlSecurity } from '../utils/urlSecurity'
 import { isPlatformAdmin } from '../utils/rbac'
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics'
+import { initGoogleAnalytics } from '../utils/googleAnalytics'
 
 const CookieConsentBanner = React.lazy(() => import('../../../shared/monetization/CookieConsentBanner').then((m) => ({ default: m.CookieConsentBanner })))
 
@@ -603,11 +603,7 @@ Terima kasih.`;
         if (!storeSlug) {
           syncDocumentBranding(settingsData, { isStorefront: false, preloadUsage: 'landing_mobile' });
         }
-        if (settingsData.ga_measurement_id) {
-          const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
-          initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
-          trackPageView(window.location.pathname + window.location.search);
-        }
+        initGoogleAnalytics(settingsData);
       }
     } catch (err) {
       console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);

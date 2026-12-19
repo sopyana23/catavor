@@ -72,7 +72,7 @@ const DesktopMerchantAdminView = lazyWithRetry(() => import('../views/DesktopMer
 const DesktopAdminConfirmModals = lazyWithRetry(() => import('../views/DesktopAdminConfirmModals').then(m => ({ default: m.DesktopAdminConfirmModals })))
 const DesktopPublicOverlayModals = lazyWithRetry(() => import('../views/DesktopPublicOverlayModals').then(m => ({ default: m.DesktopPublicOverlayModals })))
 import { isPlatformAdmin } from '../utils/rbac';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics'
+import { initGoogleAnalytics } from '../utils/googleAnalytics'
 const CookieConsentBanner = React.lazy(() => import('../../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })))
 
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags'
@@ -637,11 +637,7 @@ const {
         if (!storeSlug) {
           syncDocumentBranding(settingsData, { isStorefront: false, preloadUsage: 'landing_desktop' });
         }
-        if (settingsData.ga_measurement_id) {
-          const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
-          initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
-          trackPageView(window.location.pathname + window.location.search);
-        }
+        initGoogleAnalytics(settingsData);
       }
     } catch (err) {
       console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);

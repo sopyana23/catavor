@@ -634,123 +634,64 @@ func CleanOldActivityLogs(db *gorm.DB) (processed int64, cycleErr error) {
 	freeCutoff := now.AddDate(0, 0, -90)
 	globalCutoff := now.AddDate(0, 0, -365)
 
-	var totalArchivedAndPruned int64
-
-	// 0. Pre-prune aggregation: Snapshot historical price change frequency into store_daily_audience_metrics
-	_ = db.Exec(`
-		INSERT INTO store_daily_audience_metrics (store_id, date, dimension_type, dimension_value, views, unique_visitors, total_actions, created_at, updated_at)
-		SELECT 
-			0 as store_id,
-			TO_CHAR(created_at, 'YYYY-MM-DD') as date,
-			'hist_price_chg' as dimension_type,
-			'catalog|price_change' as dimension_value,
-			COUNT(*) as views,
-			COUNT(DISTINCT store_id) as unique_visitors,
-			COUNT(*) as total_actions,
-			NOW(),
-			NOW()
-		FROM activity_logs
-		WHERE action = 'product.price_change' 
-		  AND (
-		      (store_id IN (SELECT id FROM stores WHERE plan = 'free' OR plan IS NULL) AND created_at < ?)
-		      OR created_at < ?
-		  )
-		GROUP BY TO_CHAR(created_at, 'YYYY-MM-DD')
-		ON CONFLICT (store_id, date, dimension_type, dimension_value) DO UPDATE SET
-			views = store_daily_audience_metrics.views + EXCLUDED.views,
-			unique_visitors = store_daily_audience_metrics.unique_visitors + EXCLUDED.unique_visitors,
-			total_actions = store_daily_audience_metrics.total_actions + EXCLUDED.total_actions,
-			updated_at = NOW()
-	`, freeCutoff, globalCutoff).Error
-
+	// Only delete records returned by this transaction's successful archive insert.
+	// A missing table, conflicting original_id or failed copy must leave the hot log intact.
+	const columns = `store_id, user_id, actor_role, actor_name, actor_email, action, category,
+		entity_type, entity_id, entity_title, description, changes, ip_address, user_agent,
+		chain_seq, prev_hash, entry_hash, created_at`
 	err := db.Transaction(func(tx *gorm.DB) error {
+		var ids []uint
+		if err := tx.Raw(`
+			INSERT INTO archived_activity_logs (original_id, `+columns+`, archived_at)
+			SELECT id, `+columns+`, ? FROM activity_logs
+			WHERE created_at < ? OR (
+				created_at < ?
+				AND category NOT IN ('security', 'superadmin', 'billing', 'moderation')
+				AND store_id IN (SELECT id FROM stores WHERE plan = 'free' OR plan IS NULL)
+			)
+			RETURNING original_id`, now, globalCutoff, freeCutoff).Scan(&ids).Error; err != nil {
+			return fmt.Errorf("archive activity logs: %w", err)
+		}
+		if len(ids) == 0 {
+			return nil
+		}
 		if tx.Dialector.Name() == "postgres" {
 			if err := tx.Exec("SET LOCAL catavor.audit_retention_purge = 'authorized'").Error; err != nil {
 				return err
 			}
-		}
-
-		hasArchiveTable := tx.Migrator().HasTable(&models.ArchivedActivityLog{})
-		archiveIfPresent := func(whereClause string, args ...interface{}) error {
-			if !hasArchiveTable {
-				return nil
+			if err := tx.Exec(`
+				INSERT INTO store_daily_audience_metrics (store_id, date, dimension_type, dimension_value, views, unique_visitors, total_actions, created_at, updated_at)
+				SELECT 0, TO_CHAR(a.created_at, 'YYYY-MM-DD'), 'hist_price_chg', 'catalog|price_change',
+					COUNT(*), COUNT(DISTINCT a.store_id), COUNT(*), NOW(), NOW()
+				FROM archived_activity_logs a JOIN activity_logs h ON h.id = a.original_id
+				WHERE a.archived_at = ? AND a.action = 'product.price_change'
+				GROUP BY TO_CHAR(a.created_at, 'YYYY-MM-DD')
+				ON CONFLICT (store_id, date, dimension_type, dimension_value) DO UPDATE SET
+					views = store_daily_audience_metrics.views + EXCLUDED.views,
+					unique_visitors = store_daily_audience_metrics.unique_visitors + EXCLUDED.unique_visitors,
+					total_actions = store_daily_audience_metrics.total_actions + EXCLUDED.total_actions,
+					updated_at = NOW()`, now).Error; err != nil {
+				return fmt.Errorf("aggregate archived price changes: %w", err)
 			}
-			var stale []models.ActivityLog
-			if err := tx.Where(whereClause, args...).Find(&stale).Error; err != nil {
-				return err
+		}
+		for len(ids) > 0 {
+			batch := ids[:min(len(ids), 500)]
+			result := tx.Where("id IN ?", batch).Delete(&models.ActivityLog{})
+			if result.Error != nil {
+				return result.Error
 			}
-			if len(stale) == 0 {
-				return nil
+			if result.RowsAffected != int64(len(batch)) {
+				return fmt.Errorf("activity log archive and deletion counts differ")
 			}
-			archivedAt := time.Now().UTC()
-			for _, s := range stale {
-				var count int64
-				if err := tx.Model(&models.ArchivedActivityLog{}).Where("original_id = ?", s.ID).Count(&count).Error; err != nil {
-					return err
-				}
-				if count > 0 {
-					continue
-				}
-				rec := models.ArchivedActivityLog{
-					OriginalID:  s.ID,
-					StoreID:     s.StoreID,
-					UserID:      s.UserID,
-					ActorRole:   s.ActorRole,
-					ActorName:   s.ActorName,
-					ActorEmail:  s.ActorEmail,
-					Action:      s.Action,
-					Category:    s.Category,
-					EntityType:  s.EntityType,
-					EntityID:    s.EntityID,
-					EntityTitle: s.EntityTitle,
-					Description: s.Description,
-					Changes:     s.Changes,
-					IPAddress:   s.IPAddress,
-					UserAgent:   s.UserAgent,
-					ChainSeq:    s.ChainSeq,
-					PrevHash:    s.PrevHash,
-					EntryHash:   s.EntryHash,
-					CreatedAt:   s.CreatedAt,
-					ArchivedAt:  archivedAt,
-				}
-				if err := tx.Create(&rec).Error; err != nil {
-					return err
-				}
-			}
-			return nil
+			processed += result.RowsAffected
+			ids = ids[len(batch):]
 		}
-
-		// 1. Archive & prune Free store non-critical logs older than 90 days
-		freeWhere := `store_id IN (SELECT id FROM stores WHERE plan = 'free' OR plan IS NULL)
-			AND category NOT IN ('security', 'superadmin', 'billing', 'moderation')
-			AND created_at < ?`
-		if err := archiveIfPresent(freeWhere, freeCutoff); err != nil {
-			return err
-		}
-		res1 := tx.Exec("DELETE FROM activity_logs WHERE "+freeWhere, freeCutoff)
-		if res1.Error != nil {
-			return res1.Error
-		}
-		totalArchivedAndPruned += res1.RowsAffected
-
-		// 2. Archive & prune hot activity logs older than 365 days into archived_activity_logs
-		globalWhere := "created_at < ?"
-		if err := archiveIfPresent(globalWhere, globalCutoff); err != nil {
-			return err
-		}
-		res2 := tx.Exec("DELETE FROM activity_logs WHERE "+globalWhere, globalCutoff)
-		if res2.Error != nil {
-			return res2.Error
-		}
-		totalArchivedAndPruned += res2.RowsAffected
-
 		return nil
 	})
 	if err != nil {
-		return totalArchivedAndPruned, err
+		return 0, err
 	}
-
-	return totalArchivedAndPruned, nil
+	return processed, nil
 }
 
 // StartActivityLogCleaner starts the periodic background cleaner goroutine.

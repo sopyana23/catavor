@@ -533,3 +533,53 @@ func TestCancelPendingSubscriptionOrder_RulesAndIDOR(t *testing.T) {
 		t.Fatalf("plan baru = %q, want pro_business", ord2.PlanCode)
 	}
 }
+
+func TestCreateSubscriptionOrderRejectsCouponChangeBeforeReservation(t *testing.T) {
+	for _, tc := range []struct{ from, to string }{{"free", "discount"}, {"discount", "free"}, {"discount", "discount"}} {
+		t.Run(tc.from+"-to-"+tc.to, func(t *testing.T) {
+			db := newHardeningDB(t)
+			user, store := seedHardeningUserStore(t, db, "changed-quote", "free", nil)
+			if _, err := CreateCoupon(db, MasterCoupon{
+				Code: "QUOTE", Label: "Quote", Type: tc.from, Discount: security.MoneyFromRupiah(10000),
+				UsageLimit: 2, MaxUsesPerStore: 1, IsActive: true,
+			}); err != nil {
+				t.Fatal(err)
+			}
+			// Simulate an edit between the initial price read and the locked transaction.
+			changed := false
+			err := db.Callback().Query().After("gorm:query").Register("test:change_quote", func(q *gorm.DB) {
+				coupon, ok := q.Statement.Dest.(*models.Coupon)
+				if !ok || changed || coupon.Code != "QUOTE" {
+					return
+				}
+				changed = true
+				if err := db.Exec("UPDATE coupons SET type = ?, discount = ? WHERE code = ?", tc.to, security.MoneyFromRupiah(5000), coupon.Code).Error; err != nil {
+					t.Fatal(err)
+				}
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			order, quota, err := CreateSubscriptionOrder(db, store.ID, user.ID, CreateOrderRequest{
+				PlanCode: "pro_starter", CouponCode: "QUOTE", PaymentMethod: "qris",
+				PaymentProofURL: "data:image/png;base64,iVBORw0KGgo=", SenderAccountName: "Tester",
+			})
+			if !changed || order != nil || quota != nil || err == nil || !strings.HasPrefix(err.Error(), "PRICE_CHANGED:") {
+				t.Fatalf("changed=%v order=%v quota=%v err=%v", changed, order, quota, err)
+			}
+			for _, model := range []any{&models.SubscriptionOrder{}, &models.CouponRedemption{}} {
+				var count int64
+				if err := db.Model(model).Count(&count).Error; err != nil || count != 0 {
+					t.Fatalf("unexpected %T rows=%d, err=%v", model, count, err)
+				}
+			}
+			var c models.Coupon
+			if err := db.First(&c, "code = ?", "QUOTE").Error; err != nil || c.UsedCount != 0 {
+				t.Fatalf("coupon usage=%d, err=%v", c.UsedCount, err)
+			}
+			if err := db.First(store, store.ID).Error; err != nil || store.Plan != "free" {
+				t.Fatalf("plan=%s, err=%v", store.Plan, err)
+			}
+		})
+	}
+}

@@ -87,12 +87,9 @@ export const TabletPublicStorefrontApp: React.FC<TabletPublicStorefrontAppProps>
         if (!active || !s) return;
         setPlatformSettings(s);
         seedPlatformBrandingCache(s);
-        if (s.ga_measurement_id && (s.ga_enabled === '1' || s.ga_enabled === 'true')) {
-          void import('../utils/googleAnalytics').then(({ initGoogleAnalytics, trackPageView }) => {
-            initGoogleAnalytics(s.ga_measurement_id, true);
-            trackPageView(window.location.pathname + window.location.search);
-          });
-        }
+        void import('../utils/googleAnalytics').then(({ initGoogleAnalytics }) => {
+          if (active) initGoogleAnalytics(s);
+        });
       } catch {}
     };
     void syncSettings(false);

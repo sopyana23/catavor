@@ -1788,9 +1788,13 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 
 		var redemption *models.CouponRedemption
 		if cleanCoupon != "" {
-			_, _, _, red, cErr := ValidateAndReserveCouponForPlanInTx(tx, cleanCoupon, storeID, userID, nil, planCode, netAfterProration)
+			_, lockedDiscount, lockedFinal, red, cErr := ValidateAndReserveCouponForPlanInTx(tx, cleanCoupon, storeID, userID, nil, planCode, netAfterProration)
 			if cErr != nil {
 				return cErr
+			}
+			// The selected payment channel and any submitted proof belong to the initial quote.
+			if lockedDiscount.Minor() != discountAmount.Minor() || lockedFinal.Minor() != baseFinalAmount.Minor() {
+				return fmt.Errorf("PRICE_CHANGED: Nilai kupon berubah. Periksa kembali total pembayaran sebelum melanjutkan.")
 			}
 			redemption = red
 		}
@@ -1815,7 +1819,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		return nil
 	})
 	if txErr != nil {
-		if strings.Contains(txErr.Error(), "PENDING_ORDER_EXISTS:") {
+		if strings.Contains(txErr.Error(), "PENDING_ORDER_EXISTS:") || strings.HasPrefix(txErr.Error(), "PRICE_CHANGED:") {
 			return nil, nil, txErr
 		}
 		return nil, nil, fmt.Errorf("gagal membuat pesanan langganan: %w", txErr)

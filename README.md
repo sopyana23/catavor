@@ -98,7 +98,7 @@ catavor/
 │   ├── mobile/                   # Bundle statis frontend mobile
 │   └── storage/                  # File gambar produk & logo katalog
 ├── scripts/                      # Script otomatisasi DevOps & Build
-│   ├── build-all.ps1             # Kompilasi frontend desktop & mobile ke public/
+│   ├── build-all.ps1             # Kompilasi frontend desktop, tablet dan mobile ke public/
 │   └── build-backend.ps1         # Kompilasi binary Go standalone untuk produksi
 ├── legacy/                       # Arsip cadangan (Diabaikan oleh GitHub Linguist)
 │   └── laravel/                  # Backend Laravel 12 versi terdahulu
@@ -159,6 +159,7 @@ JWT_SECRET=<generate-dengan-openssl-rand-hex-32>
 
 STORAGE_DIR=../public/storage
 DESKTOP_DIST_DIR=../public/desktop
+TABLET_DIST_DIR=../public/tablet
 MOBILE_DIST_DIR=../public/mobile
 
 GOOGLE_CLIENT_ID=your_google_client_id_here
@@ -167,13 +168,13 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret_here
 
 ---
 
-### 5. Kompilasi Bundle Frontend (Desktop & Mobile)
-Jalankan script otomatis dari root folder proyek:
+### 5. Kompilasi frontend desktop, tablet dan mobile
+Jalankan skrip berikut dari direktori utama proyek.
 ```powershell
 # Windows PowerShell
 powershell -ExecutionPolicy Bypass -File .\scripts\build-all.ps1
 ```
-*Script ini akan mem-build `frontend/desktop` dan `frontend/mobile`, lalu menempatkan bundle statisnya ke dalam folder `public/desktop` dan `public/mobile`.*
+Kedua jalur build PowerShell menjalankan skrip yang sama. Skrip memeriksa indeks dan berkas JavaScript utama untuk desktop, tablet dan mobile. Jika satu langkah gagal, hentikan promosi dan bangun ulang ketiganya.
 
 ---
 
@@ -241,7 +242,7 @@ Hasil kompilasi berupa file `backend/catavor-server.exe` (atau binary Linux untu
 ## 🌐 Panduan Deployment Server (VPS / Docker)
 1. Build binary untuk OS target (misal Linux: `cd backend && GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o catavor-server ./cmd/server/main.go`).
 2. Build frontend dengan `.\scripts\build-all.ps1`.
-3. Upload binary `catavor-server`, folder `public/`, dan file `.env` ke server VPS.
+3. Ikuti [panduan rilis](deploy/GO_LIVE_RUNBOOK.md) untuk verifikasi dan promosi paket. Sertakan hanya hasil build desktop, tablet dan mobile dari direktori public. Pertahankan konfigurasi rahasia dan penyimpanan pengguna di server.
 4. Pasang `systemd` service atau Docker container untuk menjalankan `catavor-server` di belakang reverse proxy **Nginx / Caddy** (dengan SSL HTTPS).
 
 ---
