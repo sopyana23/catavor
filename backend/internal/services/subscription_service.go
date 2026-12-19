@@ -1312,19 +1312,21 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 }
 
 type CreateOrderRequest struct {
-	PlanCode          string          `json:"plan_code"`
-	BillingCycle      string          `json:"billing_cycle"` // monthly | annual
-	CouponCode        string          `json:"coupon_code"`
-	PaymentMethod     string          `json:"payment_method"` // bank | qris | coupon_free
-	PaymentMode       string          `json:"payment_mode"`   // gateway_aulaa | manual_qris | coupon_free
-	PaymentProofURL   string          `json:"payment_proof_url"`
-	Type              string          `json:"type"`       // upgrade | renewal
-	OrderType         string          `json:"order_type"` // alias to prevent frontend contract mismatch
-	SenderAccountName string          `json:"sender_account_name"`
-	SenderPhone       string          `json:"sender_phone"`
-	RedirectURL       string          `json:"redirect_url"`
-	Notes             string          `json:"notes"`
-	ExpectedUnitPrice *security.Money `json:"expected_unit_price,omitempty"`
+	PlanCode               string          `json:"plan_code"`
+	BillingCycle           string          `json:"billing_cycle"` // monthly | annual
+	CouponCode             string          `json:"coupon_code"`
+	PaymentMethod          string          `json:"payment_method"` // bank | qris | coupon_free
+	PaymentMode            string          `json:"payment_mode"`   // gateway_aulaa | manual_qris | coupon_free
+	PaymentProofURL        string          `json:"payment_proof_url"`
+	Type                   string          `json:"type"`       // upgrade | renewal
+	OrderType              string          `json:"order_type"` // alias to prevent frontend contract mismatch
+	SenderAccountName      string          `json:"sender_account_name"`
+	SenderPhone            string          `json:"sender_phone"`
+	RedirectURL            string          `json:"redirect_url"`
+	Notes                  string          `json:"notes"`
+	ExpectedUnitPrice      *security.Money `json:"expected_unit_price,omitempty"`
+	ExpectedDiscountAmount *security.Money `json:"expected_discount_amount,omitempty"`
+	ExpectedFinalAmount    *security.Money `json:"expected_final_amount,omitempty"`
 }
 
 // CalculateRemainingPlanCredit computes unused plan monetary value (rounded to nearest Rp 100)
@@ -1640,6 +1642,14 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		discountAmount = netAfterProration
 	}
 	baseFinalAmount := netAfterProration.Sub(discountAmount).ClampZero()
+	// Compare the buyer's confirmation before allocating a unique transfer code or reserving quota.
+	if req.ExpectedDiscountAmount != nil || req.ExpectedFinalAmount != nil {
+		if req.ExpectedDiscountAmount == nil || req.ExpectedFinalAmount == nil ||
+			req.ExpectedDiscountAmount.Minor() != discountAmount.Minor() ||
+			req.ExpectedFinalAmount.Minor() != baseFinalAmount.Minor() {
+			return nil, nil, errors.New("PRICE_CHANGED: Diskon atau total pembayaran berubah. Periksa kembali tagihan Anda.")
+		}
+	}
 
 	nowWIB := NowWIB()
 	orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%04d", nowWIB.Format("20060102150405"), storeID%10000, (nowWIB.Nanosecond()/1000)%10000)
@@ -1786,6 +1796,13 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 			return fmt.Errorf("PENDING_ORDER_EXISTS: Anda masih memiliki tagihan %s yang menunggu pembayaran. Selesaikan atau batalkan tagihan tersebut terlebih dahulu sebelum memilih paket lain.", inFlight.OrderNumber)
 		}
 
+		// A plan update or a change in the store's remaining credit can also invalidate the quote.
+		lockedPlan, priceErr := getPlanByCodeStrict(tx.Clauses(clause.Locking{Strength: "SHARE"}), planCode)
+		if priceErr != nil || !lockedPlan.IsActive ||
+			lockedPlan.ResolveEffectivePricingAt(now).EffectivePrice.Minor() != originalAmount.Minor() ||
+			CalculateUpgradeProrationCredit(tx, &lockedStore, lockedPlan, now).Minor() != prorationCredit.Minor() {
+			return errors.New("PRICE_CHANGED: Harga paket atau sisa kredit berubah. Muat ulang untuk memeriksa tagihan terbaru.")
+		}
 		var redemption *models.CouponRedemption
 		if cleanCoupon != "" {
 			_, lockedDiscount, lockedFinal, red, cErr := ValidateAndReserveCouponForPlanInTx(tx, cleanCoupon, storeID, userID, nil, planCode, netAfterProration)

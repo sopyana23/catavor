@@ -92,7 +92,40 @@ ENC_DUMP_TMP="$PG_DIR/catavor-${STAMP}.dump.gpg.tmp"
 ENC_DUMP="$PG_DIR/catavor-${STAMP}.dump.gpg"
 TMP_FILES+=("$RAW_DUMP" "$ENC_DUMP_TMP")
 
-su - postgres -c "pg_dump -Fc -d catavor" > "$RAW_DUMP"
+# Opt in after measuring the extra reads on a representative database.
+# Only the custom-format dump goes to stdout. psql emits counts on stderr after a successful dump.
+if [[ ${CATAVOR_BACKUP_INVENTORY:-0} == 1 ]]; then
+    COUNTS_TMP="$ENC_DUMP.inventory.tmp"
+    TMP_FILES+=("$COUNTS_TMP")
+    su - postgres -c 'psql -XqAt -v ON_ERROR_STOP=1 -d catavor' > "$RAW_DUMP" 2> "$COUNTS_TMP" <<'SQL'
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL statement_timeout = '30s';
+SELECT pg_export_snapshot() AS snap \gset
+\setenv CATAVOR_SNAPSHOT :snap
+SELECT (SELECT count(*) FROM public.users) AS u,
+       (SELECT count(*) FROM public.stores) AS s,
+       (SELECT count(*) FROM public.products) AS p,
+       (SELECT count(*) FROM public.subscription_plans) AS plans,
+       (SELECT count(*) FROM public.activity_logs) AS logs \gset
+\! pg_dump -Fc --snapshot="$CATAVOR_SNAPSHOT" -d catavor
+\if :SHELL_ERROR
+ROLLBACK;
+\else
+COMMIT;
+\warn users=:u
+\warn stores=:s
+\warn products=:p
+\warn subscription_plans=:plans
+\warn activity_logs=:logs
+\endif
+SQL
+    # Fail closed on partial dumps, unexpected diagnostics or missing counts.
+    awk 'BEGIN {split("users stores products subscription_plans activity_logs", names)}
+         $0 !~ ("^" names[NR] "=[0-9]+$") {bad=1}
+         END {exit (bad || NR != 5)}' "$COUNTS_TMP"
+else
+    su - postgres -c "pg_dump -Fc -d catavor" > "$RAW_DUMP"
+fi
 pg_restore -l "$RAW_DUMP" >/dev/null
 encrypt_file "$RAW_DUMP" "$ENC_DUMP_TMP"
 rm -f "$RAW_DUMP"
@@ -123,18 +156,24 @@ rm -f "$RAW_STORAGE"
 mv "$ENC_STORAGE_TMP" "$ENC_STORAGE"
 chmod 0600 "$ENC_STORAGE"
 
+DUMP_SHA="$(sha256sum "$ENC_DUMP" | awk '{print $1}')"
+if [[ ${CATAVOR_BACKUP_INVENTORY:-0} == 1 ]]; then
+    printf 'sha256=%s\n' "$DUMP_SHA" >> "$COUNTS_TMP"
+    chmod 0600 "$COUNTS_TMP"
+    mv "$COUNTS_TMP" "$ENC_DUMP.inventory"
+fi
+
 # Sync all 3 verified encrypted archives off-site to Cloudflare R2
 SYNC_DB="$(/usr/local/sbin/catavor-r2-sync.py --prefix private/backups/postgres "$ENC_DUMP")"
 SYNC_GL="$(/usr/local/sbin/catavor-r2-sync.py --prefix private/backups/globals "$ENC_GLOBALS")"
 SYNC_ST="$(/usr/local/sbin/catavor-r2-sync.py --prefix private/backups/storage "$ENC_STORAGE")"
 
 # Preserve the previous recovery set if any of the three uploads failed.
-find "$PG_DIR" -maxdepth 1 -type f \( -name 'catavor-*.dump.gpg' -o -name 'catavor-*.dump' \) -mtime +14 -delete
+find "$PG_DIR" -maxdepth 1 -type f \( -name 'catavor-*.dump.gpg' -o -name 'catavor-*.dump.gpg.inventory' -o -name 'catavor-*.dump' \) -mtime +14 -delete
 find "$GLOBALS_DIR" -maxdepth 1 -type f -name 'globals-*.sql.gpg' -mtime +14 -delete
 find "$STORAGE_DIR" -maxdepth 1 -type f -name 'storage-*.tar.zst.gpg' -mtime +14 -delete
 
 DUMP_BYTES="$(stat -c%s "$ENC_DUMP")"
-DUMP_SHA="$(sha256sum "$ENC_DUMP" | awk '{print $1}')"
 TS_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 /usr/local/sbin/catavor-r2-sync.py --record-state "{\"ts_utc\":\"${TS_NOW}\",\"ok\":true,\"dump_file\":\"$(basename "$ENC_DUMP")\",\"dump_bytes\":${DUMP_BYTES},\"dump_sha256\":\"${DUMP_SHA}\"}" >/dev/null
 report_backup_event "success" "$(basename "$ENC_DUMP")" "$DUMP_BYTES" "$DUMP_SHA" "true" ""

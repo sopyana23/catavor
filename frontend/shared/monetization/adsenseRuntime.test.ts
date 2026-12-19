@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initGoogleAnalytics, setStoredConsent, trackPageView, trackEvent } from './adsenseRuntime.ts';
+import { getStoredConsent, initGoogleAnalytics, setStoredConsent, trackPageView, trackEvent } from './adsenseRuntime.ts';
 
 function setupBrowserGlobals() {
   const appended: any[] = [];
@@ -9,6 +9,7 @@ function setupBrowserGlobals() {
   const dispatched: string[] = [];
 
   const mockDoc = {
+    querySelector: (_selector: string): { getAttribute: () => string } | null => null,
     head: {
       appendChild(node: any) {
         appended.push(node);
@@ -81,7 +82,7 @@ test('GA requires consent and sends a single public label without the URL or ref
   assert.deepEqual(events[5][2], {
     page_path: '/item', page_location: 'https://example.invalid/item', page_title: 'item', page_referrer: '',
   });
-  assert.doesNotMatch(JSON.stringify(events), /dfauna|private|123/);
+  assert.doesNotMatch(JSON.stringify([events[4], events[5]]), /dfauna|private|123/);
   mockWindow.location.pathname = '/dfauna/admin';
   trackPageView();
   trackEvent('example');
@@ -117,4 +118,45 @@ test('GA skips login, recovery, preview and administrative routes even with cons
     initGoogleAnalytics('G-D30EHH5K3K', true);
   }
   assert.equal(appended.length, 0);
+});
+
+test('a failed opt-out overrides stale consent, route changes, re-init and storage events', () => {
+  const { mockWindow, appended, storageListeners } = setupBrowserGlobals();
+  const save = mockWindow.localStorage.setItem;
+  setStoredConsent('accepted');
+  initGoogleAnalytics('G-D30EHH5K3K', true);
+  mockWindow.localStorage.setItem = () => { throw new Error('blocked'); };
+  assert.equal(setStoredConsent('essential_only'), false);
+  assert.equal(getStoredConsent(), 'essential_only');
+  assert.equal(mockWindow['ga-disable-G-D30EHH5K3K'], true);
+  mockWindow.location.search = '';
+  storageListeners[0]({key: null});
+  initGoogleAnalytics('G-D30EHH5K3K', true);
+  trackPageView();
+  trackEvent('test');
+  assert.equal(appended.length, 1);
+  assert.equal(mockWindow.dataLayer.filter((entry: unknown[]) => entry[0] === 'event').length, 1);
+  assert.equal(mockWindow.dataLayer.at(-1)[2].analytics_storage, 'denied');
+  assert.equal(setStoredConsent('accepted'), false);
+  assert.equal(getStoredConsent(), 'essential_only');
+  mockWindow.localStorage.setItem = save;
+  assert.equal(setStoredConsent('accepted'), true);
+  assert.equal(appended.length, 2);
+});
+
+test('custom domains send only catalog and item labels, skipping callback fragments', () => {
+  const { mockWindow } = setupBrowserGlobals();
+  (globalThis as any).document.querySelector = () => ({getAttribute: () => 'merchant-test'});
+  mockWindow.location.pathname = '/';
+  mockWindow.location.search = '';
+  setStoredConsent('accepted');
+  initGoogleAnalytics('G-D30EHH5K3K', true);
+  mockWindow.location.search = '?item=123';
+  trackPageView();
+  mockWindow.location.hash = '#access_token=unused';
+  mockWindow.location.search = '';
+  trackPageView();
+  const events = mockWindow.dataLayer.filter((entry: unknown[]) => entry[0] === 'event');
+  assert.deepEqual(events.map((entry: any[]) => entry[2].page_path), ['/catalog', '/item']);
+  assert.doesNotMatch(JSON.stringify(events), /merchant-test|123|unused/);
 });

@@ -341,7 +341,15 @@ fi""")
                           ("/etc/catavor", self.root), ("/var/lib/catavor", self.root)]:
             source = source.replace(path, str(dst))
         script.write_text(source)
-        self.script(self.bin / "su", "echo synthetic")
+        self.script(self.bin / "su", """
+if [[ "$*" == *psql* ]]; then
+    grep -F -- '--snapshot="$CATAVOR_SNAPSHOT"' >/dev/null || exit 1
+    echo 'users=2' >&2
+    if [[ "$MODE" != partial ]]; then
+        printf 'stores=2\\nproducts=5\\nsubscription_plans=3\\nactivity_logs=0\\n' >&2
+    fi
+fi
+echo synthetic""")
         self.script(self.bin / "pg_restore", "true")
         self.script(self.bin / "gpg", """
 cp "${!#}" "${@: -2:1}"
@@ -356,7 +364,7 @@ if [[ "$2" = "private/backups/$MODE" ]]; then exit 1; fi""")
         self.script(self.bin / "catavor-healthcheck.py", 'echo alert >> "$TRACE"')
         trace = self.root / "trace"
         for mode in ("missing-key", "directory-key", "empty-key", "encryption-failure",
-                     "postgres", "globals", "storage", "success"):
+                     "postgres", "globals", "storage", "partial", "success"):
             if mode == "directory-key":
                 key.mkdir()
             elif mode == "empty-key":
@@ -365,7 +373,7 @@ if [[ "$2" = "private/backups/$MODE" ]]; then exit 1; fi""")
             elif mode != "missing-key":
                 key.write_text("fixture")
             trace.write_text("")
-            env = dict(self.env, MODE=mode)
+            env = dict(self.env, MODE=mode, CATAVOR_BACKUP_INVENTORY="1" if mode in ("partial", "success") else "0")
             result = subprocess.run(["bash", script], env=env, capture_output=True, timeout=10)
             self.assertEqual(result.returncode == 0, mode == "success", mode)
             self.assertEqual(old.exists(), mode != "success", mode)
@@ -375,6 +383,10 @@ if [[ "$2" = "private/backups/$MODE" ]]; then exit 1; fi""")
                 self.assertIn("exit=23", trace.read_text())
             self.assertIn('"success"' if mode == "success" else '"failed"', trace.read_text())
             self.assertFalse(list(backup.rglob("*.tmp")), mode)
+            if mode == "success":
+                inventory, = backup.rglob("*.inventory")
+                self.assertEqual(inventory.stat().st_mode & 0o777, 0o600)
+                self.assertRegex(inventory.read_text(), r"^users=2\nstores=2\nproducts=5\nsubscription_plans=3\nactivity_logs=0\nsha256=[a-f0-9]{64}\n$")
 
     def test_caddy_candidate_and_rollback(self):
         config = self.root / "etc-caddy"

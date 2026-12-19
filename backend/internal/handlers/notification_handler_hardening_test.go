@@ -124,7 +124,7 @@ func TestW5NotificationHandler_NilDBGuardsAndPureHelpers(t *testing.T) {
 
 	// Nil-DB 503 matrix across all 18 DB-backed HTTP endpoints
 	hNil := NewNotificationHandler(nil, &config.Config{AppEnv: "local"})
-	if hNil.notificationVisibleTo(1, 1, "free", now, "notif-1") {
+	if hNil.notificationVisibleTo(1, 1, "free", now, "notif-1", nil) {
 		t.Fatalf("expected notificationVisibleTo false when DB is nil")
 	}
 	if _, err := hNil.findAdminBroadcastByParam("notif-1"); err == nil {
@@ -478,7 +478,25 @@ func TestW5NotificationHandler_RecipientAndStaffLifecycle(t *testing.T) {
 		t.Fatalf("finance staff should see both financial and platform notifs, got %s", body)
 	}
 
+	st, _ = w5Req(t, app, http.MethodGet, "/notifs/notif_plat_fin", "", nil)
+	if st != http.StatusOK {
+		t.Fatalf("finance detail: %d", st)
+	}
 	activeUser = supportStaff
+	for _, suffix := range []string{"", "/read", "/click", "/dismiss"} {
+		method := http.MethodPost
+		if suffix == "" {
+			method = http.MethodGet
+		}
+		st, _ = w5Req(t, app, method, "/notifs/notif_plat_fin"+suffix, "", nil)
+		if st != http.StatusNotFound {
+			t.Fatalf("support financial notification %s: %d", suffix, st)
+		}
+	}
+	st, _ = w5Req(t, app, http.MethodGet, "/notifs/notif_plat_sup", "", nil)
+	if st != http.StatusOK {
+		t.Fatalf("support ticket detail: %d", st)
+	}
 	st, body = w5Req(t, app, http.MethodGet, "/notifs?scope=platform", "", nil)
 	if st != http.StatusOK {
 		t.Fatalf("support GetNotifications expected 200, got %d: %s", st, body)
@@ -492,6 +510,19 @@ func TestW5NotificationHandler_RecipientAndStaffLifecycle(t *testing.T) {
 	st, body = w5Req(t, app, http.MethodPost, "/notifs/read-all?scope=platform", "", nil)
 	if st != http.StatusOK {
 		t.Fatalf("support MarkAllAsRead platform expected 200, got %d: %s", st, body)
+	}
+
+	var financialReads int64
+	if err := db.Model(&models.NotificationRead{}).Where("user_id = ? AND notification_id = ?", supportStaff.ID, "notif_plat_fin").Count(&financialReads).Error; err != nil || financialReads != 0 {
+		t.Fatalf("support financial reads: %d, err=%v", financialReads, err)
+	}
+	// Simulate a read from before a change of role.
+	if err := h.upsertNotificationRead(0, supportStaff.ID, "notif_plat_fin", true, false, false); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = w5Req(t, app, http.MethodDelete, "/notifs/read", "", nil)
+	if err := db.Model(&models.NotificationRead{}).Where("user_id = ? AND notification_id = ? AND dismissed_at IS NULL", supportStaff.ID, "notif_plat_fin").Count(&financialReads).Error; err != nil || st != http.StatusOK || financialReads != 1 {
+		t.Fatalf("clear affected a financial read: %d, status=%d, err=%v", financialReads, st, err)
 	}
 
 	// 6. IssueStreamTicket

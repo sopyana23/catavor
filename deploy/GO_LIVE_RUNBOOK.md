@@ -208,13 +208,17 @@ Sebelum mengganti pengirim WAL, jalankan `python3 -I -B deploy/pitr/catavor-pitr
 
    Dekripsi arsip ke media sementara terisolasi dengan izin pemilik saja. Tunggu GPG selesai dan periksa status autentikasi sebelum menjalankan `pg_restore`. Pembacaan sebagian melalui pipe dapat menghentikan GPG sebelum verifikasi selesai. Bersihkan salinan terbuka setelah latihan.
 
-   Untuk memeriksa salinan terjadwal, gunakan kontainer Linux sekali pakai tanpa jaringan, proses non-root, PostgreSQL 17, GnuPG dan ruang sementara privat yang cukup untuk arsip, dump serta klaster baru. Pasang hanya salinan arsip tepercaya dan berkas kunci milik pengguna lab dengan mode 0400 atau 0600. Ambil SHA-256 dari catatan terpisah saat pembuatan cadangan. Jalankan pemeriksaan berikut di lab.
+   Uji tambahan pembacaan lima tabel di staging dengan ukuran data yang representatif. Setelah durasi dan beban disetujui, jalankan tugas terjadwal dengan `CATAVOR_BACKUP_INVENTORY=1` untuk mencatat hitungan pada snapshot yang diekspor PostgreSQL ke `pg_dump --snapshot`. Kueri hitungan dibatasi 30 detik. Kegagalan kueri atau dump menggagalkan siklus itu dan menyisakan set pemulihan sebelumnya. Tanpa opsi ini jadwal tetap menggunakan jalur standar.
+
+   Berkas `<dump>.gpg.inventory` di direktori privat cadangan memuat hitungan pengguna, toko, produk, paket dan log aktivitas beserta SHA-256 arsip terenkripsi. Salin inventaris secara aman ke penyimpanan bukti terpisah sebelum retensi lokal 14 hari berakhir. Sinkronisasi otomatis hanya mengunggah tiga arsip terenkripsi. Cocokkan checksum dengan catatan independen operator.
+
+   Gunakan kontainer Linux sekali pakai tanpa jaringan, proses non-root, PostgreSQL 17, GnuPG dan ruang sementara privat. Pasang salinan arsip tepercaya, berkas kunci dan inventaris milik pengguna lab dengan mode 0400 atau 0600.
 
    ```bash
-   bash deploy/verify-scheduled-pg-restore.sh "$ENCRYPTED_DUMP" "$RECORDED_SHA256" "$KEY_FILE"
+   bash deploy/verify-scheduled-pg-restore.sh "$ENCRYPTED_DUMP" "$RECORDED_SHA256" "$KEY_FILE" "$INVENTORY"
    ```
 
-   Periksa kode keluar dan tanda `SCHEDULED_DUMP_RESTORE=PASSED`. Bandingkan hitungan dengan inventaris pada waktu cadangan, lalu buang kontainer termasuk ruang sementaranya meskipun proses gagal. Periksa globals, kepemilikan, hak akses dan media secara terpisah. Skrip lama `verify-pg-backup-restore.sh` menguji dump baru dan hanya mengamati usia cadangan.
+   Syarat lulus berupa kode keluar nol, `SNAPSHOT_COUNTS=PASSED` dan `SCHEDULED_DUMP_RESTORE=PASSED`. Untuk arsip lama tanpa inventaris, hilangkan argumen keempat. Hasil `SNAPSHOT_COUNTS=NOT_CHECKED` hanya membuktikan pemulihan teknis. Buang seluruh kontainer dan ruang sementaranya setelah uji. Periksa globals, kepemilikan, hak akses dan media secara terpisah. Skrip lama `verify-pg-backup-restore.sh` menguji dump baru dan hanya mengamati usia cadangan.
 
    Jika tersedia dua salinan beku dan independen dengan direktori `storage/` dan `private_storage/`, bandingkan langsung di lab tanpa memasang direktori aktif. Siapkan direktori keluaran privat di luar kedua salinan.
 

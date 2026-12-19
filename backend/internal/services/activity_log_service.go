@@ -660,16 +660,22 @@ func CleanOldActivityLogs(db *gorm.DB) (processed int64, cycleErr error) {
 				return err
 			}
 			if err := tx.Exec(`
+				WITH affected_days AS (
+					SELECT DISTINCT date_trunc('day', a.created_at) AS day_start
+					FROM archived_activity_logs a JOIN activity_logs h ON h.id = a.original_id
+					WHERE a.archived_at = ? AND a.action = 'product.price_change'
+				)
 				INSERT INTO store_daily_audience_metrics (store_id, date, dimension_type, dimension_value, views, unique_visitors, total_actions, created_at, updated_at)
-				SELECT 0, TO_CHAR(a.created_at, 'YYYY-MM-DD'), 'hist_price_chg', 'catalog|price_change',
+				SELECT 0, TO_CHAR(d.day_start, 'YYYY-MM-DD'), 'hist_price_chg', 'catalog|price_change',
 					COUNT(*), COUNT(DISTINCT a.store_id), COUNT(*), NOW(), NOW()
-				FROM archived_activity_logs a JOIN activity_logs h ON h.id = a.original_id
-				WHERE a.archived_at = ? AND a.action = 'product.price_change'
-				GROUP BY TO_CHAR(a.created_at, 'YYYY-MM-DD')
+				FROM affected_days d JOIN archived_activity_logs a
+					ON a.created_at >= d.day_start AND a.created_at < d.day_start + INTERVAL '1 day'
+				WHERE a.action = 'product.price_change'
+				GROUP BY d.day_start
 				ON CONFLICT (store_id, date, dimension_type, dimension_value) DO UPDATE SET
-					views = store_daily_audience_metrics.views + EXCLUDED.views,
-					unique_visitors = store_daily_audience_metrics.unique_visitors + EXCLUDED.unique_visitors,
-					total_actions = store_daily_audience_metrics.total_actions + EXCLUDED.total_actions,
+					views = EXCLUDED.views,
+					unique_visitors = EXCLUDED.unique_visitors,
+					total_actions = EXCLUDED.total_actions,
 					updated_at = NOW()`, now).Error; err != nil {
 				return fmt.Errorf("aggregate archived price changes: %w", err)
 			}

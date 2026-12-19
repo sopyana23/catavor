@@ -284,7 +284,13 @@ def classify_healthcheck_alert(subject: str, body: str) -> dict[str, Any]:
         category = "database_backup"
         event_key = "healthcheck.pitr_failed"
         severity = "critical"
-        dedup_key = "backup_alert:pitr_basebackup:failed"
+        if "WAL SHIPPER" in upper:
+            event_key = "healthcheck.pitr_wal_failed"
+            dedup_key = "backup_alert:pitr_wal:failed"
+        elif "BASEBACKUP" in upper:
+            dedup_key = "backup_alert:pitr_basebackup:failed"
+        else:
+            dedup_key = "backup_alert:pitr:failed"
         dedup_window_sec = 90
     elif "[CATAVOR BACKUP]" in upper:
         category = "database_backup"

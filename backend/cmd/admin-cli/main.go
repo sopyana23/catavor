@@ -596,6 +596,7 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	}
 
 	var resetTargetID uint
+	var enrollmentMessage string
 
 	txErr := db.Transaction(func(tx *gorm.DB) error {
 		var target models.User
@@ -660,6 +661,10 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 		}
 
 		enforcedAfterReset := target.IsPlatformStaff() || target.TwoFactorEnforced
+		enrollmentMessage = "Pendaftaran ulang MFA bersifat opsional."
+		if enforcedAfterReset {
+			enrollmentMessage = "Pengguna wajib mendaftarkan MFA baru saat login berikutnya."
+		}
 		if err := tx.Model(&models.User{}).Where("id = ?", target.ID).Updates(map[string]interface{}{
 			"two_factor_enabled":           false,
 			"two_factor_enforced":          enforcedAfterReset,
@@ -726,8 +731,8 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 			auditActorID = &target.ID
 		}
 		if err := writeCLIAuditLog(tx, auditActorID, actorEmail, actorName, "SECURITY_BREAK_GLASS_MFA_RESET",
-			fmt.Sprintf("Break-Glass MFA reset dieksekusi untuk '%s' berdasarkan tiket '%s' (disetujui oleh: '%s', override: %t). Seluruh sesi dicabut dan pendaftaran ulang MFA diwajibkan.",
-				target.Email, ticketID, actorEmail, overrideMode),
+			fmt.Sprintf("Break-Glass MFA reset dieksekusi untuk '%s' berdasarkan tiket '%s' (disetujui oleh: '%s', override: %t). Seluruh sesi dicabut. %s",
+				target.Email, ticketID, actorEmail, overrideMode, enrollmentMessage),
 			map[string]interface{}{
 				"target_user_id":         target.ID,
 				"target_email":           target.Email,
@@ -754,8 +759,8 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	_ = services.RevokeAllSessionsForUser(db, resetTargetID)
 	database.ResetLoginFailures(targetEmail)
 
-	fmt.Fprintf(stdout, "[BERHASIL] Faktor MFA untuk '%s' telah direset secara teraudit (Tiket: %s). Seluruh sesi aktif telah dicabut dan pengguna wajib mendaftarkan MFA baru saat login berikutnya.\n",
-		targetEmail, ticketID)
+	fmt.Fprintf(stdout, "[BERHASIL] Faktor MFA untuk '%s' telah direset secara teraudit (Tiket: %s). Seluruh sesi aktif telah dicabut. %s\n",
+		targetEmail, ticketID, enrollmentMessage)
 	return 0
 }
 

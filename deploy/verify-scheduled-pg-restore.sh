@@ -6,7 +6,11 @@ umask 077
 export PATH=/usr/lib/postgresql/17/bin:/usr/bin:/bin
 fail() { echo "Restore check failed ($1)." >&2; exit 1; }
 
-[[ $# == 3 && $EUID != 0 ]] || fail "expected non-root, archive, SHA-256 and key path"
+[[ ( $# == 3 || $# == 4 ) && $EUID != 0 ]] || fail "expected non-root, archive, SHA-256, key path and optional inventory"
+if [[ $# == 4 ]]; then
+    [[ -f $4 && -s $4 && ! -L $4 && -O $4 ]] || fail "private inventory required"
+    [[ $(stat -c %a -- "$4") =~ ^[46]00$ ]] || fail "inventory permissions"
+fi
 [[ -d /sys/class/net/lo ]] || fail "no network namespace evidence"
 for device in /sys/class/net/*; do
     [[ $device == /sys/class/net/lo ]] || fail "offline lab required"
@@ -48,7 +52,15 @@ db pg_restore --exit-on-error --single-transaction --no-owner --no-privileges \
 for table in users stores products subscription_plans activity_logs; do
     count=$(db psql -XAt -v ON_ERROR_STOP=1 -d catavor_drill -c "SELECT count(*) FROM public.$table")
     printf '%s=%s\n' "$table" "$count"
-done
+done > "$work/counts"
+cat "$work/counts"
+if [[ $# == 4 ]]; then
+    printf 'sha256=%s\n' "$2" >> "$work/counts"
+    cmp -s -- "$4" "$work/counts" || fail "inventory mismatch"
+    echo 'SNAPSHOT_COUNTS=PASSED'
+else
+    echo 'SNAPSHOT_COUNTS=NOT_CHECKED'
+fi
 cleanup
 trap - EXIT
 echo 'SCHEDULED_DUMP_RESTORE=PASSED'

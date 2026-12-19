@@ -153,3 +153,55 @@ func TestCouponApplicablePlans_AdminVerifyAndTransactionalEnforcement(t *testing
 		t.Fatalf("AdminListCoupons status = %d (%s)", listResp.Status, listResp.Raw)
 	}
 }
+
+func TestCheckoutRequiresConfirmedCouponTotal(t *testing.T) {
+	db := newTestDB(t)
+	seedHardeningPlans(t, db)
+	mustCreate(t, db, &models.Setting{Key: "payment_system_mode", Value: "manual_qris"})
+	user := models.User{Name: "Buyer", Email: "buyer@example.invalid", PlatformRole: "merchant"}
+	mustCreate(t, db, &user)
+	store := models.Store{UserID: user.ID, Slug: "quote-lab", StoreTitle: "Quote", Plan: "free", PaymentStatus: "free_active"}
+	mustCreate(t, db, &store)
+	mustCreate(t, db, &models.Coupon{Code: "CONFIRM", Label: "Discount", Type: "discount", Discount: security.MoneyFromRupiah(5000), IsActive: true})
+	h := NewSubscriptionHandler(db, testCfg())
+	app := fiber.New()
+	app.Post("/order", func(c *fiber.Ctx) error {
+		c.Locals("store_id", store.ID)
+		c.Locals("user_id", user.ID)
+		return h.CreateOrder(c)
+	})
+	req := map[string]any{
+		"plan_code": "pro_starter", "expected_unit_price": 30000, "coupon_code": "CONFIRM",
+		"payment_method": "qris", "sender_account_name": "Fixture", "payment_proof_url": "data:image/png;base64,iVBORw0KGgo=",
+	}
+	reject := func() {
+		t.Helper()
+		res := call(t, app, http.MethodPost, "/order", req)
+		if res.Status != http.StatusConflict || res.Body["code"] != "PLAN_PRICE_CHANGED" {
+			t.Fatalf("expected price conflict, got %d: %s", res.Status, res.Raw)
+		}
+	}
+	reject()
+	req["expected_discount_amount"] = 10000
+	req["expected_final_amount"] = 20000
+	reject()
+	reject()
+	req["expected_discount_amount"] = 5000
+	reject()
+	for _, model := range []any{&models.CouponRedemption{}, &models.SubscriptionOrder{}} {
+		var n int64
+		if err := db.Model(model).Count(&n).Error; err != nil || n != 0 {
+			t.Fatalf("unexpected %T count=%d error=%v", model, n, err)
+		}
+	}
+	req["expected_final_amount"] = 25000
+	req["payment_proof_url"] = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
+	res := call(t, app, http.MethodPost, "/order", req)
+	if res.Status < 200 || res.Status >= 300 {
+		t.Fatalf("confirmed quote: %d %s", res.Status, res.Raw)
+	}
+	var order models.SubscriptionOrder
+	if err := db.First(&order).Error; err != nil || order.FinalAmount.RupiahInt64() != 25000 || order.PaymentProofURL != req["payment_proof_url"] {
+		t.Fatalf("unexpected confirmed order, err=%v", err)
+	}
+}

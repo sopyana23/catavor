@@ -207,6 +207,9 @@ func TestW9_CLI_CheckGoLiveQueryErrorsAndPromoteAndMerchantMFAReset(t *testing.T
 	if code != 0 {
 		t.Fatalf("merchant voluntary 2FA reset failed: code=%d stderr=%s", code, errBuf.String())
 	}
+	if !strings.Contains(out.String(), "bersifat opsional") {
+		t.Fatal("merchant reset must report voluntary enrollment")
+	}
 	var mAfter models.User
 	db.First(&mAfter, merchant2FA.ID)
 	if mAfter.TwoFactorEnabled || mAfter.TwoFactorEnforced {

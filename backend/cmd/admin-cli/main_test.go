@@ -357,6 +357,9 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 		t.Fatalf("dual-control break-glass reset failed: %s", errBuf.String())
 	}
 
+	if !strings.Contains(out.String(), "wajib mendaftarkan MFA") {
+		t.Fatal("staff reset must report mandatory enrollment")
+	}
 	// 3b. Replay kode TOTP yang sama pada step waktu yang sama WAJIB ditolak.
 	out.Reset()
 	errBuf.Reset()

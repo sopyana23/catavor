@@ -710,6 +710,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   }, [modalView]);
 
   const handleApplyCoupon = async () => {
+    setActionError(null);
     if (!couponInput.trim()) return;
     setCouponMsg(null);
     try {
@@ -751,6 +752,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -838,10 +840,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
 
     const activeFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
-    const { finalPrice } = calculateFinalCheckoutPrice();
+    const { finalPrice, discountAmount } = calculateFinalCheckoutPrice();
     const isGateway = finalPrice > 0 && activeFamily === 'gateway_aulaa';
 
     // For manual methods, proof is mandatory
+    if (isUploadingProof) return;
+    if (couponInput.trim() && !appliedCoupon) {
+      setActionError('Terapkan kupon terlebih dahulu atau kosongkan kode untuk melanjutkan tanpa kupon.');
+      return;
+    }
     if (finalPrice > 0 && !isGateway && !paymentProofUrl) {
       setActionError('Harap unggah bukti transfer / pembayaran sebelum mengirim pesanan.');
       return;
@@ -895,11 +902,27 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           redirect_url: window.location.href,
           coupon_code: appliedCoupon?.code || undefined,
           expected_unit_price: resolvePlanPricing(selectedTargetPlan).effectivePrice,
+          expected_discount_amount: discountAmount,
+          expected_final_amount: finalPrice,
           notes: `Checkout ${checkoutType} ke ${selectedTargetPlan.name} (${billingCycle}) via Web Dashboard`
         })
       });
 
       const data = await res.json();
+      if (res.status === 409 && data?.code === 'PLAN_PRICE_CHANGED') {
+        setGatewayPhase('idle');
+        setGatewayDisruption(null);
+        setGatewayRedirectUrl(null);
+        setPaymentProofUrl('');
+        setProofPreview(null);
+        setAppliedCoupon(null);
+        const notice = appliedCoupon
+          ? 'Harga berubah. Terapkan ulang kupon dan periksa total terbaru. Jika sudah membayar, hubungi bantuan sebelum membayar lagi.'
+          : 'Harga atau kredit berubah. Muat ulang halaman dan periksa tagihan terbaru sebelum melanjutkan.';
+        setCouponMsg(appliedCoupon ? { type: 'error', text: notice } : null);
+        setActionError(notice);
+        return;
+      }
       if (!res.ok || !data.success) {
         if (isGateway && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
           const copy = buildGatewayIssueCopy(effectiveSettings, 'disruption', {

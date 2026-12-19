@@ -1,18 +1,18 @@
 Write-Host "==============================================" -ForegroundColor Cyan
-Write-Host "Building Catavor Golang 1.23+ Production Binary" -ForegroundColor Cyan
+Write-Host "Building Catavor Golang 1.26.12 Production Binary" -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 
 Set-Location -Path (Join-Path $PSScriptRoot "..\backend")
 
-Write-Host "Running go mod tidy..." -ForegroundColor Yellow
-go mod tidy
+Write-Host "Running go mod verify..." -ForegroundColor Yellow
+go mod verify
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "go mod tidy failed!" -ForegroundColor Red
+    Write-Host "go mod verify failed!" -ForegroundColor Red
     exit 1
 }
 
 Write-Host "Compiling server binary..." -ForegroundColor Yellow
-go build -ldflags="-s -w" -o catavor-server.exe ./cmd/server/main.go
+go build -mod=readonly -ldflags="-s -w" -o catavor-server.exe ./cmd/server
 if ($LASTEXITCODE -ne 0) {
     Write-Host "go build failed!" -ForegroundColor Red
     exit 1

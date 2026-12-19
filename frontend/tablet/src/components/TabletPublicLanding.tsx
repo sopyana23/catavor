@@ -1,3 +1,4 @@
+import { CookiePreferences } from '../../../shared/monetization/CookiePreferences';
 import { TransactionGuide } from '../../../shared/landing/TransactionGuide';
 import React, { useState, useEffect, useRef } from 'react';
 import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../../shared/platform/companyProfile';
@@ -2616,6 +2617,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 </a>
               </React.Fragment>
             ))}
+            <CookiePreferences />
           </nav>
         </div>
       </footer>

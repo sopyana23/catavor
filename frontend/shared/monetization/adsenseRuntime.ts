@@ -1,3 +1,4 @@
+import { getCustomDomainMeta } from '../custom-domain/hostContext.ts';
 import { resolvePublicStorefrontRoute } from '../storefront/publicStorefrontRoute.ts';
 
 export type CookieConsentChoice = 'accepted' | 'essential_only';
@@ -116,8 +117,17 @@ export function isPublicCatalogAdAllowed(options?: {
   return true;
 }
 
+const DENIED_SESSION_KEY = CONSENT_STORAGE_KEY + '_denied';
+type ConsentWindow = Window & { __catavorConsentDenied?: boolean };
+
 export function getStoredConsent(): CookieConsentChoice | null {
   if (typeof window === 'undefined') return null;
+  if ((window as ConsentWindow).__catavorConsentDenied) return 'essential_only';
+  try {
+    if (window.sessionStorage?.getItem(DENIED_SESSION_KEY)) return 'essential_only';
+  } catch {
+    // A failed opt-out is still enforced in memory for this page.
+  }
   try {
     const val = window.localStorage.getItem(CONSENT_STORAGE_KEY);
     if (val === 'accepted' || val === 'essential_only') {
@@ -165,18 +175,38 @@ export function ensureConsentDefaultsInitialized(): void {
   w.adsbygoogle.requestNonPersonalizedAds = isAccepted ? 0 : 1;
 }
 
-export function setStoredConsent(choice: CookieConsentChoice): void {
-  if (typeof window === 'undefined') return;
+export function setStoredConsent(choice: CookieConsentChoice): boolean {
+  if (typeof window === 'undefined') return false;
+  const w = window as ConsentWindow;
+  let saved = false;
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, choice);
+    saved = window.localStorage.getItem(CONSENT_STORAGE_KEY) === choice;
   } catch {
-    // Ignore quota errors
+    // A previously readable acceptance must never override a failed write.
   }
-  applyConsent(choice);
+  w.__catavorConsentDenied = !saved;
+  try {
+    if (saved) window.sessionStorage?.removeItem(DENIED_SESSION_KEY);
+    else window.sessionStorage?.setItem(DENIED_SESSION_KEY, '1');
+  } catch {
+    // Storage can be unavailable even within a tab.
+  }
+  if (!saved) {
+    try {
+      window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+    } catch {
+      // Keep the in-memory veto until an explicit choice can be saved.
+    }
+  }
+  const effective = getStoredConsent() ?? 'essential_only';
+  applyConsent(effective);
+  return saved && effective === choice;
 }
 
 function applyConsent(choice: CookieConsentChoice): void {
   const isAccepted = choice === 'accepted' && getStoredConsent() === 'accepted';
+  if (!isAccepted) syncAnalyticsConsent();
   ensureConsentDefaultsInitialized();
   const gtag = getGtagFn();
   if (gtag) {
@@ -190,7 +220,7 @@ function applyConsent(choice: CookieConsentChoice): void {
   const w = window as unknown as { adsbygoogle?: any[] & { requestNonPersonalizedAds?: number } };
   w.adsbygoogle = w.adsbygoogle || [];
   w.adsbygoogle.requestNonPersonalizedAds = isAccepted ? 0 : 1;
-  syncAnalyticsConsent();
+  if (isAccepted) syncAnalyticsConsent();
   window.dispatchEvent(new CustomEvent('catavor:consent-updated', { detail: choice }));
 }
 
@@ -343,9 +373,9 @@ export function initGoogleAnalytics(
 
 // Only route labels may leave the app. Never forward a slug, ID, search, title or fragment.
 function analyticsPage() {
-  const { pathname, search, origin } = window.location;
+  const { pathname, search, hash, origin } = window.location;
   if (isRestrictedAdRoute(pathname)) return null;
-  const route = resolvePublicStorefrontRoute({ pathname, search });
+  const route = resolvePublicStorefrontRoute({ pathname, search, hash, customDomainSlug: getCustomDomainMeta().slug });
   let label: string;
   if (route.isPublicLanding) {
     label = route.initialLandingTab;

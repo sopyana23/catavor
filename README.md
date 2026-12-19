@@ -89,12 +89,14 @@ catavor/
 │   │   ├── src/
 │   │   ├── package.json
 │   │   └── vite.config.ts
+│   ├── tablet/                   # Web App Frontend Tablet
 │   └── mobile/                   # Web App Frontend Mobile
 │       ├── src/
 │       ├── package.json
 │       └── vite.config.ts
 ├── public/                       # Direktori aset statis & hasil kompilasi frontend terpusat
 │   ├── desktop/                  # Bundle statis frontend desktop
+│   ├── tablet/                   # Bundle statis frontend tablet
 │   ├── mobile/                   # Bundle statis frontend mobile
 │   └── storage/                  # File gambar produk & logo katalog
 ├── scripts/                      # Script otomatisasi DevOps & Build
@@ -112,9 +114,9 @@ catavor/
 ## 💻 Panduan Instalasi & Menjalankan (Golang + PostgreSQL)
 
 ### 1. Prasyarat Sistem
-* **Go** >= 1.23 (`go version`)
-* **PostgreSQL** >= 16/17 (Pastikan service PostgreSQL berjalan)
-* **Node.js** >= 20.x & **npm**
+* **Go** 1.26.12 (`go version`)
+* **PostgreSQL** 17 (Pastikan service PostgreSQL berjalan)
+* **Node.js** 22.23.5 & **npm**
 * **Git**
 
 ---
@@ -171,10 +173,15 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret_here
 ### 5. Kompilasi frontend desktop, tablet dan mobile
 Jalankan skrip berikut dari direktori utama proyek.
 ```powershell
-# Windows PowerShell
-powershell -ExecutionPolicy Bypass -File .\scripts\build-all.ps1
+# Instal sesuai lockfile pada checkout baru atau setelah lockfile berubah.
+foreach ($device in 'desktop', 'tablet', 'mobile') {
+    npm ci --prefix "frontend/$device"
+    if ($LASTEXITCODE -ne 0) { throw "Instalasi gagal untuk $device" }
+}
+.\scripts\build-all.ps1
+.\scripts\build-all.ps1 -VerifyOnly
 ```
-Kedua jalur build PowerShell menjalankan skrip yang sama. Skrip memeriksa indeks dan berkas JavaScript utama untuk desktop, tablet dan mobile. Jika satu langkah gagal, hentikan promosi dan bangun ulang ketiganya.
+Jalankan build di checkout terisolasi tanpa server aktif. Kedua jalur build PowerShell menghapus manifest lama sebelum memulai dan menulis `.catavor-frontend.sha256` di luar `public/` setelah ketiga build berhasil. Jalankan `-VerifyOnly` sebelum mengemas rilis untuk mendeteksi berkas yang hilang, berubah atau bertambah. Jika salah satu langkah gagal, hentikan promosi dan bangun ulang ketiganya. Manifest lokal ini hanya memeriksa konsistensi. Verifikasi identitas paket rilis dilakukan terpisah.
 
 ---
 
@@ -182,7 +189,7 @@ Kedua jalur build PowerShell menjalankan skrip yang sama. Skrip memeriksa indeks
 Masuk ke folder `backend` dan jalankan:
 ```bash
 cd backend
-go run ./cmd/server/main.go
+go run ./cmd/server
 ```
 
 > [!NOTE]
@@ -211,18 +218,24 @@ Jika Anda ingin melakukan pengembangan antarmuka secara langsung dengan fitur Vi
 1. **Jalankan Backend Go**:
    ```bash
    cd backend
-   go run ./cmd/server/main.go
+   go run ./cmd/server
    ```
 2. **Jalankan Frontend Desktop**:
    ```bash
    cd frontend/desktop
-   npm install
+   npm ci
    npm run dev
    ```
-3. **Jalankan Frontend Mobile**:
+3. **Jalankan Frontend Tablet**
+   ```bash
+   cd frontend/tablet
+   npm ci
+   npm run dev
+   ```
+4. **Jalankan Frontend Mobile**
    ```bash
    cd frontend/mobile
-   npm install
+   npm ci
    npm run dev
    ```
 
@@ -240,7 +253,7 @@ Hasil kompilasi berupa file `backend/catavor-server.exe` (atau binary Linux untu
 ---
 
 ## 🌐 Panduan Deployment Server (VPS / Docker)
-1. Build binary untuk OS target (misal Linux: `cd backend && GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o catavor-server ./cmd/server/main.go`).
+1. Build binary untuk OS target (misal Linux: `cd backend && GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o catavor-server ./cmd/server`).
 2. Build frontend dengan `.\scripts\build-all.ps1`.
 3. Ikuti [panduan rilis](deploy/GO_LIVE_RUNBOOK.md) untuk verifikasi dan promosi paket. Sertakan hanya hasil build desktop, tablet dan mobile dari direktori public. Pertahankan konfigurasi rahasia dan penyimpanan pengguna di server.
 4. Pasang `systemd` service atau Docker container untuk menjalankan `catavor-server` di belakang reverse proxy **Nginx / Caddy** (dengan SSL HTTPS).

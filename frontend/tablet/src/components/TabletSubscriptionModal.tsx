@@ -688,6 +688,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -739,6 +740,11 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
     const isGateway = activePaymentFamily === 'gateway_aulaa';
 
+    if (isUploadingProof) return;
+    if (couponCode.trim() && !appliedCoupon) {
+      showToast('Terapkan kupon terlebih dahulu atau kosongkan kode untuk melanjutkan tanpa kupon.', 'error');
+      return;
+    }
     if (finalPrice > 0 && !isGateway && !paymentProofUrl) {
       showToast('Harap unggah bukti transfer pembayaran terlebih dahulu', 'error');
       return;
@@ -777,6 +783,8 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         body: JSON.stringify({
           plan_code: selectedPlan.code,
           expected_unit_price: resolvePlanPricing(selectedPlan).effectivePrice,
+          expected_discount_amount: discountAmount,
+          expected_final_amount: finalPrice,
           duration_months: months,
           billing_cycle: billingCycle,
           payment_method: orderPaymentMethod,
@@ -792,6 +800,22 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       });
 
       const json = await res.json();
+      if (res.status === 409 && json?.code === 'PLAN_PRICE_CHANGED') {
+        setGatewayPhase('idle');
+        setGatewayDisruption(null);
+        setGatewayRedirectUrl(null);
+        setPaymentProofUrl('');
+        setProofPreview(null);
+        setAppliedCoupon(null);
+        const notice = appliedCoupon
+          ? 'Harga berubah. Terapkan ulang kupon dan periksa total terbaru. Jika sudah membayar, hubungi bantuan sebelum membayar lagi.'
+          : 'Harga atau kredit berubah. Muat ulang halaman dan periksa tagihan terbaru sebelum melanjutkan.';
+        if (proofPreview?.startsWith('blob:')) URL.revokeObjectURL(proofPreview);
+        setCouponSuccessMsg(null);
+        setCouponError(appliedCoupon ? notice : null);
+        showToast(notice, 'error');
+        return;
+      }
       if (res.ok && json.success) {
         const ord = json.data || json.order;
         if (ord?.gateway_payment_link) {

@@ -54,6 +54,14 @@ class TestCatavorHealthcheckDualPath(unittest.TestCase):
         self.assertEqual(ev_pitr["category"], "database_backup")
         self.assertEqual(ev_pitr["dedup_key"], "backup_alert:pitr_basebackup:failed")
 
+        wal = hc.classify_healthcheck_alert("[Catavor PITR] WAL Shipper FAILED", "error")
+        retry = hc.classify_healthcheck_alert("[Catavor PITR] WAL Shipper FAILED", "retry")
+        self.assertEqual(wal["category"], "database_backup")
+        self.assertNotEqual(wal["event_key"], ev_pitr["event_key"])
+        self.assertEqual(wal["dedup_key"], "backup_alert:pitr_wal:failed")
+        self.assertEqual(retry["dedup_key"], wal["dedup_key"])
+        self.assertEqual(wal["dedup_window_sec"], 90)
+
         ev_test = hc.classify_healthcheck_alert("[Catavor Monitor] TEST ALERT", "uji koneksi")
         self.assertEqual(ev_test["category"], "system_error")
         self.assertEqual(ev_test["event_key"], "healthcheck.test_alert")
