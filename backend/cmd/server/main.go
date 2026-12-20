@@ -326,8 +326,16 @@ func gracefulShutdownServer(app *fiber.App, workerCancel context.CancelFunc, db 
 	_ = services.GetAdTelemetryService().FlushToDatabase(db)
 	_, _ = services.FlushProductViewDeltas(shutdownCtx, db)
 	services.ShutdownTelegramNotifier(shutdownCtx)
-	// 4. Close Redis last after all subscribers and flushers are stopped
+	// 4. Close both connection pools after flushing queued work.
 	database.CloseRedis()
+	if db != nil {
+		pool, err := db.DB()
+		if err != nil {
+			log.Warn().Err(err).Msg("Could not access database pool during shutdown")
+		} else if err := pool.Close(); err != nil {
+			log.Warn().Err(err).Msg("Could not close database pool during shutdown")
+		}
+	}
 	log.Info().Msg("Server stopped.")
 }
 
