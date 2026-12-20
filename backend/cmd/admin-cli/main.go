@@ -111,13 +111,24 @@ func main() {
 		os.Exit(1)
 	}
 
+	os.Exit(runAdminProcess(db, opts))
+}
+
+// Only the standalone CLI owns the pool. Close it before os.Exit skips defers.
+func runAdminProcess(db *gorm.DB, opts cliOptions) int {
+	pool, err := db.DB()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "[GAGAL] Pool koneksi database tidak tersedia.")
+		return 1
+	}
+	defer pool.Close()
+
 	// Hubungkan Redis untuk pencabutan sesi instan (JTI blacklist) pada operasi mutasi akun/MFA.
 	if shouldInitRedisForCLI(opts) {
 		database.InitRedis()
 	}
 
-	code := runAdminCLI(db, opts, os.Stdin, os.Stdout, os.Stderr)
-	os.Exit(code)
+	return runAdminCLI(db, opts, os.Stdin, os.Stdout, os.Stderr)
 }
 
 func runAdminCLI(db *gorm.DB, opts cliOptions, stdin io.Reader, stdout, stderr io.Writer) int {
