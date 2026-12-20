@@ -38,6 +38,35 @@ func openCLITestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func TestAdminProcessClosesDatabaseBeforeExit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts cliOptions
+		want int
+	}{
+		{"list", cliOptions{List: true}, 0},
+		{"quorum denied", cliOptions{CheckGoLive: true, RequireMFAEnrolled: true}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := openCLITestDB(t)
+			pool, err := db.DB()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = pool.Close() })
+			if err := pool.Ping(); err != nil {
+				t.Fatal(err)
+			}
+			if got := runAdminProcess(db, tc.opts); got != tc.want {
+				t.Fatalf("exit code = %d, want %d", got, tc.want)
+			}
+			if pool.Stats().OpenConnections != 0 || pool.Ping() == nil {
+				t.Fatal("database pool remained open after CLI command")
+			}
+		})
+	}
+}
+
 func TestProvisionSuperadminViaStdinAndCheckGoLive(t *testing.T) {
 	db := openCLITestDB(t)
 	noSchemaIssues := func(*gorm.DB) ([]string, error) { return nil, nil }
