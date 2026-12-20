@@ -61,6 +61,19 @@ STORAGE_PRIV="${ENV_MAP[STORAGE_PRIVATE_ROOT]:-/var/lib/catavor/private_storage}
 VITE_G_ID="${ENV_MAP[VITE_GOOGLE_CLIENT_ID]:-}"
 PORT_VAL="${ENV_MAP[PORT]:-8000}"
 
+# Split-role releases consume a complete runtime environment. The temporary
+# migrator is issued and retired separately, before installing this release.
+if [[ "$DB_USER" == catavor_migrator ]]; then
+    echo "[HOLD] Kredensial migrator hanya untuk CLI migrasi terpisah." >&2
+    exit 2
+fi
+if [[ "$DB_USER" == catavor_runtime ]]; then
+    if [[ "${ENV_MAP[SKIP_DB_MIGRATE]:-}" != true || "${ENV_MAP[DB_AUTO_MIGRATE]:-}" != false || "$BOOTSTRAP_EMPTY_DB" != 0 ]]; then
+        echo "[HOLD] Runtime memerlukan SKIP_DB_MIGRATE=true, DB_AUTO_MIGRATE=false dan skema yang sudah siap." >&2
+        exit 2
+    fi
+fi
+
 run_cli_with_env() {
     (
         local cli="$1"
@@ -261,7 +274,7 @@ for spa in desktop tablet mobile; do
 done
 verify_release_tree "$STAGE_BIN"
 
-echo "=== [4/7] Menjalankan migrasi kandidat sebelum instalasi ==="
+echo "=== [4/7] Memastikan skema kandidat siap sebelum instalasi ==="
 CANDIDATE_CLI="$STAGE_BIN/bin/catavor-admin-cli"
 if [[ "$BOOTSTRAP_EMPTY_DB" == "1" ]]; then
     run_cli_with_env "$CANDIDATE_CLI" -bootstrap-schema
@@ -270,7 +283,11 @@ else
         chgrp "$APP_GROUP" "$STAGE_BIN" "$CANDIDATE_CLI"
         chmod 0750 "$STAGE_BIN" "$CANDIDATE_CLI"
     fi
-    run_cli_with_env "$CANDIDATE_CLI" -migrate
+    if [[ "$DB_USER" == catavor_runtime ]]; then
+        echo "[INFO] Pemeriksaan runtime hanya-baca. Terapkan migrasi tertunda melalui prosedur DBA terpisah."
+    else
+        run_cli_with_env "$CANDIDATE_CLI" -migrate
+    fi
     check_go_live "$CANDIDATE_CLI" || {
         echo "[HOLD] Periksa skema pascamigrasi. Berkas aktif dan layanan belum diganti." >&2
         exit 2

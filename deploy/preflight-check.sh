@@ -51,6 +51,19 @@ while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
     CFG["$key"]="$val"
 done < "$ENV_FILE"
 
+# The production service can overlay its base file through systemd. Refuse
+# stale owner settings and temporary DDL credentials before any live probe.
+if [[ "${CFG[DB_USER]:-}" == catavor_migrator ]]; then
+    echo "[HOLD] Migrator hanya untuk CLI migrasi terpisah." >&2
+    exit 2
+fi
+for marker in /etc/catavor/runtime-postgres.env /etc/systemd/system/catavor.service.d/90-database-runtime.conf; do
+    if [[ ( -e "$marker" || -L "$marker" ) && "${CFG[DB_USER]:-}" != catavor_runtime ]]; then
+        echo "[HOLD] Konfigurasi runtime terdeteksi. Gunakan ENV_FILE lengkap dengan catavor_runtime." >&2
+        exit 2
+    fi
+done
+
 ERRORS=()
 is_placeholder() {
     local v="${1:-}"

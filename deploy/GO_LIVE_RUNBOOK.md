@@ -1,5 +1,7 @@
 # Panduan Operasional Cutover & Kesiapan Produksi Catavor (Go-Live Runbook)
 
+> **VPS dengan akun PostgreSQL terpisah.** Ikuti [prosedur pemulihan dan migrasi](POSTGRES_RECOVERY.md) sebelum memakai skrip rilis. Gunakan konfigurasi efektif runtime lengkap. Cadangan pra-DDL dan migrasi dengan akun sementara berlangsung pada tahap DBA terpisah.
+
 Dokumen ini memandu eksekusi **5 Gerbang Operasional Go-Live** untuk peluncuran produksi Catavor pada dua arsitektur resmi:
 - **Jalur A — VPS Linux Native** (`systemd` + `PostgreSQL 17` + `Redis 7` + `Nginx`/`Caddy` + `UFW` + `Cloudflare Full Strict`)
 - **Jalur B — Docker Compose Produksi Terisolasi** (`deploy/docker-compose.prod.yml`)
@@ -74,7 +76,7 @@ Edit `/etc/catavor/.env.production` untuk menyesuaikan:
 
 Gunakan skrip ini hanya dari sumber bersih yang sudah dilatih di lab dengan proxy yang benar. Skrip membangun ulang paket secara lokal. Jangan gunakan untuk promosi artefak yang wajib identik, rilis statis, atau host aktif dengan jalur biner yang dapat ditulis akun layanan. Upgrade memeriksa skema dan kuorum MFA ketat menggunakan CLI terpasang sebelum backup, CLI kandidat sesudah migrasi sebelum instalasi, lalu CLI terpasang setelah readiness. Jika migrasi selesai tetapi pemeriksaan berikutnya gagal, pertahankan artefak lama dan evaluasi kompatibilitas skema. Jangan mencoba ulang secara otomatis.
 
-- **Untuk upgrade / cutover database eksisting** (otomatis membuat backup `pg_dump -Fc` + verifikasi SHA-256 sebelum migrasi):
+- **Untuk upgrade database dengan login lama** (backup `pg_dump -Fc` dan verifikasi SHA-256 sebelum migrasi). Gunakan [alur runtime](POSTGRES_RECOVERY.md) setelah pemisahan hak.
   ```bash
   sudo ENV_FILE=/etc/catavor/.env.production PROXY_TYPE=caddy bash deploy/backup-and-cutover.sh
   ```

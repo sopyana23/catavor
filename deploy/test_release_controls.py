@@ -52,6 +52,30 @@ if [[ "${!#}" == ping ]]; then echo PONG; else printf '%s' "$STATUS"; fi""")
                                         env=dict(self.env, STATUS=status, TLS=tls), capture_output=True)
                 self.assertEqual(result.returncode, rc)
 
+    def test_preflight_stops_wrong_release_identity_before_probes(self):
+        marker = self.root / "runtime-postgres.env"
+        dropin = self.root / "90-database-runtime.conf"
+        script = self.root / "preflight-check.sh"
+        script.write_text((DEPLOY / script.name).read_text()
+                          .replace("/etc/catavor/runtime-postgres.env", str(marker))
+                          .replace("/etc/systemd/system/catavor.service.d/90-database-runtime.conf", str(dropin)))
+        self.script(self.bin / "psql", 'echo psql >> "$TRACE"')
+        self.script(self.bin / "redis-cli", 'echo redis >> "$TRACE"')
+        config = Path(self.env["ENV_FILE"])
+        for path, role in [(None, "catavor_migrator"), (marker, "catavor_app"), (dropin, "catavor_app"),
+                           (marker, "")]:
+            with self.subTest(marker=path, role=role):
+                if path:
+                    path.touch()
+                config.write_text(f'DB_USER="{role}"\n')
+                config.chmod(0o600)
+                result = subprocess.run(["bash", script], env=self.env, timeout=10, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(b"[HOLD]", result.stderr)
+                self.assertFalse(Path(self.env["TRACE"]).exists())
+                if path:
+                    path.unlink()
+
     def cutover(self, *, active_after="original", **env):
         root = self.root
         (root / "backend").mkdir()
@@ -71,6 +95,7 @@ if [[ "${!#}" == ping ]]; then echo PONG; else printf '%s' "$STATUS"; fi""")
             (root / "public/mobile/link").symlink_to(root / "config")
         (root / "config").write_text(
             f"STORAGE_LOCAL_ROOT={root}/data\nSTORAGE_PRIVATE_ROOT={root}/private\n"
+            + env.pop("database_settings", "")
         )
         self.script(root / "deploy/preflight-check.sh", '[[ "$SKIP_LIVE_PROBES" == 0 && "$SKIP_PERM_CHECK" == 0 ]]')
         script = root / "deploy/backup-and-cutover.sh"
@@ -134,6 +159,40 @@ fi""")
             self.assertEqual(intact, env.get("FAIL_AT") != "corrupt")
         trace = root / "trace"
         return trace.read_text().splitlines() if trace.exists() else []
+
+    def test_runtime_cutover_only_checks_schema(self):
+        trace = self.cutover(FAIL_AT="none", database_settings=(
+            "DB_USER=catavor_runtime\nSKIP_DB_MIGRATE=true\nDB_AUTO_MIGRATE=false\n"
+        ))
+        self.assertIn("dump", trace)
+        self.assertNotIn("candidate -migrate", trace)
+        self.assertEqual(trace.count("candidate -check-go-live -require-mfa-enrolled"), 2)
+        self.assertIn("service restart catavor.service", trace)
+
+    def test_runtime_pending_migration_stops_before_switch(self):
+        trace = self.cutover(FAIL_AT="candidate", database_settings=(
+            "DB_USER=catavor_runtime\nSKIP_DB_MIGRATE=true\nDB_AUTO_MIGRATE=false\n"
+        ))
+        self.assertEqual(trace, [
+            "active -check-go-live -require-mfa-enrolled", "dump",
+            "candidate -check-go-live -require-mfa-enrolled",
+        ])
+
+    def test_runtime_requires_explicit_migration_flags(self):
+        self.assertEqual(self.cutover(database_settings="DB_USER=catavor_runtime\n"), [])
+
+    def test_runtime_cannot_bootstrap_empty_database(self):
+        self.assertEqual(self.cutover(BOOTSTRAP_EMPTY_DB="1", database_settings=(
+            "DB_USER=catavor_runtime\nSKIP_DB_MIGRATE=true\nDB_AUTO_MIGRATE=false\n"
+        )), [])
+
+    def test_runtime_rejects_automatic_migration(self):
+        self.assertEqual(self.cutover(database_settings=(
+            "DB_USER=catavor_runtime\nSKIP_DB_MIGRATE=true\nDB_AUTO_MIGRATE=true\n"
+        )), [])
+
+    def test_migrator_never_runs_application_release(self):
+        self.assertEqual(self.cutover(database_settings="DB_USER=catavor_migrator\n"), [])
 
     def test_missing_quorum_stops_before_backup(self):
         self.assertEqual(self.cutover(FAIL_AT="active"),
