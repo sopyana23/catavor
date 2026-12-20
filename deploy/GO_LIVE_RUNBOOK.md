@@ -89,23 +89,35 @@ Mode bootstrap memerlukan database tanpa relasi pengguna, seluruh target biner d
 
 Pisahkan direktori build dari instalasi dan pastikan direktori induk dikuasai operator. Isolasi trafik dan kendalikan penulis data sebelum upgrade. Siapkan ruang untuk dump, biner, ketiga SPA dan satu salinan pemulihan. Lokasi privat `pre_cutover_*` berisi `database.dump`, `release.tar` dan checksum. Simpan secara terenkripsi dengan retensi terpisah. Snapshot rilis tidak mencakup penyimpanan merchant. Preflight memeriksa Redis AOF, noeviction dan TLS sesi PostgreSQL aktual.
 
-Pemulihan otomatis artefak hanya aktif dengan `ROLLBACK_COMPATIBLE=1` setelah versi lama lulus uji dengan skema pascamigrasi di lab. Jika instalasi, restart, kedua probe HTTP 200 atau pemeriksaan akhir gagal, jalur ini memverifikasi arsip dan CLI lama sebelum pemulihan, lalu memeriksa ulang kesehatan dan kuorum. Status keluar tetap gagal termasuk saat versi lama berhasil pulih. Jika pemulihan belum diaktifkan, checksum berubah atau CLI lama gagal, kandidat dapat masih terpasang. Tetap isolasi trafik dan buka prosedur insiden. Tidak ada rollback database otomatis. Jalur native ini masih memakai satu peran database sehingga belum cocok untuk host yang mewajibkan migrator terpisah.
+Pemulihan otomatis artefak hanya aktif dengan `ROLLBACK_COMPATIBLE=1` setelah versi lama lulus uji dengan skema pascamigrasi di lab. Jika instalasi, restart, kedua probe HTTP 200 atau pemeriksaan akhir gagal, jalur ini memverifikasi arsip dan CLI lama sebelum pemulihan, lalu memeriksa ulang kesehatan dan kuorum. Status keluar tetap gagal termasuk saat versi lama berhasil pulih. Jika pemulihan belum diaktifkan, checksum berubah atau CLI lama gagal, kandidat dapat masih terpasang. Tetap isolasi trafik dan buka prosedur insiden. Tidak ada rollback database otomatis. Dengan `catavor_runtime`, jalankan [tahap DBA terpisah](POSTGRES_RECOVERY.md#5-migrasi-terpisah-pada-rilis-mendatang) sebelum pergantian artefak apabila ada SQL baru. Pemeriksaan kandidat tetap wajib.
 
 ### 5. Gate #5 — Onboarding Minimal 2 Akun Superadmin & Verifikasi Akhir
-Jangan pernah mengoperasikan produksi hanya dengan 1 akun Superadmin (mencegah lockout tunggal):
+Gunakan dua pengelola berbeda dengan akun dan perangkat MFA masing-masing. Unit sementara `systemd-run` tidak mewarisi drop-in `catavor.service`. Tentukan `CATAVOR_CLI_ENV` dalam sesi operator sebelum setiap prosedur CLI, termasuk pemulihan MFA.
+
+- Setelah beralih ke runtime, gunakan satu berkas privat berisi konfigurasi efektif lengkap sesuai [prosedur PostgreSQL](POSTGRES_RECOVERY.md#2-menyiapkan-artefak-dan-konfigurasi). Pastikan DB_USER adalah `catavor_runtime` dan kedua flag migrasi sesuai. Periksa identitas, sesi TLS dan target database dengan koneksi baru. Konfigurasi dasar pemilik atau overlay database saja tidak cukup.
+- Sebelum pengalihan, gunakan konfigurasi aplikasi lengkap yang sudah diverifikasi untuk tahap itu. Jangan gunakan kredensial migrator. Pastikan berkas milik operator, mode 0600 atau 0400, tanpa symlink dan terjaga selama prosedur.
+- Pastikan alamat baru belum ada. Kosongkan `ADMIN_CLI_PASSWORD` di lingkungan proses jika memakai `-password-stdin`. CLI dapat mengubah peran, sandi dan sesi pemilik alamat yang sudah terdaftar. Untuk akun baru, hentikan proses bila alamat ditemukan dan jangan ulangi perintah pembuatan bila status transaksi belum pasti. Gunakan `-list` sendiri untuk inventaris. Jangan gabungkan dengan `-email` karena kombinasi tersebut dapat meneruskan operasi pembuatan atau pembaruan akun.
+
+Contoh berikut memakai lokasi sementara milik operator. Siapkan berkas dari pengelola rahasia dan sesuaikan jalur sebelum menjalankan perintah.
+
+```bash
+CATAVOR_CLI_ENV=/run/catavor-operator/effective.env
+```
+
 ```bash
 # Ulangi secara terpisah per pengelola sah. Ganti alamat dan nama.
 set -o pipefail
 sudo -v
 systemd-ask-password "Kata sandi Superadmin" | sudo -n systemd-run --uid=catavor --pipe --wait --collect \
-  -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
+  -p "EnvironmentFile=${CATAVOR_CLI_ENV:?Tentukan konfigurasi efektif CLI}" -p Environment=SKIP_DOTENV=true \
   /opt/catavor/bin/catavor-admin-cli -email "ops-primary@domainanda.com" -name "Primary Superadmin" -password-stdin
 ```
-Selanjutnya:
+Untuk instalasi perdana, skrip bootstrap berhenti sebelum memulai layanan. Setelah kedua akun dibuat, tetap tutup akses publik. Periksa unit, konfigurasi dan isolasi jaringan operator, lalu jalankan `systemctl daemon-reload` dan `systemctl start catavor.service` melalui DBA atau operator berwenang. Pastikan `/healthz` dan `/readyz` pada loopback mengembalikan 200 serta konsol pengelola hanya bisa diakses melalui jalur privat. Jika salah satu syarat gagal, hentikan onboarding dan pertahankan isolasi. Untuk layanan yang sudah aktif, lewati langkah start. Buka trafik publik hanya setelah seluruh gerbang lulus.
+
 1. Kedua Superadmin login melalui browser produksi -> sistem otomatis menahan penerbitan sesi dan mengarahkan ke pendaftaran wajib MFA TOTP -> pindai QR pada dua perangkat fisik terpisah dan simpan **10 Backup Codes** di brankas terpisah.
 2. Jalankan audit final Go-Live (wajib keluar dengan kode `0` / `[SIAP GO-LIVE]`):
    ```bash
-   sudo systemd-run --uid=catavor --pipe --wait --collect -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
+   sudo systemd-run --uid=catavor --pipe --wait --collect -p "EnvironmentFile=${CATAVOR_CLI_ENV:?Tentukan konfigurasi efektif CLI}" -p Environment=SKIP_DOTENV=true \
      /opt/catavor/bin/catavor-admin-cli -check-go-live -require-mfa-enrolled
    ```
 
@@ -160,7 +172,7 @@ Gunakan image yang sudah dipublikasikan dan diverifikasi. Ekspor `CATAVOR_IMAGE_
 
 ## SOP Pemulihan Darurat Break-Glass MFA (Dual-Control)
 
-Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perangkat autentikator **sekaligus** seluruh kode cadangan (Backup Codes):
+Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perangkat autentikator **sekaligus** seluruh kode cadangan. Untuk VPS, siapkan kembali `CATAVOR_CLI_ENV` sesuai Gate 5. Pastikan pengelola kedua tetap dapat menyetujui pemulihan.
 1. Verifikasi identitas pemohon secara out-of-band (panggilan video + tiket insiden resmi, misal `INC-2026-042`).
 2. Minta persetujuan dari **Superadmin aktif kedua** yang sudah memiliki MFA aktif (`-approved-by`). Sistem menolak *self-approval*.
 3. Pastikan CLI sudah mendukung `-approver-totp-stdin`. Pengelola kedua yang sah memasukkan kode sendiri melalui prompt tersembunyi. Gunakan satu jalur pada terminal tepercaya. Jangan kirim kode lewat chat, variabel lingkungan, argumen atau log.
@@ -169,7 +181,7 @@ Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perang
    set -o pipefail
    sudo -v
    systemd-ask-password "TOTP pengelola penyetuju" | sudo -n systemd-run --uid=catavor --pipe --wait --collect \
-     -p EnvironmentFile=/etc/catavor/.env.production -p Environment=SKIP_DOTENV=true \
+     -p "EnvironmentFile=${CATAVOR_CLI_ENV:?Tentukan konfigurasi efektif CLI}" -p Environment=SKIP_DOTENV=true \
      /opt/catavor/bin/catavor-admin-cli -reset-mfa -approver-totp-stdin \
      -email "staf-terkunci@domainanda.com" -ticket "INC-2026-042" -approved-by "ops-secondary@domainanda.com"
    ```
@@ -185,7 +197,7 @@ Gunakan prosedur ini **hanya** apabila seorang staf/Superadmin kehilangan perang
    ```
 4. Dampak otomatis:
    - Seluruh secret TOTP lama, backup codes lama, dan status lockout dibersihkan;
-   - Seluruh sesi aktif (`user_sessions`) dicabut + `token_version` dinaikkan + JTI di-blacklist di Redis;
+   - Transaksi mencabut sesi aktif di `user_sessions` dan menaikkan `token_version`. Pembersihan tambahan di Redis bergantung pada sesi yang masih ditemukan setelah commit. Verifikasi pencabutan sesi dan jangan menganggap semua JTI tercatat di Redis.
    - Rekaman jejak audit permanen ditulis ke `two_factor_recovery_tickets` dan `activity_logs` (`SECURITY_BREAK_GLASS_MFA_RESET`);
    - `two_factor_enforced` tetap `true`, sehingga pada login berikutnya akun tersebut wajib mendaftarkan ulang TOTP baru sebelum memperoleh sesi.
 

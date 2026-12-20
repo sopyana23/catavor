@@ -45,7 +45,11 @@ func TestAdminProcessClosesDatabaseBeforeExit(t *testing.T) {
 		want int
 	}{
 		{"list", cliOptions{List: true}, 0},
-		{"quorum denied", cliOptions{CheckGoLive: true, RequireMFAEnrolled: true}, 1},
+		{"quorum denied", cliOptions{
+			CheckGoLive:        true,
+			RequireMFAEnrolled: true,
+			VerifySchemaFn:     func(*gorm.DB) ([]string, error) { return nil, nil },
+		}, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := openCLITestDB(t)

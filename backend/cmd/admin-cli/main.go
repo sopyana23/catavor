@@ -89,7 +89,8 @@ func parseCLIFlags(args []string, getenv func(string) string, errOut io.Writer) 
 }
 
 func shouldInitRedisForCLI(opts cliOptions) bool {
-	return opts.ResetMFA || (strings.TrimSpace(opts.Email) != "" && !opts.List && !opts.CheckGoLive && !opts.Migrate && !opts.BootstrapSchema)
+	// Combining -list and -email still provisions an account after listing.
+	return opts.ResetMFA || (strings.TrimSpace(opts.Email) != "" && !opts.CheckGoLive && !opts.Migrate && !opts.BootstrapSchema)
 }
 
 func main() {
@@ -102,6 +103,11 @@ func main() {
 	opts.AppEnv = cfg.AppEnv
 	opts.MFAKeyMaterial = cfg.MFAEncryptionKey
 	services.ConfigureAuditHMACKey(os.Getenv("AUDIT_HMAC_KEY"), cfg.JWTSecret)
+	// Redis can terminate startup on a failed ping. Check it before opening PostgreSQL.
+	if shouldInitRedisForCLI(opts) {
+		database.InitRedis()
+	}
+
 	db, err := gorm.Open(postgres.Open(cfg.GetPostgresDSN()), &gorm.Config{
 		Logger:  logger.Default.LogMode(logger.Silent),
 		NowFunc: func() time.Time { return time.Now().UTC() },
@@ -122,11 +128,6 @@ func runAdminProcess(db *gorm.DB, opts cliOptions) int {
 		return 1
 	}
 	defer pool.Close()
-
-	// Hubungkan Redis untuk pencabutan sesi instan (JTI blacklist) pada operasi mutasi akun/MFA.
-	if shouldInitRedisForCLI(opts) {
-		database.InitRedis()
-	}
 
 	return runAdminCLI(db, opts, os.Stdin, os.Stdout, os.Stderr)
 }

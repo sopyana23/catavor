@@ -62,7 +62,8 @@ func TestW9_CLI_FlagParsingAndRedisInitPredicate(t *testing.T) {
 	}{
 		{"reset-mfa", cliOptions{ResetMFA: true}, true},
 		{"provision email", cliOptions{Email: "ops@catavor.com"}, true},
-		{"list with email", cliOptions{List: true, Email: "ops@catavor.com"}, false},
+		{"list then provision", cliOptions{List: true, Email: "ops@catavor.com"}, true},
+		{"list only", cliOptions{List: true}, false},
 		{"check-go-live", cliOptions{CheckGoLive: true, Email: "ops@catavor.com"}, false},
 		{"migrate", cliOptions{Migrate: true, Email: "ops@catavor.com"}, false},
 		{"bootstrap", cliOptions{BootstrapSchema: true, Email: "ops@catavor.com"}, false},
