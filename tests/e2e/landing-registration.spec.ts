@@ -66,3 +66,32 @@ test('disabled Rekber hides the guide and navigation entry', async ({ page }) =>
   await expect(menu).toHaveCount(0)
   await expect(page.locator('.transaction-guide, #escrow-partner, #escrow-partner-mobile')).toHaveCount(0)
 })
+
+test('registration keeps typed digits while the resend countdown ticks', async ({ page }) => {
+  await page.route('**/api/**/check-email', (route) =>
+    route.fulfill({ json: { success: true, available: true } }),
+  )
+  await page.route('**/api/auth/send-registration-otp', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+  await page.goto('/register')
+  const form = page.locator('form:visible').filter({ has: page.locator('input[type="email"]') })
+  await form.locator('input[type="text"]:visible').first().fill('Penguji Katalog')
+  await form.locator('input[type="email"]').fill('signup@example.test')
+  await form.locator('input[type="password"]').fill('ExampleOnly!234')
+  await form.getByRole('button', { name: /^Lanjut/ }).click()
+
+  const panel = page.getByTestId('registration-otp-panel')
+  const input = panel.locator('input[autocomplete="one-time-code"]')
+  const timer = panel.getByText(/Kirim ulang dalam/)
+  await input.fill('123')
+  await expect(timer).not.toHaveText(await timer.innerText())
+  await expect(input).toHaveValue('123')
+  await input.pressSequentially('456')
+  const submit = panel.getByRole('button', { name: /Verifikasi & Lanjutkan/ })
+  await submit.focus()
+  await expect(timer).not.toHaveText(await timer.innerText())
+  await expect(input).toHaveValue('123456')
+  await expect(submit).toBeEnabled()
+  await expect(submit).toBeFocused()
+})

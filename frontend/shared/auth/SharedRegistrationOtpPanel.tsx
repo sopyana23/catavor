@@ -64,13 +64,10 @@ export const SharedRegistrationOtpPanel: React.FC<SharedRegistrationOtpPanelProp
   });
   const isBusyRef = useRef(false);
 
-  const [prevOtpReset, setPrevOtpReset] = useState({ email, initialNotice, initialCooldown });
-  if (
-    prevOtpReset.email !== email ||
-    prevOtpReset.initialNotice !== initialNotice ||
-    prevOtpReset.initialCooldown !== initialCooldown
-  ) {
-    setPrevOtpReset({ email, initialNotice, initialCooldown });
+  // Parent countdown ticks must not clear typed digits or move focus.
+  const [prevOtpReset, setPrevOtpReset] = useState({ email, initialNotice });
+  if (prevOtpReset.email !== email || prevOtpReset.initialNotice !== initialNotice) {
+    setPrevOtpReset({ email, initialNotice });
     setOtpCode('');
     setErrorMsg(null);
     setInfoMsg(initialNotice || null);
@@ -78,14 +75,11 @@ export const SharedRegistrationOtpPanel: React.FC<SharedRegistrationOtpPanelProp
   }
 
   useEffect(() => {
-    void email;
-    void initialNotice;
-    void initialCooldown;
     const focusTimer = setTimeout(() => {
       inputRef.current?.focus();
     }, 60);
     return () => clearTimeout(focusTimer);
-  }, [email, initialNotice, initialCooldown]);
+  }, [email, initialNotice]);
 
   useEffect(() => {
     const busyNow = loading || resending;
@@ -188,6 +182,7 @@ export const SharedRegistrationOtpPanel: React.FC<SharedRegistrationOtpPanelProp
     setResending(false);
     if (result.ok) {
       const nextSeconds = getOtpResendCooldownSeconds(email) || 60;
+      setOtpCode('');
       setCooldown(nextSeconds);
       setInfoMsg('Kode verifikasi baru telah dikirimkan ke kotak masuk Anda.');
       inputRef.current?.focus();
