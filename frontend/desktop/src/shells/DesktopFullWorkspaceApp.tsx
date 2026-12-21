@@ -1782,7 +1782,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     handleLoginSubmit,
     handleLogout,
     handleMFAVerified,
-    handleOpenPolicy,
     handlePolicyBack,
     handleProfileUpdate,
     handleRegisterSubmit,
@@ -2522,7 +2521,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           handleGoogleSSO={handleGoogleSSO}
           handleLoginSubmit={handleLoginSubmit}
           handleLogout={handleLogout}
-          handleOpenPolicy={handleOpenPolicy}
           handlePolicyBack={handlePolicyBack}
           handleRegisterSubmit={handleRegisterSubmit}
           handleSwitchStore={handleSwitchStore}
@@ -2553,7 +2551,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           renderRegOtpModal={renderRegOtpModal}
           resetRegisterFormState={resetRegisterFormState}
           resolveActiveStoreSlug={resolveActiveStoreSlug}
-          setActivePolicyModal={setActivePolicyModal}
           setAdminTab={setAdminTab}
           setAdminUser={setAdminUser}
           setAgreeTerms={setAgreeTerms}

@@ -1,3 +1,5 @@
+import { RegistrationPolicies } from '../../../shared/auth/RegistrationPolicies';
+import { setupModalBackInterceptor } from '../utils/navigation';
 import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React from 'react';
 import {
@@ -34,7 +36,6 @@ export interface DesktopRegisterWizardViewProps {
   fieldErrors: any;
   goToRegisterStep: any;
   handleGoogleSSO: any;
-  handleOpenPolicy: any;
   handleRegisterSubmit: any;
   platformBranding: any;
   regOTPCooldown: number;
@@ -46,7 +47,6 @@ export interface DesktopRegisterWizardViewProps {
   registerPlan: any;
   registerStep: any;
   resetRegisterFormState: any;
-  setActivePolicyModal: FlexibleSetter;
   setAgreeTerms: FlexibleSetter;
   setAgreeTermsError: FlexibleSetter;
   setFieldErrors: FlexibleSetter;
@@ -79,7 +79,6 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
   fieldErrors,
   goToRegisterStep,
   handleGoogleSSO,
-  handleOpenPolicy,
   handleRegisterSubmit,
   platformBranding,
   regOTPCooldown,
@@ -91,7 +90,6 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
   registerPlan,
   registerStep,
   resetRegisterFormState,
-  setActivePolicyModal,
   setAgreeTerms,
   setAgreeTermsError,
   setFieldErrors,
@@ -510,17 +508,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       )}
                     </button>
 
-                    <div style={{ textAlign: 'center', marginTop: '0.5rem', fontSize: '0.76rem', color: '#64748b', lineHeight: 1.5 }}>
-                      Dengan mendaftar, Anda menyetujui{' '}
-                      <button type="button" onClick={() => setActivePolicyModal('terms')} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', textDecoration: 'underline', fontWeight: 700, padding: 0 }}>
-                        Syarat &amp; Ketentuan
-                      </button>{' '}
-                      dan{' '}
-                      <button type="button" onClick={() => setActivePolicyModal('privacy')} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', textDecoration: 'underline', fontWeight: 700, padding: 0 }}>
-                        Kebijakan Privasi
-                      </button>{' '}
-                      Catavor.
-                    </div>
+                    <RegistrationPolicies interceptBack={setupModalBackInterceptor} loadReader={loadPolicyReader} />
                     <button 
                       type="button" 
                       style={{ 
@@ -965,14 +953,13 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     }}>
                       <input 
                         type="checkbox" 
+                        aria-label="Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi Catavor"
                         id="desktop-register-agree" 
                         checked={agreeTerms} 
                         onChange={(e) => { setAgreeTerms(e.target.checked); if (e.target.checked) setAgreeTermsError(false); }} 
                         style={{ marginTop: '0.15rem', accentColor: '#2563eb', cursor: 'pointer', flexShrink: 0, width: '18px', height: '18px' }} 
                       />
-                      <label htmlFor="desktop-register-agree" style={{ cursor: 'pointer', userSelect: 'none' }}>
-                        Saya menyetujui <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenPolicy('terms'); }}>Syarat &amp; Ketentuan</span> serta <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenPolicy('privacy'); }}>Kebijakan Privasi</span> Catavor.
-                      </label>
+                      <RegistrationPolicies interceptBack={setupModalBackInterceptor} loadReader={loadPolicyReader} agreementFor="desktop-register-agree" />
                     </div>
                     {agreeTermsError && !agreeTerms && (
                       <div style={{
@@ -1065,3 +1052,5 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
         )
   );
 };
+
+const loadPolicyReader = () => import('../utils/policyShared');

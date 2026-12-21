@@ -512,14 +512,6 @@ export const TabletFullWorkspaceApp: React.FC = () => {
             }
           }}
           onGoogleSSO={handleGoogleSSO}
-          onOpenPolicy={(type) => {
-            sessionStorage.setItem('catavor_policy_return_tab', 'register');
-            sessionStorage.setItem('catavor_policy_return_step', String(regStep || 3));
-            const plan = sessionStorage.getItem('catavor_register_plan') || 'free';
-            window.history.replaceState({}, '', `/register/step-3${plan !== 'free' ? '?plan=' + plan : ''}`);
-            const targetUrl = type === 'terms' ? '/terms' : '/privacy';
-            navigateTo(targetUrl);
-          }}
         />
       </React.Suspense>
       </ErrorBoundary>

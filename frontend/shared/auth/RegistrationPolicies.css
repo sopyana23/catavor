@@ -1,0 +1,35 @@
+.reg-policies { min-width: 0; font-size: .8125rem; line-height: 1.55; color: #334155; }
+.reg-policies-info { text-align: center; margin-top: 8px; }
+.reg-policies label { cursor: pointer; }
+.reg-policies > div { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.reg-policies-info > div { justify-content: center; }
+.reg-policies > div > button {
+  background: none; border: 0; padding: 0; min-height: 44px; font: inherit; font-weight: 650;
+  color: #1d4ed8; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.reg-doc {
+  margin: auto; width: min(680px, 92vw); max-width: 100%; max-height: 85dvh;
+  padding: 0; border: none; border-radius: 18px; overflow: hidden;
+  text-align: left; background: #fff; color: #1e293b; box-shadow: 0 20px 64px #0f172a30;
+}
+.reg-doc[open] { display: flex; flex-direction: column; }
+.reg-doc::backdrop { background: rgb(15 23 42 / 54%); }
+.reg-doc header, .reg-doc footer { padding: 16px 24px; flex: none; }
+.reg-doc header { border-bottom: 1px solid #e2e8f0; }
+.reg-doc h2 { margin: 0; font-size: 1.1rem; }
+.reg-doc-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 20px 24px; font-size: .9375rem; line-height: 1.7; overflow-wrap: anywhere; }
+.reg-doc-body h3, .reg-doc-body h4 { margin: 0 0 6px; line-height: 1.4; }
+.reg-doc-body ul { padding-inline-start: 1.3em; }
+.reg-doc-body > p { margin-block: 12px; }
+.reg-doc-body section { margin-top: 22px; }
+.reg-doc-body section > strong, .reg-doc-body small { color: #475569; font-size: .8125rem; }
+.reg-doc footer { border-top: 1px solid #e2e8f0; text-align: right; padding-block: 12px; }
+.reg-doc button { min-height: 44px; padding: 0 24px; border: none; border-radius: 10px;
+  font: inherit; font-weight: 600; cursor: pointer; background: #1d4ed8; color: white; }
+.reg-doc-sheet { margin: auto 0 0; width: 100%; border-radius: 20px 20px 0 0; }
+.reg-doc-sheet header { touch-action: none; text-align: center; padding-top: 10px; }
+.reg-doc-sheet header::before { content: ''; display: block; margin: 0 auto 12px; width: 40px; height: 4px; border-radius: 4px; background: #cbd5e1; }
+.reg-doc-sheet footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.reg-doc-sheet button { width: 100%; }
+.reg-doc-sheet .reg-doc-body, .reg-doc-sheet footer { padding-inline: 16px; }
