@@ -241,6 +241,19 @@ jobs:
           SKIP_LIVE_PROBES=1 ENV_FILE="$TMP_ENV" bash deploy/preflight-check.sh
           DRY_RUN=1 ADMIN_SSH_CIDR="203.0.113.10/32" bash deploy/setup-ufw-cloudflare.sh >/dev/null
 
+      - name: Uji aturan alarm Prometheus (PITR dan Cloudflare)
+        run: |
+          set -euo pipefail
+          run_promtool() {
+            docker run --rm --network none --read-only --cap-drop ALL --user 65534:65534 \
+              --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 \
+              --security-opt no-new-privileges -v "$PWD/deploy/monitoring:/rules:ro" -w /rules \
+              --entrypoint /bin/promtool prom/prometheus:v2.45.3@sha256:1534519c0a215a47840bfa09991b6262fb302989b734fc1073b2844445b04313 \
+              "$@"
+          }
+          run_promtool check rules catavor_alerts.yml
+          run_promtool test rules pitr.test.yml cloudflare.test.yml
+
       - name: Validate the native and container Caddy configurations offline
         run: |
           set -euo pipefail

@@ -1,0 +1,345 @@
+rule_files:
+  - catavor_alerts.yml
+evaluation_interval: 30s
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 8m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '0+0x4 1+0x6'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'up{job="node-exporter",instance="healthy"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 6m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'up{job="node-exporter",instance="healthy"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 6m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'up{job="node-exporter",instance="healthy"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 6m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'up{job="node-exporter",instance="healthy"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 6m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'up{job="node-exporter",instance="healthy"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="healthy"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="healthy"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 6m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Pemantauan cadangan PostgreSQL tidak lengkap"
+              description: "Periksa node-exporter dan berkas metrik PITR sebelum menyimpulkan cadangan sehat."
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x7 480+60x4'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '15+0x12'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts:
+          - exp_labels: {job: node-exporter, component: database, severity: critical, instance: lab}
+            exp_annotations:
+              summary: "Proses pengiriman WAL tidak mencatat keberhasilan baru"
+              description: "Periksa timer dan jurnal catavor-wal-shipper.service meski antrean WAL tampak normal."
+      - eval_time: 8m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: CatavorPITRWalShipFailure
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipFailure
+        exp_alerts:
+          - exp_labels: {job: node-exporter, instance: lab, component: database, severity: critical}
+            exp_annotations:
+              summary: "Pengiriman WAL PITR PostgreSQL ke Cloudflare R2 gagal atau menumpuk"
+              description: "Kegagalan pengiriman WAL beruntun atau antrean spool WAL PITR melampaui ambang batas pada lab (nilai: 1). Periksa journalctl -u catavor-wal-shipper.service."
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '16+0x12'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipperStalled
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: CatavorPITRWalShipFailure
+        exp_alerts:
+          - exp_labels: {job: node-exporter, instance: lab, component: database, severity: critical}
+            exp_annotations:
+              summary: "Pengiriman WAL PITR PostgreSQL ke Cloudflare R2 gagal atau menumpuk"
+              description: "Kegagalan pengiriman WAL beruntun atau antrean spool WAL PITR melampaui ambang batas pada lab (nilai: 16). Periksa journalctl -u catavor-wal-shipper.service."
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter",instance="lab"}'
+        values: '1+0x12'
+      - series: 'catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+      - series: 'catavor_pitr_wal_ship_last_success_timestamp_seconds{job="node-exporter",instance="lab"}'
+        values: '0+60x12'
+      - series: 'catavor_pitr_wal_ship_consecutive_failures{job="node-exporter",instance="lab"}'
+        values: '0 0 stale _ _ 0 0'
+      - series: 'catavor_pitr_wal_spool_pending_files{job="node-exporter",instance="lab"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: CatavorPITRTelemetryMissing
+        exp_alerts: []
