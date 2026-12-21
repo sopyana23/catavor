@@ -17,7 +17,7 @@ Tabel berikut menyajikan pemetaan faktual berdasarkan dokumentasi kapabilitas pa
 | **OWASP Core Security Ruleset** | Tidak tersedia | Termasuk | Termasuk | Termasuk |
 | **Bot Management / Anomaly Detection** | Bot Fight Mode dasar | Super Bot Fight Mode | Super Bot Fight Mode | Full Bot Management |
 
-> **Catatan Transparansi:** Daftar 15 subnet IPv4 dan 7 subnet IPv6 pada `deploy/cloudflare-ips.conf` serta `deploy/cloudflare-ips.caddy` bersumber dari publikasi resmi Cloudflare (`https://www.cloudflare.com/ips-v4` & `https://www.cloudflare.com/ips-v6`). Untuk pembaruan otomatis di server produksi, jalankan skrip `deploy/update-cloudflare-ips.sh` (Linux) atau `deploy/update-cloudflare-ips.ps1` (Windows).
+> **Catatan Transparansi:** Daftar 15 subnet IPv4 dan 7 subnet IPv6 pada `deploy/cloudflare-ips.conf` serta `deploy/cloudflare-ips.caddy` bersumber dari publikasi resmi Cloudflare (`https://www.cloudflare.com/ips-v4` & `https://www.cloudflare.com/ips-v6`). Untuk VPS Caddy gunakan [unit systemd non-root](GO_LIVE_RUNBOOK.md) dan daftar bersama di `/etc/caddy/catavor-edge/`.
 
 ---
 
@@ -93,7 +93,11 @@ ufw enable
   caddy validate --config /opt/catavor/deploy/Caddyfile
   ```
 
-### Pembaruan Otomatis Subnet Cloudflare (Cron Mingguan)
+### Pembaruan mingguan di VPS Caddy
+
+Timer `catavor-cloudflare-ips.timer` menjadwalkan dua pengunduh sementara tanpa root dan satu penerap lokal tanpa root. Lihat [panduan instalasi dan pemulihan](GO_LIVE_RUNBOOK.md). Pantau hasil ketiga unit, waktu pemicu terakhir dan kecocokan tiga daftar IP pada konfigurasi aktif. Jika salah satu unduhan gagal atau tidak cocok, daftar aktif dipertahankan. Jangan menjalankan pembaru lama pada instalasi ini.
+
+### Skrip mandiri untuk lingkungan lain
 Skrip `deploy/update-cloudflare-ips.sh` dan `deploy/update-cloudflare-ips.ps1` menerapkan pengaman berlapis:
 - Validasi semantik CIDR dual-stack + pemeriksaan ketat bit host bernilai nol (`strict=True` / bitmask check).
 - Pemeriksaan batas jumlah subnet ($12 \le \text{IPv4} \le 20$ dan $5 \le \text{IPv6} \le 10$) serta deduplikasi.

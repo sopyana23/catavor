@@ -266,18 +266,39 @@ fi""")
                 self.assertEqual(json.loads(result.stdout), dict(matched=1, missing=1, extra=1, changed=1))
 
     def test_cloudflare_job_is_separate_from_application_files(self):
-        unit = (DEPLOY / "catavor-cloudflare-ips.service").read_text()
-        directives = [s.strip() for s in unit.splitlines() if not s.lstrip().startswith(("#", ";"))]
-        self.assertEqual([s for s in directives if s.startswith("Exec")], [
-            "ExecStart=/usr/bin/bash /usr/local/libexec/catavor/update-cloudflare-ips.sh",
-        ])
-        self.assertNotIn("/opt/catavor", "\n".join(directives))
-        for key, value in (("ProtectSystem", "strict"), ("ReadWritePaths", "/etc/caddy"),
-                           ("PrivateTmp", "true"), ("NoNewPrivileges", "true")):
-            self.assertEqual([s for s in directives if s.startswith(key + "=")], [f"{key}={value}"])
-        # The legacy updater copies the result back when these directories differ.
-        self.assertIn('Environment="DEPLOY_DIR=/etc/caddy"', directives)
-        self.assertIn('Environment="CADDY_DIR=/etc/caddy"', directives)
+        publisher = (DEPLOY / "catavor-cloudflare-ips.service").read_text()
+        fetch = (DEPLOY / "catavor-cf-fetch@.service").read_text()
+        for unit in (publisher, fetch):
+            self.assertNotIn("/opt/catavor", "\n".join(
+                line for line in unit.splitlines() if not line.startswith("InaccessiblePaths=")))
+            self.assertNotIn("User=root", unit)
+            self.assertNotIn("ExecStart=+", unit)
+            for entry in ("ProtectSystem=strict", "NoNewPrivileges=true", "CapabilityBoundingSet=",
+                          "PrivateTmp=true", "ProtectHome=true"):
+                self.assertIn(entry, unit.splitlines())
+        self.assertIn("User=cv-cf-%i", fetch.splitlines())
+        self.assertIn("DynamicUser=yes", fetch.splitlines())
+        self.assertIn("IPAddressDeny=127.0.0.0/8 ::1/128", fetch)
+        self.assertNotIn("ReadWritePaths=", fetch)
+        self.assertIn("User=catavor-cf-apply", publisher.splitlines())
+        self.assertIn("IPAddressDeny=any", publisher.splitlines())
+        self.assertIn("IPAddressAllow=127.0.0.1/32", publisher.splitlines())
+        self.assertEqual([s for s in publisher.splitlines() if s.startswith("ReadWritePaths=")],
+                         ["ReadWritePaths=/etc/caddy/catavor-edge"])
+        for name in ("web", "api"):
+            self.assertIn("catavor-cf-fetch@" + name + ".service", publisher)
+            self.assertIn(f"BindReadOnlyPaths=/run/private/catavor-cf-{name}:/run/catavor-cf-{name}",
+                          publisher.splitlines())
+        self.assertIn("cloudflare_ips.py publish", publisher)
+
+    def test_cloudflare_sync_suite(self):
+        result = subprocess.run(
+            ["python3", "-I", "-B", "-m", "unittest", "discover", "-s", str(DEPLOY),
+             "-p", "test_cloudflare_ips.py"],
+            env=self.env, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("test", result.stderr)
+        self.assertNotIn("Ran 0 tests", result.stderr)
 
     def test_snapshot_reconciliation(self):
         src, dst = self.root / "source", self.root / "target"

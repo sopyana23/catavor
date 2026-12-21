@@ -114,3 +114,26 @@ groups:
         annotations:
           summary: "Basebackup fisik PITR PostgreSQL terlambat lebih dari 30 jam"
           description: "Basebackup fisik PITR terakhir ke R2 tercatat lebih dari 30 jam yang lalu ({{ printf \"%.0f\" $value }} detik). Periksa journalctl -u catavor-pitr-basebackup.service."
+
+  - name: catavor_cloudflare_sync
+    rules:
+      - alert: CatavorCloudflareUpdateFailed
+        expr: max_over_time(node_systemd_unit_state{job="node-exporter",name=~"catavor-(cloudflare-ips|cf-fetch@(api|web))[.]service",state="failed"}[3m]) > 0
+        labels:
+          severity: warning
+          component: proxy
+        annotations:
+          summary: "Pembaruan daftar IP Cloudflare gagal"
+          description: "Periksa jurnal {{ $labels.name }} dan kecocokan daftar IP Caddy dengan kedua sumber resmi."
+
+      - alert: CatavorCloudflareTimerInactive
+        expr: |
+          node_systemd_unit_state{job="node-exporter",name="catavor-cloudflare-ips.timer",state="active"} == 0
+          or absent(node_systemd_unit_state{job="node-exporter",name="catavor-cloudflare-ips.timer",state="active"})
+        for: 3m
+        labels:
+          severity: warning
+          component: proxy
+        annotations:
+          summary: "Timer pembaruan Cloudflare tidak aktif atau tidak terpantau"
+          description: "Periksa node-exporter dan jadwal catavor-cloudflare-ips.timer sebelum menjalankan pembaruan."

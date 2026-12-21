@@ -1,0 +1,44 @@
+[Unit]
+Description=Fetch public Cloudflare IP ranges (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=cv-cf-%i
+DynamicUser=yes
+RuntimeDirectory=catavor-cf-%i
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/python3 -IB /usr/local/libexec/catavor/cloudflare_ips.py %i
+RestrictAddressFamilies=AF_INET AF_INET6
+# Host uses systemd-resolved. Block local services, metadata and private networks.
+IPAddressDeny=127.0.0.0/8 ::1/128 169.254.0.0/16 fe80::/10 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7
+IPAddressAllow=127.0.0.53/32
+InaccessiblePaths=-/etc/caddy -/var/lib/caddy -/etc/ssl/private
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+InaccessiblePaths=-/etc/catavor -/var/lib/catavor -/var/backups/catavor -/opt/catavor
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0
+LimitFSIZE=1M
+TasksMax=32
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=100s

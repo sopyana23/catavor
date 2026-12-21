@@ -1,0 +1,47 @@
+rule_files:
+  - catavor_alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'node_systemd_unit_state{job="node-exporter",name="catavor-cloudflare-ips.timer",state="active",instance="test"}'
+        values: '1 1 0 0 0 0 1'
+      - series: 'node_systemd_unit_state{job="node-exporter",name="catavor-cf-fetch@web.service",state="failed",instance="test"}'
+        values: '0 1 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CatavorCloudflareUpdateFailed
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: CatavorCloudflareUpdateFailed
+        exp_alerts:
+          - exp_labels: {job: node-exporter, instance: test, name: "catavor-cf-fetch@web.service", state: failed, component: proxy, severity: warning}
+            exp_annotations:
+              summary: "Pembaruan daftar IP Cloudflare gagal"
+              description: "Periksa jurnal catavor-cf-fetch@web.service dan kecocokan daftar IP Caddy dengan kedua sumber resmi."
+      - eval_time: 6m
+        alertname: CatavorCloudflareUpdateFailed
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: CatavorCloudflareTimerInactive
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: CatavorCloudflareTimerInactive
+        exp_alerts:
+          - exp_labels: {job: node-exporter, instance: test, name: catavor-cloudflare-ips.timer, state: active, component: proxy, severity: warning}
+            exp_annotations:
+              summary: "Timer pembaruan Cloudflare tidak aktif atau tidak terpantau"
+              description: "Periksa node-exporter dan jadwal catavor-cloudflare-ips.timer sebelum menjalankan pembaruan."
+      - eval_time: 6m
+        alertname: CatavorCloudflareTimerInactive
+        exp_alerts: []
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: CatavorCloudflareTimerInactive
+        exp_alerts:
+          - exp_labels: {job: node-exporter, name: catavor-cloudflare-ips.timer, state: active, component: proxy, severity: warning}
+            exp_annotations:
+              summary: "Timer pembaruan Cloudflare tidak aktif atau tidak terpantau"
+              description: "Periksa node-exporter dan jadwal catavor-cloudflare-ips.timer sebelum menjalankan pembaruan."
