@@ -822,7 +822,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleSwitchStore = useCallback(async (targetStore: CatalogStoreItem) => {
     const { runHandleSwitchStore } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token });
+    return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token });
   }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal, storeChooserComplianceAlert, showToast]);
 
   const tabletFetchQuotaRef = useRef<((forceRefresh?: boolean) => void) | null>(null);

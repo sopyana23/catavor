@@ -837,3 +837,50 @@ it('desktop multi-tab SSE multiplexing: 3 tab berbagi 1 EventSource, fan-out rea
   assert.equal(yuokStreams.length, 1, 'yuok terisolasi 1 stream sendiri');
   assert.equal(activeStreams.size, 2, 'Total stream lintas 2 toko (3 tab tersisa) wajib persis 2');
 });
+
+it('tablet: pilihan katalog terakhir bertahan saat login dan saat berganti lewat Pusat Katalog', async t => {
+  const context = await browser.newContext({
+    viewport: { width: 800, height: 1024 }, hasTouch: true, serviceWorkers: 'block',
+  });
+  t.after(() => context.close());
+  const stores = Array.from({ length: 12 }, (_, i) => ({
+    ...merchantStores[0], id: i + 1, slug: 'katalogqa' + (i + 1), store_title: 'Katalog QA ' + (i + 1),
+  }));
+  let active = stores[0];
+  const switches = [];
+  const session = () => ({
+    user: { ...merchantUser, store_slug: active.slug, store_title: active.store_title },
+    stores: [active, ...stores.filter(store => store !== active)],
+  });
+  await attachBundleRoutes(context, 'tablet', {
+    session,
+    onApi: async (route, request, url) => {
+      if (url.pathname !== '/api/user/stores/switch') return false;
+      const target = stores.find(store => store.slug === request.postDataJSON().slug);
+      assert.ok(target);
+      active = target;
+      switches.push(active.slug);
+      await route.fulfill({ json: { success: true, ...session(), active_store: active } });
+      return true;
+    },
+  });
+  const page = await context.newPage();
+  // Keep navigation pending long enough to detect an unwanted history.back() from modal cleanup.
+  await page.route('**/katalogqa*/admin', async route => {
+    await new Promise(resolve => setTimeout(resolve, 180));
+    await route.fallback();
+  });
+  await page.goto(origin + '/login');
+  await page.locator('input[type=email]:visible').first().fill(merchantUser.email);
+  await page.locator('input[type=password]:visible').first().fill('MerchantSecret#2026!');
+  await page.locator('form:has(input[type=password]) button[type=submit]').first().click();
+  const chooser = page.getByText(/^(Pusat Katalog|Katalog)$/).first();
+  for (const store of [stores[11], stores[1]]) {
+    await page.getByText(store.store_title, { exact: true }).last().tap();
+    await page.waitForURL(origin + '/' + store.slug + '/admin', { timeout: 8000 });
+    await chooser.waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('catavor_active_slug_selected')), store.slug);
+    if (store === stores[11]) await chooser.tap();
+  }
+  assert.deepEqual(switches, ['katalogqa12', 'katalogqa2']);
+});
