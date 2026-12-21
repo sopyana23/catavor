@@ -272,15 +272,15 @@ jobs:
 
       - name: npm audit (desktop)
         working-directory: frontend/desktop
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=high
 
       - name: npm audit (tablet)
         working-directory: frontend/tablet
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=high
 
       - name: npm audit (mobile)
         working-directory: frontend/mobile
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=high
 
   e2e:
     name: E2E (Playwright, desktop + tablet + mobile)

@@ -1,0 +1,36 @@
+# Reviewed historical findings only. Each fingerprint is tied to one commit, file, rule and line.
+
+# Generated staging placeholder, not a provisioned key
+dfb0744f62c53aa70588034c3e6c5f86d6d6ab07:deploy/env.staging.example:generic-api-key:18
+
+# Synthetic QA, OAuth callback, JWT, webhook and domain test fixtures
+08061c27b5ab782a9d0b09f9ae06a9f60b405068:backend/internal/handlers/merchant_qa_parity_hardening_test.go:generic-api-key:25
+e97b834b18b7d3b89bc1f30fd0e834c6135c1357:frontend/shared/auth/googleStepUpReauth.test.ts:generic-api-key:72
+e97b834b18b7d3b89bc1f30fd0e834c6135c1357:frontend/shared/auth/googleStepUpReauth.test.ts:generic-api-key:86
+1fda6d94779e787e32c9c55950b1640aaba544ac:backend/internal/handlers/setting_handler_policy_test.go:generic-api-key:616
+a8701b2ba14308dc57ce966e94e03053d98b1070:backend/internal/handlers/payment_webhook_test.go:generic-api-key:109
+06eacbf383417a30bfd8f362ed4b9fa18678819f:backend/internal/handlers/custom_domain_test.go:generic-api-key:198
+06eacbf383417a30bfd8f362ed4b9fa18678819f:backend/internal/services/custom_domain_service_test.go:generic-api-key:233
+
+# Broadcast test idempotency key and deterministic encryption fixture
+f8b5ef739a7c11464a076bca7a8260e74502923a:backend/internal/handlers/broadcast_enterprise_test.go:generic-api-key:379
+f8b5ef739a7c11464a076bca7a8260e74502923a:backend/internal/handlers/broadcast_enterprise_test.go:generic-api-key:892
+
+# Automation option identifier and UI label
+76ed14fb4ef3b20c1330e43859b02c8adecd53ea:frontend/shared/automation/AutomationConsole.tsx:generic-api-key:43
+
+# Test configuration, MFA key derivation context labels and RFC test vector
+81ab0e1345fafcb4991ac520d2b853cec81bce46:backend/internal/handlers/cloudflare_audit_remediation_test.go:generic-api-key:197
+f024bd90f9071894b0de40bebfadc192ae98a183:backend/internal/security/mfa.go:generic-api-key:150
+f024bd90f9071894b0de40bebfadc192ae98a183:backend/internal/security/mfa.go:generic-api-key:182
+6308f45ac2fb6a6ca5309d7c8ac3791f0be21dec:backend/internal/middleware/auth_test.go:generic-api-key:29
+82ccd9370650b8f86d995e90b717b74fd85128c5:backend/internal/security/mfa_test.go:generic-api-key:10
+
+# Dummy JWT for log redaction and the corresponding review example
+1f75c97f0f503b6ebdc8599cf576c0c5ea1691f9:backend/internal/handlers/client_log_selfcheck_test.go:jwt:41
+1f75c97f0f503b6ebdc8599cf576c0c5ea1691f9:security-audit/catatan-review-plan-fase3-2026-11-15.md:jwt:742
+
+# Payment and authentication test fixtures with sequential values
+ff25c6c92d12bddd5964231ea978fec143575cb3:backend/internal/services/aulaa_service_test.go:generic-api-key:11
+9231cc3896fa2d6bd8806bb0786eeb5b19e1c422:backend/internal/config/config_test.go:generic-api-key:99
+9231cc3896fa2d6bd8806bb0786eeb5b19e1c422:backend/internal/middleware/auth_test.go:generic-api-key:233
