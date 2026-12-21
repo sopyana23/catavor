@@ -228,3 +228,22 @@ func containsRawEmail(haystack, needle string) bool {
 		return false
 	})()
 }
+
+func TestHTTPAlertDedupAcrossRequestIDs(t *testing.T) {
+	const first = "POST /api/orders -> status 503 [req_id=abc]"
+	key := telegramErrorKey("http_5xx", first)
+	if key != telegramErrorKey("http_5xx", "POST /api/orders -> status 503 [req_id=xyz]") {
+		t.Fatal("request IDs split the same incident")
+	}
+	for _, detail := range []string{"POST /api/orders -> status 500 [req_id=abc]", "GET /api/orders -> status 503 [req_id=abc]", "POST /api/users -> status 503 [req_id=abc]"} {
+		if key == telegramErrorKey("http_5xx", detail) {
+			t.Fatalf("merged unrelated incident %q", detail)
+		}
+	}
+	if telegramErrorKey("http_5xx", "GET /x (502) [req_id=a]: unavailable") != telegramErrorKey("http_5xx", "GET /x (502) [req_id=b]: unavailable") {
+		t.Fatal("Fiber errors should ignore request IDs")
+	}
+	if telegramErrorKey("security_lockout", first) != "err:security_lockout:"+first {
+		t.Fatal("changed non-HTTP alerts")
+	}
+}

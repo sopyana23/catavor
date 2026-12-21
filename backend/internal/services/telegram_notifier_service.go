@@ -947,7 +947,11 @@ func NotifyTelegramSystemError(source string, detail string) {
 	if msgDetail == "" {
 		return
 	}
-	dedupKey := "err:" + src + ":" + msgDetail
+	dedupKey := telegramErrorKey(src, msgDetail)
+	// Serialize simultaneous reports of the same HTTP incident before the outbox lookup.
+	if src == "http_5xx" && !claimTelegramDedup("burst:"+dedupKey, 5*time.Second) {
+		return
+	}
 	msg := fmt.Sprintf("[CATAVOR ERROR] %s\nDetail: %s\nWaktu: %s", src, msgDetail, wibTimestampNow())
 	cat := TelegramCatSystemError
 	if src == "security_lockout" {
@@ -973,4 +977,16 @@ func NotifyTelegramSystemError(source string, detail string) {
 		return
 	}
 	enqueueTelegramJob(target, msg)
+}
+
+func telegramErrorKey(source, detail string) string {
+	// Request IDs belong in the notification and logs, not in the incident key.
+	if source == "http_5xx" {
+		if i := strings.LastIndex(detail, " [req_id="); i >= 0 {
+			if _, rest, ok := strings.Cut(detail[i:], "]"); ok {
+				detail = detail[:i] + rest
+			}
+		}
+	}
+	return "err:" + source + ":" + detail
 }

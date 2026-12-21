@@ -491,6 +491,19 @@ func TestTelegramAdminHandler_InternalMonitoringAlertLoopbackAndFallbackSignal(t
 		t.Fatalf("accepted /internal/ops/monitoring-alert expected 201, got %d: %s", okResp.StatusCode, string(okRaw))
 	}
 
+	retry, err := httpClient.Post(baseURL+"/internal/ops/monitoring-alert", "application/json", bytes.NewReader(bodyBytes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	retryBody, err := io.ReadAll(retry.Body)
+	retry.Body.Close()
+	if err != nil || retry.StatusCode != http.StatusOK || !bytes.Contains(retryBody, []byte(`"deduplicated":true`)) {
+		t.Fatalf("duplicate must be acknowledged without fallback: %d %s", retry.StatusCode, retryBody)
+	}
+	var rows int64
+	if err := db.Model(&models.TelegramOutboxLog{}).Where("event_key = ?", "prometheus.firing.CatavorRedisDegraded").Count(&rows).Error; err != nil || rows != 1 {
+		t.Fatalf("duplicate persisted: %d %v", rows, err)
+	}
 	var stored models.TelegramOutboxLog
 	if err := db.Where("event_key = ?", "prometheus.firing.CatavorRedisDegraded").First(&stored).Error; err != nil {
 		t.Fatalf("expected persisted monitoring outbox row: %v", err)

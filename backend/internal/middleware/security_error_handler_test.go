@@ -81,3 +81,36 @@ func TestSanitizedErrorHandler_HidesInternal500AndPreserves4xx(t *testing.T) {
 		t.Fatalf("400 response mismatch: status=%d body=%s", resp400.StatusCode, string(body400))
 	}
 }
+
+func TestMonitoringRejectionDoesNotNotifyItself(t *testing.T) {
+	old := RuntimeErrorNotifyHook
+	t.Cleanup(func() { RuntimeErrorNotifyHook = old })
+	calls := 0
+	RuntimeErrorNotifyHook = func(source, detail string) { calls++ }
+	app := fiber.New()
+	SetupSecurityMiddlewares(app, &config.Config{AppEnv: "production", Port: "8000"})
+	app.Post("/internal/ops/monitoring-alert", func(c *fiber.Ctx) error {
+		if c.Query("fail") == "true" {
+			return c.SendStatus(500)
+		}
+		return c.Status(503).JSON(fiber.Map{"accepted": false})
+	})
+	app.Post("/other", func(c *fiber.Ctx) error { return c.SendStatus(503) })
+	for _, tc := range []struct {
+		path         string
+		status, want int
+	}{
+		{"/internal/ops/monitoring-alert", 503, 0},
+		{"/internal/ops/monitoring-alert?fail=true", 500, 1},
+		{"/other", 503, 2},
+	} {
+		res, err := app.Test(httptest.NewRequest("POST", tc.path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != tc.status || calls != tc.want {
+			t.Fatalf("%s: HTTP %d, notifications %d", tc.path, res.StatusCode, calls)
+		}
+	}
+}
