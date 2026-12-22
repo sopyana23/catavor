@@ -328,8 +328,53 @@ func TestServeSPA_InjectsDynamicPlatformFaviconAndOG(t *testing.T) {
 	if !strings.Contains(body, `rel="apple-touch-icon" href="/storage/platform/branding/fav-v2.png"`) {
 		t.Fatalf("expected apple-touch-icon injection in SPA html, got:\n%s", body)
 	}
-	if !strings.Contains(body, `property="og:image" content="https://catavor.com/storage/platform/branding/logo-v2.png"`) {
+	if !strings.Contains(body, `property="og:image" content="https://catavor.com/storage/platform/branding/fav-v2.png"`) {
 		t.Fatalf("expected dynamic non-store og:image injection in SPA html, got:\n%s", body)
+	}
+}
+
+func TestPlatformLinkPreviewFollowsBranding(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.AutoMigrate(&models.Setting{}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(InvalidateSPAPlatformBrandingCache)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html><head><title>Catavor</title></head><body></body></html>"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	app := fiber.New()
+	app.Get("/*", NewSPAHandler(&config.Config{AppURL: "https://catavor.com", DesktopDistDir: dir}, db).ServeSPA)
+	for _, tc := range []struct{ key, image string }{
+		{"", "/desktop/logo.png?v=41be5d43"},
+		{"platform_logo_primary_url", "/storage/platform/branding/primary.png"},
+		{"platform_favicon_url", "/storage/platform/branding/icon.png"},
+		{"platform_favicon_url", "/storage/platform/branding/replacement.png"},
+	} {
+		if tc.key != "" {
+			if err := db.Where("key = ?", tc.key).Assign(models.Setting{Value: tc.image}).FirstOrCreate(&models.Setting{Key: tc.key}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		InvalidateSPAPlatformBrandingCache()
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Host = "catavor.com"
+		req.Header.Set("User-Agent", "facebookexternalhit/1.1")
+		resp, err := app.Test(req, 5000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil || resp.StatusCode != http.StatusOK {
+			t.Fatalf("status=%d, error=%v", resp.StatusCode, err)
+		}
+		for _, tag := range []string{"og:image", "twitter:image"} {
+			want := tag + `" content="https://catavor.com` + tc.image + `"`
+			if !strings.Contains(string(body), want) || strings.Count(string(body), tag+`"`) != 1 {
+				t.Fatalf("setting %q expected %q, got %s", tc.key, want, body)
+			}
+		}
 	}
 }
 
