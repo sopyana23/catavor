@@ -500,6 +500,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       setActionError(
         `Tagihan ${activePendingOrder.order_number} masih aktif (${isPendingVerifying ? 'dalam verifikasi Tim Finance' : 'menunggu pembayaran'}). Harap selesaikan atau tunggu verifikasi selesai sebelum memilih paket lain.`
       );
+      setModalView('plans');
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('view');
+        url.searchParams.delete('plan');
+        url.searchParams.delete('type');
+        window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+      }
       return;
     }
     setSelectedTargetPlan(targetPlan);
@@ -674,6 +682,24 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   });
 
   useEffect(() => {
+    if ((modalView === 'checkout' || modalView === 'downgrade_confirm') && !selectedTargetPlan) {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const planParam = requestedPlan.current || params.get('plan');
+        if (planParam && plans && plans.length > 0 && !hasActivePendingOrder) {
+          return;
+        }
+        params.delete('view');
+        params.delete('plan');
+        params.delete('type');
+        const q = params.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${q ? '?' + q : ''}${window.location.hash}`);
+      }
+      setModalView('plans');
+    }
+  }, [modalView, selectedTargetPlan, plans, hasActivePendingOrder]);
+
+  useEffect(() => {
     const handlePopState = () => {
       if (typeof window === 'undefined' || window.__catavor_is_modal_popping) return;
       const params = new URLSearchParams(window.location.search);
@@ -687,7 +713,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         if (window.history.state?.subView !== 'order_detail' && !proofParam) {
           setSelectedDesktopOrder(null);
         }
-      } else if (modalView === 'orders') {
+      } else {
         setModalView('plans');
         setSelectedDesktopOrder(null);
         setPreviewDesktopProofImg(null);
@@ -695,7 +721,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [modalView]);
+  }, []);
 
   const handleApplyCoupon = async () => {
     setActionError(null);
@@ -1260,7 +1286,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <Crown size={20} style={{ color: 'var(--primary, #3b82f6)' }} />
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
                 {modalView === 'plans' && 'Paket & Langganan Katalog'}
-                {modalView === 'checkout' && (checkoutType === 'renewal' ? 'Checkout Perpanjangan Paket' : `Upgrade ke ${selectedTargetPlan?.name}`)}
+                {modalView === 'checkout' && (checkoutType === 'renewal' ? 'Checkout Perpanjangan Paket' : (selectedTargetPlan?.name ? `Upgrade ke ${selectedTargetPlan.name}` : 'Checkout Paket Langganan'))}
                 {modalView === 'downgrade_confirm' && 'Konfirmasi Penjadwalan Penurunan Paket'}
                 {modalView === 'orders' && 'Riwayat Tagihan & Transaksi Langganan'}
               </h2>

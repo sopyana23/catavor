@@ -244,6 +244,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     }
   };
 
+  const activePendingOrderRef = useRef<boolean>(false);
+  const isPendingVerifyingRef = useRef<boolean>(false);
+
   // Real-time synchronization on browser Back / gesture navigation
   useEffect(() => {
     const handleSubPopState = () => {
@@ -255,20 +258,42 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       const proofParam = params.get('proof');
 
       if (resolvedSub === 'checkout') {
+        const matched = (planParam && plans && plans.length > 0)
+          ? plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase())
+          : undefined;
+        if (!matched || matched.code === 'free' || activePendingOrderRef.current) {
+          setModalView('plans');
+          if (onViewChange) onViewChange('plans');
+          if (activePendingOrderRef.current) {
+            setActionError(
+              isPendingVerifyingRef.current
+                ? 'Anda masih memiliki pembayaran paket yang sedang diverifikasi admin.'
+                : 'Selesaikan atau batalkan tagihan aktif terlebih dahulu sebelum memilih paket lain.'
+            );
+          }
+          params.delete('view');
+          params.delete('plan');
+          params.delete('type');
+          const q = params.toString();
+          window.history.replaceState({ ...window.history.state, subView: null }, '', `${window.location.pathname}${q ? '?' + q : ''}`);
+          return;
+        }
+        setSelectedTargetPlan(matched);
         setModalView('checkout');
         if (onViewChange) onViewChange('checkout');
-        if (planParam && plans && plans.length > 0) {
-          const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
-          if (matched) setSelectedTargetPlan(matched);
-        }
         if (typeParam) setCheckoutType(typeParam);
       } else if (resolvedSub === 'downgrade_confirm') {
+        const matched = (planParam && plans && plans.length > 0)
+          ? plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase())
+          : undefined;
+        if (!matched) {
+          setModalView('plans');
+          if (onViewChange) onViewChange('plans');
+          return;
+        }
+        setSelectedTargetPlan(matched);
         setModalView('downgrade_confirm');
         if (onViewChange) onViewChange('downgrade_confirm');
-        if (planParam && plans && plans.length > 0) {
-          const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
-          if (matched) setSelectedTargetPlan(matched);
-        }
       } else if (resolvedSub === 'orders') {
         setModalView('orders');
         if (onViewChange) onViewChange('orders');
@@ -628,6 +653,29 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     ['pending', 'pending_verification'].includes(String(activePendingOrder.payment_status || '').toLowerCase())
   );
   const isPendingVerifying = String(activePendingOrder?.payment_status || '').toLowerCase() === 'pending_verification';
+  useLayoutEffect(() => {
+    activePendingOrderRef.current = Boolean(hasActivePendingOrder);
+    isPendingVerifyingRef.current = isPendingVerifying;
+  });
+
+  useEffect(() => {
+    if ((modalView === 'checkout' || modalView === 'downgrade_confirm') && !selectedTargetPlan) {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const planParam = params.get('plan');
+        if (planParam && plans && plans.length > 0 && !hasActivePendingOrder) {
+          return;
+        }
+        params.delete('view');
+        params.delete('plan');
+        params.delete('type');
+        const q = params.toString();
+        window.history.replaceState({ ...window.history.state, subView: null }, '', `${window.location.pathname}${q ? '?' + q : ''}`);
+      }
+      setModalView('plans');
+      if (onViewChange) onViewChange('plans');
+    }
+  }, [modalView, selectedTargetPlan, plans, hasActivePendingOrder, onViewChange]);
   const pendingTargetPlanCode = String(activePendingOrder?.plan_code || '').toLowerCase();
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
 
@@ -723,6 +771,16 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           ? 'Anda masih memiliki pembayaran paket yang sedang diverifikasi admin.'
           : 'Selesaikan atau batalkan tagihan aktif terlebih dahulu sebelum memilih paket lain.'
       );
+      setModalView('plans');
+      if (onViewChange) onViewChange('plans');
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('view');
+        params.delete('plan');
+        params.delete('type');
+        const q = params.toString();
+        window.history.replaceState({ ...window.history.state, subView: null }, '', `${window.location.pathname}${q ? '?' + q : ''}`);
+      }
       return;
     }
     setSelectedTargetPlan(targetPlan);
