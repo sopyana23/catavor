@@ -4,7 +4,8 @@ import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserThe
 import {
   Layers,
   ShieldAlert,
-  ArrowRight,
+  Check,
+  ChevronRight,
   Plus,
   ArrowLeft,
   LogOut,
@@ -745,17 +746,18 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           </div>
 
           {/* Stores List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
             {filteredStores.map((store) => {
               const isBanned = store.dormancy_status === 'banned' || store.is_blacklisted;
               const isSuspended = store.dormancy_status === 'suspended' || store.is_suspended;
               // RULE: Pada fresh login, effectiveActiveSlug adalah NULL, sehingga TIDAK ADA yang isCurrent (semua netral!)
-              const isCurrent = effectiveActiveSlug && store.slug.toLowerCase() === effectiveActiveSlug.toLowerCase();
+              const isCurrent = Boolean(effectiveActiveSlug && store.slug.toLowerCase() === effectiveActiveSlug.toLowerCase());
               const isSwitching = switchingSlug === store.slug;
 
               return (
                 <div
                   key={store.id}
+                  aria-current={isCurrent ? 'true' : undefined}
                   onClick={() => {
                     if (isBanned) {
                       const matched = effectiveBannedStores.find((b) => b.slug?.toLowerCase() === store.slug?.toLowerCase());
@@ -776,10 +778,11 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                     }
                   }}
                   style={{
-                    padding: '0.95rem 1rem',
-                    borderRadius: '1rem',
+                    minHeight: '60px',
+                    padding: '0.68rem 0.72rem 0.68rem 0.85rem',
+                    borderRadius: '0.88rem',
                     border: isCurrent
-                      ? `2px solid ${theme.primary}`
+                      ? `1.5px solid ${theme.primary}`
                       : isBanned
                         ? '1px solid rgba(239, 68, 68, 0.3)'
                         : `1px solid ${theme.borderLight}`,
@@ -789,25 +792,25 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                         ? (theme.isLight ? 'rgba(239, 68, 68, 0.04)' : 'rgba(15, 23, 42, 0.4)')
                         : theme.bgCard,
                     boxShadow: isCurrent
-                      ? `0 4px 18px ${theme.primaryGlow}`
+                      ? `0 3px 14px ${theme.primaryGlow}`
                       : theme.isLight
-                        ? '0 2px 8px rgba(0, 0, 0, 0.04)'
+                        ? '0 1px 6px rgba(0, 0, 0, 0.035)'
                         : 'none',
                     opacity: isBanned ? 0.65 : 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '0.75rem',
+                    gap: '0.65rem',
                     cursor: isBanned ? 'not-allowed' : 'pointer',
                     transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        width: '42px',
-                        height: '42px',
-                        borderRadius: '10px',
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '9px',
                         backgroundColor: isBanned
                           ? 'rgba(239, 68, 68, 0.15)'
                           : theme.userCardBg,
@@ -826,34 +829,35 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                           style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                         />
                       ) : (
-                        <span style={{ fontSize: '1.1rem', fontWeight: 800, color: isBanned ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))' : 'var(--primary-strong, var(--primary))' }}>
+                        <span style={{ fontSize: '1rem', fontWeight: 800, color: isBanned ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))' : 'var(--primary-strong, var(--primary))' }}>
                           {(store.store_title || store.slug || 'K').charAt(0).toUpperCase()}
                         </span>
                       )}
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', minWidth: 0, flexWrap: 'wrap' }}>
                         <h4
                           style={{
                             margin: 0,
-                            fontSize: '0.92rem',
+                            fontSize: '0.9rem',
                             fontWeight: 700,
                             color: isBanned ? theme.textMuted : theme.textPrimary,
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
+                            maxWidth: '100%',
                           }}
                         >
                           {store.store_title || store.slug}
                         </h4>
 
-                        {/* Plan Badge (Desktop/Tablet parity) */}
+                        {/* Plan Badge */}
                         <span
                           style={{
-                            fontSize: '0.62rem',
+                            fontSize: '0.6rem',
                             fontWeight: 800,
-                            padding: '0.12rem 0.45rem',
+                            padding: '0.1rem 0.42rem',
                             borderRadius: '4px',
                             backgroundColor: store.plan === 'pro_business'
                               ? 'rgba(245, 158, 11, 0.15)'
@@ -867,47 +871,30 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                                 : theme.textMuted,
                             border: `1px solid ${theme.borderLight}`,
                             textTransform: 'uppercase',
+                            flexShrink: 0,
                           }}
                         >
                           {store.plan === 'pro_business' ? 'Bisnis' : store.plan === 'pro_starter' ? 'Starter' : 'Gratis'}
                         </span>
 
                         {isBanned && (
-                          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--status-danger-text, var(--status-closed-text, #b91c1c))', backgroundColor: 'rgba(239, 68, 68, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
-                            DIBLOKIR PERMANEN
+                          <span style={{ fontSize: '0.6rem', fontWeight: 800, color: 'var(--status-danger-text, var(--status-closed-text, #b91c1c))', backgroundColor: 'rgba(239, 68, 68, 0.15)', padding: '0.1rem 0.38rem', borderRadius: '4px' }}>
+                            DIBLOKIR
                           </span>
                         )}
 
                         {isSuspended && (
-                          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                          <span style={{ fontSize: '0.6rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '0.1rem 0.38rem', borderRadius: '4px' }}>
                             DIBEKUKAN
-                          </span>
-                        )}
-
-                        {isCurrent && (
-                          <span style={{
-                            fontSize: '0.62rem',
-                            fontWeight: 800,
-                            color: 'var(--primary-strong, #1d4ed8)',
-                            backgroundColor: theme.userCardBg,
-                            border: `1px solid ${theme.borderHover}`,
-                            padding: '0.1rem 0.4rem',
-                            borderRadius: '3px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                          }}>
-                            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--primary-strong, #1d4ed8)', display: 'inline-block' }} />
-                            DIBUKA
                           </span>
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.25rem', fontSize: '0.72rem', color: theme.textMuted, minWidth: 0 }}>
-                        <span style={{ fontFamily: 'monospace', color: theme.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 auto' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.18rem', fontSize: '0.72rem', color: theme.textMuted, minWidth: 0 }}>
+                        <span style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', color: theme.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '0 1 auto', minWidth: 0 }}>
                           /{store.slug}
                         </span>
-                        <span style={{ opacity: 0.5, flexShrink: 0 }}>•</span>
+                        <span style={{ opacity: 0.45, flexShrink: 0 }}>•</span>
                         <span style={{ whiteSpace: 'nowrap', flexShrink: 0, fontWeight: 600, color: theme.textSecondary }}>
                           {Number(store.item_count ?? (store as any).products_count ?? (store as any).product_count ?? (store as any).total_items ?? (store as any).total_products ?? 0)} Item
                         </span>
@@ -915,55 +902,73 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                     </div>
                   </div>
 
-                  <div style={{ flexShrink: 0 }}>
+                  <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
                     {isBanned ? (
-                      <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                      <span style={{ fontSize: '0.72rem', color: theme.textMuted, paddingRight: '0.35rem' }}>
                         Ditutup
                       </span>
-                    ) : (
+                    ) : isSuspended ? (
                       <button
                         type="button"
                         disabled={isSwitching}
                         style={{
-                          minHeight: '44px',
-                          padding: '0.52rem 0.9rem',
-                          borderRadius: '0.65rem',
-                          fontSize: '0.76rem',
+                          minHeight: '38px',
+                          padding: '0.4rem 0.72rem',
+                          borderRadius: '0.58rem',
+                          fontSize: '0.72rem',
                           fontWeight: 700,
-                          display: 'flex',
+                          display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '0.35rem',
+                          gap: '0.3rem',
                           cursor: 'pointer',
-                          transition: 'all 0.18s ease',
-                          ...(isSuspended ? {
-                            backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                            color: 'var(--status-warning-text, #92400e)',
-                            border: '1px solid rgba(245, 158, 11, 0.35)',
-                          } : isCurrent ? {
-                            backgroundColor: '#1d4ed8',
-                            backgroundImage: theme.headerGradient,
-                            color: '#ffffff',
-                            border: 'none',
-                            boxShadow: `0 4px 14px ${theme.primaryGlow}`,
-                          } : {
-                            backgroundColor: theme.userCardBg,
-                            color: 'var(--primary-strong, #1d4ed8)',
-                            border: `1px solid ${theme.borderHover}`,
-                          }),
+                          backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                          color: 'var(--status-warning-text, #92400e)',
+                          border: '1px solid rgba(245, 158, 11, 0.35)',
+                        }}
+                      >
+                        <AlertTriangle size={12} />
+                        <span>Banding</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isSwitching}
+                        aria-label={isCurrent ? `Katalog ${store.store_title || store.slug} aktif` : `Buka katalog ${store.store_title || store.slug}`}
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          padding: 0,
+                          borderRadius: '999px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          color: isCurrent ? '#ffffff' : theme.textMuted,
                         }}
                       >
                         {isSwitching ? (
-                          <RefreshCw size={12} className="animate-spin" />
-                        ) : isSuspended ? (
-                          <>
-                            <AlertTriangle size={12} />
-                            <span>Banding</span>
-                          </>
+                          <RefreshCw size={15} className="animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} />
+                        ) : isCurrent ? (
+                          <span
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '999px',
+                              backgroundColor: '#1d4ed8',
+                              backgroundImage: theme.headerGradient,
+                              color: '#ffffff',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              boxShadow: `0 3px 10px ${theme.primaryGlow}`,
+                            }}
+                          >
+                            <Check size={15} strokeWidth={2.75} />
+                          </span>
                         ) : (
-                          <>
-                            <span>{isCurrent ? 'Dibuka' : 'Buka'}</span>
-                            <ArrowRight size={12} />
-                          </>
+                          <ChevronRight size={19} strokeWidth={2.1} />
                         )}
                       </button>
                     )}

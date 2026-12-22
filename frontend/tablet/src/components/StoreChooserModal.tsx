@@ -7,6 +7,7 @@ import {
 } from '../../../shared/compliance/MerchantComplianceComponents';
 import { 
   Ban,
+  Check,
   Layers, 
   ShieldAlert, 
   AlertTriangle, 
@@ -673,24 +674,6 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                             DIBEKUKAN SEMENTARA
                           </span>
                         )}
-
-                        {isCurrent && (
-                          <span style={{ 
-                            fontSize: '0.65rem', 
-                            fontWeight: 800, 
-                            color: theme.isLight ? '#1d4ed8' : '#93c5fd', 
-                            backgroundColor: theme.userCardBg, 
-                            border: `1px solid ${theme.borderHover}`, 
-                            padding: '0.15rem 0.6rem', 
-                            borderRadius: '4px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.35rem'
-                          }}>
-                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: theme.isLight ? '#1d4ed8' : '#93c5fd', display: 'inline-block' }} />
-                            SEDANG DIBUKA
-                          </span>
-                        )}
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginTop: '0.35rem', fontSize: '0.78rem', color: theme.textMuted, minWidth: 0 }}>
@@ -754,9 +737,14 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                             <span>Lihat Status Banding</span>
                             <ArrowRight size={14} />
                           </>
+                        ) : isCurrent ? (
+                          <>
+                            <Check size={14} strokeWidth={2.75} />
+                            <span>Aktif</span>
+                          </>
                         ) : (
                           <>
-                            <span>{isCurrent ? 'Sedang Dibuka' : 'Buka Dashboard'}</span>
+                            <span>Buka Dashboard</span>
                             <ArrowRight size={14} />
                           </>
                         )}
