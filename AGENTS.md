@@ -4,6 +4,10 @@ This document defines the core architecture, navigation principles, and engineer
 
 ---
 
+## Standar rilis Catavor
+
+Sebelum push, promosi branch, deploy atau rollback, ikuti [Standar rilis Catavor](docs/STANDAR_RILIS.md). Periksa aturan GitHub terbaru dan izin pengguna. Untuk rilis aplikasi, verifikasi urutan dev → staging → main → production, bukti CI pada SHA yang tepat, uji langsung staging, kesiapan rollback dan versi aktif sesudah deploy.
+
 ## 1. Smart Back Navigation & History Stack Standard (MANDATORY)
 
 ### Rule: Never Hardcode Back Button Destinations
