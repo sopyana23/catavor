@@ -473,9 +473,9 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                       <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.25rem', marginTop: '0.1rem' }}>
                         {cleanEmoji(card.title || '')}
                       </h4>
-                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
-                        {card.content || card.description || ''}
-                      </p>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
+                        <FormattedText text={card.content || card.description || ''} />
+                      </div>
                     </div>
                   </div>
                 ))}

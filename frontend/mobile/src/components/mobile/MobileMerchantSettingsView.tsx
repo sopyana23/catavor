@@ -1676,24 +1676,23 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                             <CatalogFieldError message={settingsFieldErrors[`settings_about_card_title_${index}`]} />
                                                           </div>
                                                           <div className="form-group" style={{ marginBottom: 0 }} data-field-key={`settings_about_card_content_${index}`}>
-                                                            <label className="form-label" style={{ fontSize: '0.7rem' }}>Deskripsi Kartu *</label>
-                                                            <textarea
+                                                            <RichTextarea
+                                                              label="Deskripsi Kartu"
+                                                              required
                                                               rows={4}
-                                                              className="form-input"
-                                                              placeholder="Isi penjelasan komitmen..."
-                                                              value={card.content}
-                                                              onChange={(e) => {
+                                                              placeholder="Tuliskan penjelasan komitmen, garansi, atau nilai unggulan Anda (Mendukung format teks tebal, miring, daftar poin, dan mode layar penuh)..."
+                                                              value={card.content || ''}
+                                                              error={settingsFieldErrors[`settings_about_card_content_${index}`]}
+                                                              onChange={(val) => {
                                                                 const newCards = [...currentCards];
-                                                                newCards[index].content = e.target.value;
+                                                                newCards[index].content = val;
                                                                 setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                                                 const errKey = `settings_about_card_content_${index}`;
                                                                 if (settingsFieldErrors[errKey]) {
                                                                   setSettingsFieldErrors((prev: any) => ({ ...prev, [errKey]: undefined }));
                                                                 }
                                                               }}
-                                                              style={{ fontSize: '0.75rem', padding: '0.45rem 0.55rem', minHeight: '85px', resize: 'vertical', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_content_${index}`]) }}
                                                             />
-                                                            <CatalogFieldError message={settingsFieldErrors[`settings_about_card_content_${index}`]} />
                                                           </div>
                                                         </div>
                                                       ))}

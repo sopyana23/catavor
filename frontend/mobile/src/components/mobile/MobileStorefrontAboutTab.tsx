@@ -442,7 +442,9 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem', marginTop: '0.1rem' }}>{cleanEmoji(card.title)}</h4>
-                      <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>{card.content}</p>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                        <FormattedText text={card.content || card.description || ''} />
+                      </div>
                     </div>
                   </div>
                 ))}

@@ -826,7 +826,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               }
 
                               return (
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem', marginBottom: '1.5rem' }}>
                                   {currentCards.map((card: any, index: number) => (
                                     <div key={index} style={{ padding: '1rem', border: '1px solid var(--border-light)', borderRadius: '0.5rem', position: 'relative', backgroundColor: 'rgba(255,255,255,0.01)' }}>
                                       <button
@@ -889,24 +889,23 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                       </div>
 
                                       <div className="form-group" style={{ marginBottom: 0 }} data-field-key={`settings_about_card_content_${index}`}>
-                                        <label className="form-label" style={{ fontSize: '0.75rem' }}>Deskripsi Kartu *</label>
-                                        <textarea
+                                        <RichTextarea
+                                          label="Deskripsi Kartu"
+                                          required
                                           rows={4}
-                                          className="form-input"
-                                          placeholder="Penjelasan singkat komitmen..."
-                                          value={card.content}
-                                          onChange={(e) => {
+                                          placeholder="Tuliskan penjelasan komitmen, garansi, atau nilai unggulan Anda (Mendukung format teks tebal, miring, daftar poin, dan mode layar penuh)..."
+                                          value={card.content || ''}
+                                          error={settingsFieldErrors[`settings_about_card_content_${index}`]}
+                                          onChange={(val) => {
                                             const newCards = [...currentCards];
-                                            newCards[index].content = e.target.value;
+                                            newCards[index].content = val;
                                             setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                             const errKey = `settings_about_card_content_${index}`;
                                             if (settingsFieldErrors[errKey]) {
                                               setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
                                             }
                                           }}
-                                          style={{ fontSize: '0.8rem', padding: '0.5rem 0.65rem', minHeight: '90px', resize: 'vertical', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_content_${index}`]) }}
                                         />
-                                        <CatalogFieldError message={settingsFieldErrors[`settings_about_card_content_${index}`]} />
                                       </div>
                                     </div>
                                   ))}

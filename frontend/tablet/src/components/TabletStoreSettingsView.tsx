@@ -2452,7 +2452,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       ) : (
                         <div style={{
                           display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                          gridTemplateColumns: '1fr',
                           gap: '1rem'
                         }}>
                           {currentCards.map((card: any, index: number) => (
@@ -2558,36 +2558,23 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                               </div>
 
                               <div data-field-key={`settings_about_card_content_${index}`}>
-                                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.3rem' }}>
-                                  Deskripsi Kartu *
-                                </label>
-                                <textarea
-                                  rows={3}
-                                  placeholder="Penjelasan singkat komitmen..."
-                                  value={card.content}
-                                  onChange={(e) => {
+                                <RichTextarea
+                                  label="Deskripsi Kartu"
+                                  required
+                                  rows={4}
+                                  placeholder="Tuliskan penjelasan komitmen, garansi, atau nilai unggulan Anda (Mendukung format teks tebal, miring, daftar poin, dan mode layar penuh)..."
+                                  value={card.content || ''}
+                                  error={settingsFieldErrors[`settings_about_card_content_${index}`]}
+                                  onChange={(val) => {
                                     const newCards = [...currentCards];
-                                    newCards[index].content = e.target.value;
+                                    newCards[index].content = val;
                                     setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                     const errKey = `settings_about_card_content_${index}`;
                                     if (settingsFieldErrors[errKey]) {
                                       setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
                                     }
                                   }}
-                                  style={{
-                                    width: '100%',
-                                    padding: '0.55rem 0.75rem',
-                                    fontSize: '0.82rem',
-                                    borderRadius: '0.45rem',
-                                    backgroundColor: 'var(--bg-card)',
-                                    border: '1px solid var(--border-light)',
-                                    color: 'var(--text-primary)',
-                                    boxSizing: 'border-box',
-                                    resize: 'vertical',
-                                    ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_content_${index}`])
-                                  }}
                                 />
-                                <CatalogFieldError message={settingsFieldErrors[`settings_about_card_content_${index}`]} />
                               </div>
                             </div>
                           ))}

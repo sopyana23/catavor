@@ -144,7 +144,7 @@ export function parseAboutPreviewCards(rawCards: unknown): AboutPreviewCardItem[
       if (!item || typeof item !== 'object') return null;
       const rec = item as Record<string, unknown>;
       const title = String(rec.title || '').trim();
-      const content = String(rec.content || rec.desc || '').trim();
+      const content = stripPlainTextExcerpt(String(rec.content || rec.desc || ''), 240);
       if (!title && !content) return null;
       return {
         title: title || 'Nilai Unggulan',
