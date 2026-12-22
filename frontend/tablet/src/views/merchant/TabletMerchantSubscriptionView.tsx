@@ -439,14 +439,14 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
               border: '1px solid var(--border-light)',
               padding: '1.5rem'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Receipt size={18} color="var(--primary)" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                  <Receipt size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
                   <h4 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>
                     Riwayat Tagihan & Transaksi Berlangganan
                   </h4>
                 </div>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {subscriptionOrders.length} transaksi tercatat
                 </span>
               </div>
@@ -464,7 +464,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                   Belum ada riwayat pesanan paket berlangganan. Silakan pilih paket untuk upgrade kapasitas toko Anda.
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                <div className="tablet-sub-orders-list">
                   {subscriptionOrders.map((order: any) => {
                     const st = String(order.payment_status || order.status || 'pending').toLowerCase();
                     const isPaid = st === 'paid';
@@ -609,7 +609,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               backgroundColor: statusBg,
                               color: statusColor,
                               border: `1px solid ${statusBorder}`,
-                              flexShrink: 0
+                              flexShrink: 0,
+                              whiteSpace: 'nowrap'
                             }}>
                               {statusLabel}
                             </span>
@@ -810,19 +811,10 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                     return (
                       <div
                         key={order.id || order.order_number}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '0.95rem 1.25rem',
-                          borderRadius: '0.75rem',
-                          backgroundColor: 'var(--bg-deep)',
-                          border: '1px solid var(--border-light)',
-                          gap: '1rem'
-                        }}
+                        className="tablet-order-row"
                       >
                         {/* Left Block: Plan Info & Metadata */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: 1 }}>
+                        <div className="tablet-order-main">
                           <div style={{
                             width: '38px',
                             height: '38px',
@@ -836,59 +828,62 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                           }}>
                             <Crown size={19} />
                           </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div className="tablet-order-title-row">
                               <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                                 {planTitle} &bull; {cycleTitle}
                               </span>
-                              <span style={{
-                                display: 'inline-block',
-                                padding: '0.15rem 0.55rem',
-                                borderRadius: '999px',
-                                backgroundColor: statusBg,
-                                color: statusColor,
-                                border: `1px solid ${statusBorder}`,
-                                fontSize: '0.7rem',
-                                fontWeight: 800
-                              }}>
+                              <span
+                                className="tablet-order-status-badge"
+                                style={{
+                                  padding: '0.18rem 0.6rem',
+                                  borderRadius: '999px',
+                                  backgroundColor: statusBg,
+                                  color: statusColor,
+                                  border: `1px solid ${statusBorder}`,
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800
+                                }}
+                              >
                                 {statusLabel}
                               </span>
                             </div>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <span style={{ fontFamily: 'monospace' }}>#{order.order_number || order.id}</span>
-                              <span>&bull;</span>
-                              <span>{formattedDate}</span>
-                              <span>&bull;</span>
-                              <span style={{
-                                fontSize: '0.7rem',
-                                fontWeight: 700,
-                                padding: '1px 6px',
-                                borderRadius: '4px',
-                                background: sem.slateBg,
-                                border: `1px solid ${sem.slateBorder}`,
-                                color: sem.slate
-                              }}>
-                                {paymentMethodLabel}
-                              </span>
-                              {order.unique_code > 0 && (
-                                <span style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                                  (+Rp {order.unique_code})
+                            <div className="tablet-order-meta" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                              <span style={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>#{order.order_number || order.id}</span>
+                              <span className="tablet-order-meta-group">
+                                <span style={{ whiteSpace: 'nowrap' }}>{formattedDate}</span>
+                                <span style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  background: sem.slateBg,
+                                  border: `1px solid ${sem.slateBorder}`,
+                                  color: sem.slate,
+                                  whiteSpace: 'nowrap'
+                                }}>
+                                  {paymentMethodLabel}
                                 </span>
-                              )}
+                                {order.unique_code > 0 && (
+                                  <span style={{ color: 'var(--primary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                    (+Rp {order.unique_code})
+                                  </span>
+                                )}
+                              </span>
                             </div>
                           </div>
                         </div>
 
-                        {/* Right Block: Amount & Action Buttons */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Total Tagihan</div>
-                            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary)' }}>
-                              Rp {Number(order.final_amount ?? order.total_amount ?? order.amount ?? 0).toLocaleString('id-ID')}
-                            </div>
+                        {/* Amount Block */}
+                        <div className="tablet-order-amount">
+                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Total Tagihan</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary)' }}>
+                            Rp {Number(order.final_amount ?? order.total_amount ?? order.amount ?? 0).toLocaleString('id-ID')}
                           </div>
+                        </div>
 
-                          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                        {/* Action Buttons */}
+                        <div className="tablet-order-actions">
                             <button
                               type="button"
                               onClick={() => handleOpenTabletOrder(order)}
@@ -983,7 +978,6 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 <span>{syncingOrderId === order.id ? 'Sinkron...' : 'Cek Status'}</span>
                               </button>
                             )}
-                          </div>
                         </div>
                       </div>
                     );
