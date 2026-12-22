@@ -128,8 +128,17 @@ export const CustomDomainSettingsPanel: React.FC<CustomDomainSettingsPanelProps>
   const [removing, setRemoving] = useState<boolean>(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+  const [prevStoreSlug, setPrevStoreSlug] = useState<string>((storeSlug || '').toLowerCase());
 
-  if ((quota?.custom_domain || '') !== syncedDomain) {
+  const normalizedStoreSlug = (storeSlug || '').toLowerCase();
+  if (normalizedStoreSlug !== prevStoreSlug) {
+    const nextVal = quota?.custom_domain || '';
+    setPrevStoreSlug(normalizedStoreSlug);
+    setSyncedDomain(nextVal);
+    setDomainInput(nextVal);
+    setVerifyFeedback(null);
+    setCopiedField(null);
+  } else if ((quota?.custom_domain || '') !== syncedDomain) {
     const nextVal = quota?.custom_domain || '';
     setSyncedDomain(nextVal);
     setDomainInput(nextVal);

@@ -5,7 +5,7 @@ import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPass
 import { getCustomDomainMeta, isPreviewPathname, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
 import { isBillingOrdersLocation } from '../../../shared/subscription/planHelpers';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
-import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
+import { hasPendingCatalogChooserNotice, readCatalogChooserNotice, rewriteRenamedSlugInCurrentUrl } from '../../../shared/store/catalogLifecycleSync';
 import apiClient from '../utils/apiClient';
 import { INITIAL_TICKETS, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
 import { appendViewParam, clearRegistrationDrafts, resolveAuthenticatedRedirect } from '../utils/authSync';
@@ -1056,13 +1056,14 @@ export function useDesktopRouteSync(ctx: {
           return;
         }
   
-        const slug = getStoreSlug();
+        const rawSlug = getStoreSlug();
+        const slug = rewriteRenamedSlugInCurrentUrl(rawSlug);
         setStoreSlug(slug);
         if (slug) {
           if (!showStoreSwitcherModal) {
             setStoreChooserComplianceAlert(null);
           }
-          const parts = path.split('/').filter(Boolean);
+          const parts = (slug !== rawSlug ? window.location.pathname.toLowerCase() : path).split('/').filter(Boolean);
           const urlParams = new URLSearchParams(window.location.search);
           const popItemId = urlParams.get('item');
           const wasClosingDetail = isDetailActiveRef.current || !!activeDetailItemIdRef.current;

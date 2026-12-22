@@ -2824,9 +2824,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [prevQuotaCustomDomain, setPrevQuotaCustomDomain] = useState(storeQuota?.custom_domain);
   if (prevQuotaCustomDomain !== storeQuota?.custom_domain) {
     setPrevQuotaCustomDomain(storeQuota?.custom_domain);
-    if (storeQuota?.custom_domain) {
-      setCustomDomainInput(storeQuota.custom_domain);
-    }
+    setCustomDomainInput(storeQuota?.custom_domain || '');
   }
 
   const settingsStoreTheme = (settings as any)?.store_theme;
@@ -2906,24 +2904,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }
 
   // Store Slug Management & Validation State (Mobile)
-  const [settingsSlug, setSettingsSlug] = useState<string>(() => (settings as any)?.slug || storeSlug || '');
-  const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>('idle');
-  const [slugCheckMessage, setSlugCheckMessage] = useState<string>('');
+  const currentNormalizedSlug = ((settings as any)?.slug || storeSlug || '').toLowerCase();
+  const [settingsSlug, setSettingsSlug] = useState<string>(() => currentNormalizedSlug);
+  const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>(() => currentNormalizedSlug ? 'current' : 'idle');
+  const [slugCheckMessage, setSlugCheckMessage] = useState<string>(() => currentNormalizedSlug ? 'Tautan saat ini' : '');
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
 
   useModalBackHandler({ isOpen: showSlugConfirmModal, onClose: () => setShowSlugConfirmModal(false), modalId: 'mobile-slug-confirm-sheet' });
 
-  const [prevSlugSeed, setPrevSlugSeed] = useState({ settings, storeSlug });
-  if (prevSlugSeed.settings !== settings || prevSlugSeed.storeSlug !== storeSlug) {
-    setPrevSlugSeed({ settings, storeSlug });
-    const initialSlug = (settings as any)?.slug || storeSlug || '';
-    if (initialSlug && !settingsSlug) {
-      setSettingsSlug(initialSlug);
-    }
+  const [prevActiveSlug, setPrevActiveSlug] = useState<string>(currentNormalizedSlug);
+  if (prevActiveSlug !== currentNormalizedSlug) {
+    setPrevActiveSlug(currentNormalizedSlug);
+    setSettingsSlug(currentNormalizedSlug);
+    setSlugCheckStatus(currentNormalizedSlug ? 'current' : 'idle');
+    setSlugCheckMessage(currentNormalizedSlug ? 'Tautan saat ini' : '');
   }
 
   const rawSettingsSlug = settingsSlug.trim().toLowerCase();
-  const currentNormalizedSlug = ((settings as any)?.slug || storeSlug || '').toLowerCase();
   const isSlugLocallyValidForCheck =
     Boolean(rawSettingsSlug) &&
     rawSettingsSlug !== currentNormalizedSlug &&
@@ -2963,9 +2960,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       setSlugCheckStatus('checking');
       setSlugCheckMessage('Memeriksa ketersediaan...');
       try {
-        const res = await fetch(`${API_BASE}/stores/check-slug/${encodeURIComponent(rawSettingsSlug)}`);
-        const data = await res.json();
+        const res = await fetch(`${API_BASE}/check-slug/${encodeURIComponent(rawSettingsSlug)}`);
         if (cancelled) return;
+        if (!res.ok) {
+          setSlugCheckStatus('idle');
+          setSlugCheckMessage('');
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (cancelled || !data) {
+          if (!cancelled) {
+            setSlugCheckStatus('idle');
+            setSlugCheckMessage('');
+          }
+          return;
+        }
         if (data.available) {
           setSlugCheckStatus('available');
           setSlugCheckMessage('Tersedia!');
@@ -3112,7 +3121,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setServerCatalogItems, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSuccess,
     setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowCreateStoreModal, setShowCrudSheet, setShowCustomClassInput,
     setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal,
-    setStoreChooserComplianceAlert, setStoreSlug, setSupportUnreadCount, setSwitchingStoreSlug, setTicketMetrics, setTicketNewAttachments,
+    setStoreChooserComplianceAlert, setStoreQuota, setCatalogMetrics, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setStoreSlug, setSupportUnreadCount, setSwitchingStoreSlug, setTicketMetrics, setTicketNewAttachments,
     setTicketReplyAttachments, setTicketTotalItems, setTicketTotalPages, setTickets, setToken, setUploadProgressText,
     setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug,
     showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, slugCheckMessage, slugCheckStatus,

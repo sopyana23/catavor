@@ -1979,7 +1979,8 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                     </button>
                                                   </div>
                                                   <MasterCategoryList
-                                                    key={masterCategoryContextTab}
+                                                    key={`${storeSlug || 'none'}:${masterCategoryContextTab}`}
+                                                    storeSlug={storeSlug}
                                                     kind={masterCategoryContextTab}
                                                     device="mobile"
                                                     revision={JSON.stringify(activeCategories)}
@@ -2037,6 +2038,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                       {mobileSettingsTab === 'danger' && (
                                         <div className="animate-fade-in">
                                           <DangerZoneSettingsView
+                                            key={storeSlug || 'none'}
                                             currentStore={
                                               storeSlug
                                                 ? (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||
@@ -2324,6 +2326,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               {mobileAccountSubTab === 'danger' && (
                                                 <div className="animate-fade-in">
                                                   <DangerZoneSettingsView
+                                                    key={storeSlug || 'none'}
                                                     currentStore={
                                                       storeSlug
                                                         ? (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||

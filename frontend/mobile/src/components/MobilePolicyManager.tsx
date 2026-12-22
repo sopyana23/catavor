@@ -206,17 +206,14 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [policiesRes, settingsRes, publicSettingsRes] = await Promise.all([
+      const [policiesRes, settingsRes] = await Promise.all([
         fetch('/api/policies').then(r => r.json()).catch(() => null),
         token ? authFetchJson('/api/admin/settings', token).catch(() => null) : fetch('/api/settings').then(r => r.json()).catch(() => null),
-        fetch('/api/settings/public').then(r => r.json()).catch(() => null)
       ]);
 
       const sData =
         settingsRes && settingsRes.success && settingsRes.data
           ? settingsRes.data
-          : publicSettingsRes && publicSettingsRes.success
-          ? publicSettingsRes.data
           : null;
 
       if (sData) {

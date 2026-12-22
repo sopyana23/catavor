@@ -23,6 +23,7 @@ import { resolveAvailableManualMethods, resolveAvailableAulaaCategories, pickFal
 import {
   hasPendingCatalogChooserNotice,
   purgeDeletedCatalogClientState,
+  rewriteRenamedSlugInCurrentUrl,
 } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
@@ -1149,6 +1150,18 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               setShowStoreSwitcherModal(false);
               setLoading(false);
               return true;
+            }
+            if (errCode !== 'STORE_BANNED') {
+              const renamedSlug = rewriteRenamedSlugInCurrentUrl(missingSlug);
+              if (renamedSlug && renamedSlug.toLowerCase() !== String(missingSlug || '').toLowerCase()) {
+                setError(null);
+                mobileLastLoadedSlugRef.current = renamedSlug.toLowerCase();
+                setStoreSlug(renamedSlug);
+                setShowStoreSwitcherModal(false);
+                setLoading(false);
+                await loadData(renamedSlug);
+                return true;
+              }
             }
             const notice = purgeDeletedCatalogClientState({
               deletedSlug: missingSlug,

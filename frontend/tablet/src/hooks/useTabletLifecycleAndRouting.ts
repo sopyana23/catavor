@@ -11,6 +11,7 @@ import { clearStoredRegistrationToken } from '../../../shared/auth/registrationO
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
 import { fetchPublicPlatformSettings, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { rewriteRenamedSlugInCurrentUrl } from '../../../shared/store/catalogLifecycleSync';
 import type { TabletCatalogAdContext } from '../components/TabletStoreCatalog';
 import { isTokenExpired } from '../utils/auth';
 import { sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
@@ -685,7 +686,11 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
       setCurrentPath(pathname);
       const parts = pathname.split('/').filter(Boolean);
       if (parts.length > 0 && !RESERVED_SLUGS.includes(parts[0])) {
-        setActiveSlug(parts[0]);
+        const resolved = rewriteRenamedSlugInCurrentUrl(parts[0]) || parts[0];
+        if (resolved !== parts[0]) {
+          setCurrentPath(window.location.pathname.toLowerCase());
+        }
+        setActiveSlug(resolved);
       } else {
         setActiveSlug(null);
       }

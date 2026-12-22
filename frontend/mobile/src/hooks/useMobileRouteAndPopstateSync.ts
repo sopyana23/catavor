@@ -11,7 +11,7 @@ import apiClient from '../utils/apiClient';
 import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
 import { hasActiveModalOverlay } from '../utils/navigation';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
-import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
+import { hasPendingCatalogChooserNotice, readCatalogChooserNotice, rewriteRenamedSlugInCurrentUrl } from '../../../shared/store/catalogLifecycleSync';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 export function useMobileRouteAndPopstateSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
@@ -1039,7 +1039,10 @@ useEffect(() => {
         return;
       }
 
-      const slug = getStoreSlug();
+      const rawSlug = getStoreSlug();
+      const slug = rewriteRenamedSlugInCurrentUrl(rawSlug);
+      const effectivePath = slug !== rawSlug ? window.location.pathname.toLowerCase() : path;
+      const effectiveParts = slug !== rawSlug ? effectivePath.split('/').filter(Boolean) : parts;
       setStoreSlug(slug);
 
       if (slug) {
@@ -1067,16 +1070,16 @@ useEffect(() => {
           handleCloseDetailSheet();
         }
 
-        if (parts.length >= 2 || Boolean(getCustomDomainMeta().slug)) {
-          const parsedPub = parsePublicStoreSubroute(path, slug);
-          const sub = (parts.length >= 2 && parts[0] === slug.toLowerCase()) ? parts[1] : (parsedPub.sub || '');
-          if (sub === 'admin' || sub === 'login' || parts[0] === 'login') {
+        if (effectiveParts.length >= 2 || Boolean(getCustomDomainMeta().slug)) {
+          const parsedPub = parsePublicStoreSubroute(effectivePath, slug);
+          const sub = (effectiveParts.length >= 2 && effectiveParts[0] === slug.toLowerCase()) ? effectiveParts[1] : (parsedPub.sub || '');
+          if (sub === 'admin' || sub === 'login' || effectiveParts[0] === 'login') {
             setActiveTab('admin');
             const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
             const isSupportQuery = ['support', 'help', 'bantuan', 'tickets', 'chat'].includes(rawTabParam) || Boolean(urlParams.get('ticket'));
-            const pageSub = parts[2] || urlParams.get('sub') || (isSupportQuery ? 'help' : null) || urlParams.get('tab');
-            const subSub = parts[3];
-            const paramId = parts[4];
+            const pageSub = effectiveParts[2] || urlParams.get('sub') || (isSupportQuery ? 'help' : null) || urlParams.get('tab');
+            const subSub = effectiveParts[3];
+            const paramId = effectiveParts[4];
 
             if (pageSub === 'items') {
               setAdminSubTab('items');

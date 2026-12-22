@@ -43,6 +43,8 @@ import {
   buildFreshStoreSettingsSeed,
   clearCatalogChooserNotice,
   hasPendingCatalogChooserNotice,
+  recordRenamedSlugAlias,
+  replaceUrlAfterModalClose,
 } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import {
@@ -114,11 +116,21 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
       const newTheme = data.store?.store_theme || ctx.createStoreForm.store_theme || 'navy';
       applyMerchantAdminTheme();
       const freshSeed = buildFreshStoreSettingsSeed(data.store, newSlug, newTheme);
-      ctx.setSettings?.((prev: any) => ({ ...(prev || {}), ...freshSeed }));
-      ctx.setSettingsForm((prev: any) => ({ ...(prev || {}), ...freshSeed }));
+      ctx.setSettings?.(freshSeed);
+      ctx.setSettingsForm(freshSeed);
+      ctx.setPendingStoreLogo?.(null);
+      ctx.setPendingStoreCover?.(null);
+      ctx.setSettingsFieldErrors?.({});
+      ctx.setSettingsSuccess?.(null);
+      ctx.setShowSlugConfirmModal?.(false);
       try {
         localStorage.setItem(`catavor_store_${newSlug.toLowerCase()}`, JSON.stringify(freshSeed));
         localStorage.setItem('catavor_settings', JSON.stringify(freshSeed));
+        sessionStorage.removeItem('catavor_merchant_active_ticket');
+        sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+        sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+        sessionStorage.removeItem('catavor_active_desktop_notification_id');
+        sessionStorage.removeItem('catavor_active_desktop_notification_data');
       } catch {}
 
       ctx.setFaunas?.([]);
@@ -679,8 +691,8 @@ export async function runHandleSettingsSave(
         theme_config: store.theme_config || ctx.settingsForm.theme_config || null,
         timezone: store.timezone || ctx.settingsForm.timezone || DEFAULT_TIMEZONE,
       };
-      ctx.setSettings(updated);
-      ctx.setSettingsForm(updated);
+      ctx.setSettings((prev: any) => ({ ...(prev || {}), ...updated }));
+      ctx.setSettingsForm((prev: any) => ({ ...(prev || {}), ...updated }));
       ctx.setShowSlugConfirmModal(false);
 
       try {
@@ -711,14 +723,36 @@ export async function runHandleSettingsSave(
 
       if (data.slug_changed && data.new_slug) {
         const newSlug = data.new_slug;
+        recordRenamedSlugAlias(currentNormalized, newSlug);
+        apiClient.invalidate();
+        invalidateStoreProfileCache(currentNormalized);
+        invalidateStoreProfileCache(newSlug);
+        if (ctx.desktopLastLoadedSlugRef) {
+          ctx.desktopLastLoadedSlugRef.current = newSlug.toLowerCase();
+        }
         ctx.setStoreSlug(newSlug);
-        ctx.setUserStores((prev: any[]) => (prev || []).map((s: any) => s.id === store.id ? { ...s, slug: newSlug } : s));
+        ctx.setUserStores((prev: any[]) => {
+          const base = Array.isArray(prev) && prev.length > 0 ? prev : (Array.isArray(ctx.userStores) ? ctx.userStores : []);
+          const updatedStores = base.map((s: any) => s.id === store.id ? { ...s, slug: newSlug } : s);
+          try { localStorage.setItem('catavor_stores', JSON.stringify(updatedStores)); } catch {}
+          return updatedStores;
+        });
+        const currentUserId = ctx.adminUser?.id;
+        if (ctx.adminUser) {
+          const nextUser = { ...ctx.adminUser, store_slug: newSlug };
+          try { localStorage.setItem('catavor_user', JSON.stringify(nextUser)); } catch {}
+          ctx.setAdminUser?.(nextUser);
+        }
         try {
+          if (currentUserId) {
+            saveUserActiveSlug(currentUserId, newSlug);
+            broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug, token: COOKIE_SESSION_MARKER });
+          }
           localStorage.setItem('catavor_active_slug', newSlug);
           sessionStorage.setItem('catavor_active_slug_selected', newSlug);
           const currentPath = window.location.pathname;
-          const updatedPath = currentPath.replace(new RegExp(`^/(?:u/)?${currentNormalized}\\b`), `/${newSlug}`);
-          window.history.replaceState({}, '', updatedPath || `/${newSlug}/admin?tab=settings`);
+          const updatedPath = currentPath.replace(new RegExp(`^/(?:u/)?${currentNormalized}\\b`, 'i'), `/${newSlug}`);
+          replaceUrlAfterModalClose(updatedPath && updatedPath !== currentPath ? `${updatedPath}${window.location.search}` : `/${newSlug}/admin/settings`);
         } catch {}
         ctx.showToast(`Tautan katalog berhasil diperbarui ke catavor.com/${newSlug}!`);
       } else {
@@ -2432,8 +2466,29 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
         const newTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
         applyMerchantAdminTheme();
         const switchedSeed = buildFreshStoreSettingsSeed(data.active_store, targetSlug, newTheme);
-        setSettings?.((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
-        setSettingsForm((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
+        setSettings?.(switchedSeed);
+        setSettingsForm(switchedSeed);
+        try {
+          localStorage.setItem(`catavor_store_${targetSlug.toLowerCase()}`, JSON.stringify(switchedSeed));
+          localStorage.setItem('catavor_settings', JSON.stringify(switchedSeed));
+          sessionStorage.removeItem('catavor_merchant_active_ticket');
+          sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+          sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+          sessionStorage.removeItem('catavor_active_desktop_notification_id');
+          sessionStorage.removeItem('catavor_active_desktop_notification_data');
+        } catch {}
+        ctx.setPendingStoreLogo?.(null);
+        ctx.setPendingStoreCover?.(null);
+        ctx.setSettingsFieldErrors?.({});
+        ctx.setSettingsSuccess?.(null);
+        ctx.setShowSlugConfirmModal?.(false);
+        ctx.setStoreQuota?.(null);
+        ctx.setAnalyticsData?.(null);
+        ctx.setCatalogMetrics?.(null);
+        ctx.setSelectedTicket?.(null);
+        ctx.setSelectedNotificationDetail?.(null);
+        ctx.setShowCrudModal?.(false);
+        ctx.setEditId?.(null);
         setFaunas?.([]);
         setServerAdminItems?.([]);
         setServerCatalogItems?.([]);

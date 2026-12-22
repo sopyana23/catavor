@@ -9,6 +9,9 @@ import {
   hasPendingCatalogChooserNotice,
   purgeDeletedCatalogClientState,
   readCatalogChooserNotice,
+  recordRenamedSlugAlias,
+  resolveRenamedSlugAlias,
+  rewriteRenamedSlugInCurrentUrl,
   saveCatalogChooserNotice,
 } from './catalogLifecycleSync.ts';
 
@@ -108,5 +111,42 @@ test('buildCatalogNotFoundNotice handles 0 remaining stores cleanly and buildFre
   assert.equal(seed.slug, 'toko-baru');
   assert.equal(seed.store_title, 'Toko Baru');
   assert.equal(seed.store_theme, 'emerald');
+  assert.equal(seed.store_cover_url, '');
+  assert.equal(seed.store_cover_position, 'center');
+  assert.equal(seed.theme_config, null);
+  assert.equal(seed.custom_domain, '');
+  assert.equal(seed.custom_domain_status, '');
+  assert.equal(seed.about_cards, '');
+  assert.equal(seed.social_links, '');
   assert.equal(seed.is_suspended, false);
+  assert.equal(seed.is_blacklisted, false);
+});
+
+test('renamed slug aliases support chains, case-insensitivity, and rename-back without cycles', () => {
+  const session = new MemoryStorage();
+
+  assert.equal(resolveRenamedSlugAlias('toko-a', session), null);
+
+  recordRenamedSlugAlias('Toko-A', 'toko-b', session);
+  assert.equal(resolveRenamedSlugAlias('toko-a', session), 'toko-b');
+  assert.equal(resolveRenamedSlugAlias('TOKO-A', session), 'toko-b');
+  assert.equal(resolveRenamedSlugAlias('toko-b', session), null);
+  assert.equal(rewriteRenamedSlugInCurrentUrl('toko-a', session), 'toko-b');
+  assert.equal(rewriteRenamedSlugInCurrentUrl('toko-lain', session), 'toko-lain');
+
+  // Chained rename A -> B -> C collapses A -> C and B -> C
+  recordRenamedSlugAlias('toko-b', 'toko-c', session);
+  assert.equal(resolveRenamedSlugAlias('toko-a', session), 'toko-c');
+  assert.equal(resolveRenamedSlugAlias('toko-b', session), 'toko-c');
+  assert.equal(resolveRenamedSlugAlias('toko-c', session), null);
+
+  // Rename back C -> A clears A's outgoing alias so no self-cycle exists
+  recordRenamedSlugAlias('toko-c', 'toko-a', session);
+  assert.equal(resolveRenamedSlugAlias('toko-c', session), 'toko-a');
+  assert.equal(resolveRenamedSlugAlias('toko-b', session), 'toko-a');
+  assert.equal(resolveRenamedSlugAlias('toko-a', session), null);
+
+  // Self-rename is ignored
+  recordRenamedSlugAlias('toko-x', 'toko-x', session);
+  assert.equal(resolveRenamedSlugAlias('toko-x', session), null);
 });

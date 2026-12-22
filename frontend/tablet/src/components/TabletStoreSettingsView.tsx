@@ -544,10 +544,8 @@ export function TabletOperationalHoursBuilder({
   onToggleShowHours?: (show: boolean) => void;
 }) {
   const parsedData = useMemo(() => parseOperationalHours(value), [value]);
-  const [timezone, setTimezone] = useState<string>(parsedData.timezone || 'WIB');
-  const [days, setDays] = useState<Record<string, DaySchedule>>(
-    parsedData.days || DEFAULT_OPERATIONAL_HOURS.days!
-  );
+  const timezone = parsedData.timezone || 'WIB';
+  const days = parsedData.days || DEFAULT_OPERATIONAL_HOURS.days!;
 
   const emitUpdate = (newTz: string, newDays: Record<string, DaySchedule>) => {
     const resultObj: OperationalHoursData = {
@@ -560,7 +558,6 @@ export function TabletOperationalHoursBuilder({
   };
 
   const handleTzChange = (newTz: string) => {
-    setTimezone(newTz);
     emitUpdate(newTz, days);
   };
 
@@ -742,7 +739,6 @@ export function TabletOperationalHoursBuilder({
                             ...days,
                             [day]: { ...currentSched, open: e.target.value }
                           };
-                          setDays(updatedDays);
                           emitUpdate(timezone, updatedDays);
                         }}
                       />
@@ -764,7 +760,6 @@ export function TabletOperationalHoursBuilder({
                             ...days,
                             [day]: { ...currentSched, close: e.target.value }
                           };
-                          setDays(updatedDays);
                           emitUpdate(timezone, updatedDays);
                         }}
                       />
@@ -782,7 +777,6 @@ export function TabletOperationalHoursBuilder({
                           status: nextStatus
                         }
                       };
-                      setDays(updatedDays);
                       emitUpdate(timezone, updatedDays);
                     }}
                     style={{
@@ -988,12 +982,19 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   });
 
   // Slug check state
-  const [settingsSlug, setSettingsSlug] = useState<string>(() => (storeSlug || '').toLowerCase());
+  const normalizedStoreSlug = (storeSlug || '').toLowerCase();
+  const [settingsSlug, setSettingsSlug] = useState<string>(() => normalizedStoreSlug);
   const [slugRemoteCheck, setSlugRemoteCheck] = useState<{
     slug: string;
     status: 'available' | 'taken' | 'idle';
     message: string;
   } | null>(null);
+  const [prevNormalizedStoreSlug, setPrevNormalizedStoreSlug] = useState<string>(normalizedStoreSlug);
+  if (prevNormalizedStoreSlug !== normalizedStoreSlug) {
+    setPrevNormalizedStoreSlug(normalizedStoreSlug);
+    setSettingsSlug(normalizedStoreSlug);
+    setSlugRemoteCheck(null);
+  }
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
 
   // Custom domain state
@@ -1082,7 +1083,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     };
   }, [storeSlug, token]);
 
-  const normalizedStoreSlug = (storeSlug || '').toLowerCase();
   const normalizedSettingsSlug = settingsSlug.trim().toLowerCase();
 
   const { slugCheckStatus, slugCheckMessage } = useMemo<{
@@ -1115,8 +1115,18 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/check-slug/${encodeURIComponent(clean)}`);
-        const data = await res.json();
         if (cancelled) return;
+        if (!res.ok) {
+          setSlugRemoteCheck({ slug: clean, status: 'idle', message: '' });
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (cancelled || !data) {
+          if (!cancelled) {
+            setSlugRemoteCheck({ slug: clean, status: 'idle', message: '' });
+          }
+          return;
+        }
         if (data.available) {
           setSlugRemoteCheck({ slug: clean, status: 'available', message: 'Tautan tersedia!' });
         } else {
@@ -1282,6 +1292,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;
+          setShowSlugConfirmModal(false);
           setSettingsSlug(newSlug);
           try {
             localStorage.setItem('catavor_active_slug', newSlug);

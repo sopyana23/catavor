@@ -1767,6 +1767,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                   {/* TAB 4: ZONA BERBAHAYA */}
                   {profileSubTab === 'danger' && (
                       <DangerZoneSettingsView
+                        key={storeSlug || 'none'}
                         currentStore={
                           (storeSlug
                             ? (userStores && userStores.find(s => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||

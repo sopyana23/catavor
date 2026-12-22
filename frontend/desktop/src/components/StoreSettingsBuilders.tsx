@@ -263,12 +263,8 @@ export function OperationalHoursBuilder({
 }) {
   const parsedData = useMemo(() => parseOperationalHours(value), [value]);
 
-  const [timezone, setTimezone] = useState<string>(parsedData.timezone || 'WIB');
-
-  // Custom 7 Days state
-  const [days, setDays] = useState<Record<string, DaySchedule>>(
-    parsedData.days || DEFAULT_OPERATIONAL_HOURS.days!
-  );
+  const timezone = parsedData.timezone || 'WIB';
+  const days = parsedData.days || DEFAULT_OPERATIONAL_HOURS.days!;
 
   // Helper to emit JSON updates to parent
   const emitUpdate = (newTz: string, newDays: Record<string, DaySchedule>) => {
@@ -282,7 +278,6 @@ export function OperationalHoursBuilder({
   };
 
   const handleTzChange = (newTz: string) => {
-    setTimezone(newTz);
     emitUpdate(newTz, days);
   };
 
@@ -458,7 +453,6 @@ export function OperationalHoursBuilder({
                     value={currentSched.open} 
                     onChange={(e) => {
                       const updatedDays = { ...days, [day]: { ...currentSched, open: e.target.value } };
-                      setDays(updatedDays);
                       emitUpdate(timezone, updatedDays);
                     }} 
                   />
@@ -469,7 +463,6 @@ export function OperationalHoursBuilder({
                     value={currentSched.close} 
                     onChange={(e) => {
                       const updatedDays = { ...days, [day]: { ...currentSched, close: e.target.value } };
-                      setDays(updatedDays);
                       emitUpdate(timezone, updatedDays);
                     }} 
                   />
@@ -482,7 +475,6 @@ export function OperationalHoursBuilder({
                 onClick={() => {
                   const newStatus = isClosed ? 'open' as const : 'closed' as const;
                   const updatedDays = { ...days, [day]: { ...currentSched, status: newStatus } };
-                  setDays(updatedDays);
                   emitUpdate(timezone, updatedDays);
                 }}
                 style={{ 

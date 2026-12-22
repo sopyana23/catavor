@@ -201,7 +201,8 @@ export function checkIsStoreSuspended(targetSlug?: string | null): boolean {
     if (settingsRaw) {
       try {
         const parsed = JSON.parse(settingsRaw);
-        if (parsed && (Boolean(parsed.is_suspended) || parsed.dormancy_status === 'suspended')) return true;
+        const parsedSlug = typeof parsed?.slug === 'string' ? parsed.slug.toLowerCase() : '';
+        if (parsed && (!slug || !parsedSlug || parsedSlug === slug) && (Boolean(parsed.is_suspended) || parsed.dormancy_status === 'suspended')) return true;
       } catch { }
     }
     const storesRaw = localStorage.getItem('catavor_stores');

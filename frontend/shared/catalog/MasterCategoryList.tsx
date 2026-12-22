@@ -12,11 +12,12 @@ interface Props {
   kind: string;
   revision: string;
   device: 'desktop' | 'tablet' | 'mobile';
+  storeSlug?: string | null;
   onRename: (name: string) => void;
   onDelete: (name: string) => void;
 }
 
-export function MasterCategoryList({ kind, revision, device, onRename, onDelete }: Props) {
+export function MasterCategoryList({ kind, revision, device, storeSlug, onRename, onDelete }: Props) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(device === 'mobile' ? 6 : device === 'tablet' ? 8 : 10);
@@ -24,10 +25,11 @@ export function MasterCategoryList({ kind, revision, device, onRename, onDelete 
   const search = useRef<HTMLInputElement>(null);
   const desktop = device === 'desktop';
 
+  const normalizedSlug = (storeSlug || '').trim().toLowerCase();
   const request = useMemo(() => ({
     params: new URLSearchParams({ type: kind, q: query.trim(), page: String(page), limit: String(limit) }),
-    revision, retry,
-  }), [kind, query, page, limit, revision, retry]);
+    revision, retry, slug: normalizedSlug,
+  }), [kind, query, page, limit, revision, retry, normalizedSlug]);
   const [response, setResponse] = useState<{ request: typeof request; data?: CategoryPage }>();
   const result = response?.request === request ? response.data : undefined;
   const failed = response?.request === request && !result;
@@ -36,7 +38,12 @@ export function MasterCategoryList({ kind, revision, device, onRename, onDelete 
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch('/api/stores/master-categories?' + request.params, { signal: controller.signal });
+        const headers: Record<string, string> = {};
+        if (request.slug) headers['X-Store-Slug'] = request.slug;
+        const res = await fetch('/api/stores/master-categories?' + request.params, {
+          signal: controller.signal,
+          headers,
+        });
         if (!res.ok) throw new Error();
         const data: CategoryPage = await res.json();
         if (!controller.signal.aborted) setResponse({ request, data });

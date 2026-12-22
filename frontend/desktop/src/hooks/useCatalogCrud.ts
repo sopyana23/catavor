@@ -436,9 +436,7 @@ export function useCatalogCrudState(ctx: {
   const [prevEffectiveSlug, setPrevEffectiveSlug] = useState(effectiveSettingsSlug);
   if (prevEffectiveSlug !== effectiveSettingsSlug) {
     setPrevEffectiveSlug(effectiveSettingsSlug);
-    if (effectiveSettingsSlug && (!settingsSlug || slugCheckStatus === 'current')) {
-      setSettingsSlug(effectiveSettingsSlug);
-    }
+    setSettingsSlug(effectiveSettingsSlug);
   }
   const slugValidationKey = `${cleanSettingsSlug}::${effectiveSettingsSlug}`;
   const [prevSlugValidationKey, setPrevSlugValidationKey] = useState(slugValidationKey);
@@ -455,8 +453,20 @@ export function useCatalogCrudState(ctx: {
       const timer = setTimeout(async () => {
         try {
           const res = await fetch(`${API_BASE}/check-slug/${encodeURIComponent(cleanSettingsSlug)}`);
-          const data = await res.json();
           if (cancelled) return;
+          if (!res.ok) {
+            setSlugCheckStatus('idle');
+            setSlugCheckMessage('');
+            return;
+          }
+          const data = await res.json().catch(() => null);
+          if (cancelled || !data) {
+            if (!cancelled) {
+              setSlugCheckStatus('idle');
+              setSlugCheckMessage('');
+            }
+            return;
+          }
           if (data.available) {
             setSlugCheckStatus('available');
             setSlugCheckMessage('Tautan tersedia!');
@@ -465,7 +475,10 @@ export function useCatalogCrudState(ctx: {
             setSlugCheckMessage(data.message || 'Tautan sudah digunakan oleh katalog lain.');
           }
         } catch {
-          if (!cancelled) setSlugCheckStatus('idle');
+          if (!cancelled) {
+            setSlugCheckStatus('idle');
+            setSlugCheckMessage('');
+          }
         }
       }, 350);
   
@@ -482,18 +495,24 @@ export function useCatalogCrudState(ctx: {
   const [prevCustomDomain, setPrevCustomDomain] = useState(storeQuota?.custom_domain);
   if (prevCustomDomain !== storeQuota?.custom_domain) {
     setPrevCustomDomain(storeQuota?.custom_domain);
-    if (storeQuota?.custom_domain) {
-      setCustomDomainInput(storeQuota.custom_domain);
-    }
+    setCustomDomainInput(storeQuota?.custom_domain || '');
   }
-  const [dismissedAboutOnboarding, setDismissedAboutOnboarding] = useState<boolean>(() => {
-      try {
-        const slug = getStoreSlug() || 'default';
-        return localStorage.getItem(`catavor_about_onboarding_dismissed_${slug}`) === 'true';
-      } catch {
-        return false;
-      }
-    });
+  const activeOnboardingSlug = (storeSlug || getStoreSlug() || 'default').toLowerCase();
+  const readOnboardingDismissed = (slug: string) => {
+    try {
+      return localStorage.getItem(`catavor_about_onboarding_dismissed_${slug}`) === 'true';
+    } catch {
+      return false;
+    }
+  };
+  const [dismissedAboutOnboarding, setDismissedAboutOnboarding] = useState<boolean>(() =>
+    readOnboardingDismissed(activeOnboardingSlug)
+  );
+  const [prevOnboardingSlug, setPrevOnboardingSlug] = useState<string>(activeOnboardingSlug);
+  if (prevOnboardingSlug !== activeOnboardingSlug) {
+    setPrevOnboardingSlug(activeOnboardingSlug);
+    setDismissedAboutOnboarding(readOnboardingDismissed(activeOnboardingSlug));
+  }
   const showAboutOnboarding = useMemo(() => {
       if (dismissedAboutOnboarding) return false;
       const loc = settingsForm.about_location || (settings as any)?.about_location || '';

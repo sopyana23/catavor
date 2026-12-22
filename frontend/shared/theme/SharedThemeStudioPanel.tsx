@@ -185,7 +185,11 @@ const STUDIO_TABS: ReadonlyArray<{
   { id: 'layout', label: 'Tata Letak', shortLabel: 'Layout', Icon: LayoutGrid },
 ];
 
-export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
+export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = (props) => {
+  return <SharedThemeStudioPanelInner key={props.storeSlug || 'none'} {...props} />;
+};
+
+const SharedThemeStudioPanelInner: React.FC<SharedThemeStudioPanelProps> = ({
   mobileEditor: MobileEditor,
   formFactor,
   storeTitle,

@@ -3429,6 +3429,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
 
               {adminTab === 'analytics' && (
                   <AnalyticsPage
+                    key={storeSlug || 'none'}
                     analyticsData={analyticsData}
                     loading={analyticsLoading}
                     period={analyticsPeriod}
@@ -3459,6 +3460,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
 
               {adminTab === 'settings' && (
                   <DesktopMerchantSettingsView
+                    key={String((settings as any)?.id || storeSlug || 'none')}
                     authFetch={authFetch}
                     fetchMyQuota={fetchMyQuota}
                     handleCoverUpload={handleCoverUpload}
@@ -3498,6 +3500,8 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
               {adminTab === "categories" && (
                 <div style={{ marginTop: "0.25rem" }} className="animate-fade-in">
                   <DesktopCategoryTaxonomyManager
+                    key={storeSlug || 'none'}
+                    storeSlug={storeSlug}
                     catalogMetrics={catalogMetrics}
                     faunas={faunas}
                     getCategoryOptionsForType={getCategoryOptionsForType}
@@ -3657,6 +3661,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
 
               {adminTab === 'help' && (
                   <DesktopMerchantHelpView
+                    key={storeSlug || 'none'}
                     adminUser={adminUser}
                     csatComment={csatComment}
                     csatHoverRating={csatHoverRating}
@@ -3733,6 +3738,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
               {adminTab === 'subscription' && (
                 <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
                   <SubscriptionPage
+                    key={storeSlug || 'none'}
                     currentQuota={storeQuota}
                     plans={subscriptionPlans}
                     settings={{ ...settings, ...platformSettings }}

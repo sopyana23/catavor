@@ -15,6 +15,7 @@ export interface TabletMerchantCategoriesViewProps {
   newCustomCategoryInput: any;
   products: any;
   saving: any;
+  storeSlug?: string | null;
   setMasterCategoryContextTab: any;
   setNewCustomCategoryInput: any;
   setRenameMasterModalData: any;
@@ -29,6 +30,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
   masterCategoryContextTab,
   newCustomCategoryInput,
   saving,
+  storeSlug,
   setMasterCategoryContextTab,
   setNewCustomCategoryInput,
   setRenameMasterModalData,
@@ -199,7 +201,8 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                 </div>
               </div>
               <MasterCategoryList
-                key={masterCategoryContextTab}
+                key={`${storeSlug || 'none'}:${masterCategoryContextTab}`}
+                storeSlug={storeSlug}
                 kind={masterCategoryContextTab}
                 device="tablet"
                 revision={JSON.stringify(activeCategories)}

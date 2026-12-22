@@ -17,7 +17,7 @@ import { getStoredRegistrationToken, sendRegistrationOtpApi, clearStoredRegistra
 import { validateStoreSettingsFields, safeParseArrayJson, type SocialLinkInput, type AboutCardInput, focusFieldByKey, validateCreateStoreFields, validateProfileNameField, validateFirstPasswordFields, validateLoginFields } from '../../../shared/validation/commonFormValidation';
 import { resolveOrUploadDeferredImage, rollbackUploadedStorageObject, stageDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import { parseModerationCase } from '../utils/mobileAppHelpers';
-import { buildFreshStoreSettingsSeed, clearCatalogChooserNotice, hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
+import { buildFreshStoreSettingsSeed, clearCatalogChooserNotice, hasPendingCatalogChooserNotice, recordRenamedSlugAlias, replaceUrlAfterModalClose } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
@@ -1495,8 +1495,8 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           theme_config: store.theme_config || settingsForm.theme_config || null,
           timezone: store.timezone || settingsForm.timezone || DEFAULT_TIMEZONE,
         }
-        setSettings(updated)
-        setSettingsForm(updated)
+        setSettings((prev: any) => ({ ...(prev || {}), ...updated }))
+        setSettingsForm((prev: any) => ({ ...(prev || {}), ...updated }))
         setShowSlugConfirmModal(false);
 
         try {
@@ -1518,22 +1518,39 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
 
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;
+          recordRenamedSlugAlias(currentNormalized, newSlug);
           if (data.authenticated || data.slug_changed) {
             try {
               markClientSessionActive();
             } catch { }
             setToken(COOKIE_SESSION_MARKER);
           }
+          apiClient.invalidate();
+          invalidateStoreProfileCache(currentNormalized);
+          invalidateStoreProfileCache(newSlug);
+          if (ctx.mobileLastLoadedSlugRef) {
+            ctx.mobileLastLoadedSlugRef.current = newSlug.toLowerCase();
+          }
           setStoreSlug(newSlug);
           const updatedStores = (userStores || []).map((s: any) => s.id === store.id ? { ...s, slug: newSlug } : s);
           setUserStores(updatedStores);
+          const currentUserId = adminUser?.id;
+          if (adminUser) {
+            const nextUser = { ...adminUser, store_slug: newSlug };
+            try { localStorage.setItem('catavor_user', JSON.stringify(nextUser)); } catch { }
+            ctx.setAdminUser?.(nextUser);
+          }
           try {
+            if (currentUserId) {
+              saveUserActiveSlug(currentUserId, newSlug);
+              broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug, token: COOKIE_SESSION_MARKER });
+            }
             localStorage.setItem('catavor_active_slug', newSlug);
             sessionStorage.setItem('catavor_active_slug_selected', newSlug);
             localStorage.setItem('catavor_stores', JSON.stringify(updatedStores));
             const currentPath = window.location.pathname;
-            const updatedPath = currentPath.replace(new RegExp(`^/${currentNormalized}\\b`), `/${newSlug}`);
-            window.history.replaceState({}, '', updatedPath || `/${newSlug}/admin?tab=settings`);
+            const updatedPath = currentPath.replace(new RegExp(`^/${currentNormalized}\\b`, 'i'), `/${newSlug}`);
+            replaceUrlAfterModalClose(updatedPath && updatedPath !== currentPath ? `${updatedPath}${window.location.search}` : `/${newSlug}/admin/settings`);
           } catch { }
           showToast(`Tautan toko berhasil diperbarui ke catavor.com/${newSlug}!`);
         } else {
@@ -1707,8 +1724,32 @@ export async function runHandleSwitchStore(ctx: Record<string, any>, targetSlug:
         const newTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
         applyMerchantAdminTheme();
         const switchedSeed = buildFreshStoreSettingsSeed(data.active_store, targetSlug, newTheme);
-        setSettings((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
-        setSettingsForm((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
+        setSettings(switchedSeed);
+        setSettingsForm(switchedSeed);
+        try {
+          localStorage.setItem(`catavor_store_${targetSlug.toLowerCase()}`, JSON.stringify(switchedSeed));
+          localStorage.setItem('catavor_settings', JSON.stringify(switchedSeed));
+          sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+          sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+          sessionStorage.removeItem('catavor_active_notification_id');
+          sessionStorage.removeItem('catavor_active_notification_data');
+        } catch { }
+        ctx.setPendingStoreLogo?.(null);
+        ctx.setPendingStoreCover?.(null);
+        ctx.setSettingsFieldErrors?.({});
+        ctx.setSettingsSuccess?.(null);
+        ctx.setShowSlugConfirmModal?.(false);
+        ctx.setStoreQuota?.(null);
+        ctx.setAnalyticsData?.(null);
+        ctx.setCatalogMetrics?.(null);
+        ctx.setTickets?.([]);
+        ctx.setSelectedTicket?.(null);
+        ctx.setInitialSubscriptionOrders?.(null);
+        ctx.setInitialProofOrder?.(null);
+        ctx.setInitialProofUrl?.(null);
+        ctx.setInlineStoreWaNumber?.('');
+        ctx.setInlineStoreWaError?.(null);
+        ctx.resetCrudState?.();
         setFaunas?.([]);
         setServerAdminItems?.(null);
         setServerCatalogItems?.([]);
@@ -2410,12 +2451,27 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
         const newTheme = data.store?.store_theme || createStoreForm.store_theme || 'navy';
         applyMerchantAdminTheme();
         const freshSeed = buildFreshStoreSettingsSeed(data.store, newSlug, newTheme);
-        setSettings?.((prev: any) => ({ ...(prev || {}), ...freshSeed }));
-        setSettingsForm((prev: any) => ({ ...(prev || {}), ...freshSeed }));
+        setSettings?.(freshSeed);
+        setSettingsForm(freshSeed);
         try {
           localStorage.setItem(`catavor_store_${newSlug.toLowerCase()}`, JSON.stringify(freshSeed));
           localStorage.setItem('catavor_settings', JSON.stringify(freshSeed));
+          sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+          sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+          sessionStorage.removeItem('catavor_active_notification_id');
+          sessionStorage.removeItem('catavor_active_notification_data');
         } catch { }
+        ctx.setPendingStoreLogo?.(null);
+        ctx.setPendingStoreCover?.(null);
+        ctx.setSettingsFieldErrors?.({});
+        ctx.setSettingsSuccess?.(null);
+        ctx.setShowSlugConfirmModal?.(false);
+        ctx.setStoreQuota?.(null);
+        ctx.setAnalyticsData?.(null);
+        ctx.setCatalogMetrics?.(null);
+        ctx.setTickets?.([]);
+        ctx.setSelectedTicket?.(null);
+        ctx.resetCrudState?.();
         setFaunas?.([]);
         setServerAdminItems?.(null);
         setServerCatalogItems?.([]);

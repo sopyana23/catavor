@@ -223,7 +223,11 @@ function formatDateShort(iso?: string): string {
   return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
+export const MerchantAdsView: React.FC<MerchantAdsViewProps> = (props) => {
+  return <MerchantAdsViewInner key={(props.storeSlug || resolveActiveStoreSlugFromEnv() || 'none').toLowerCase()} {...props} />;
+};
+
+const MerchantAdsViewInner: React.FC<MerchantAdsViewProps> = ({
   token,
   storeSlug,
   products = [],

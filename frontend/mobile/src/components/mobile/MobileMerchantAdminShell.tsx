@@ -2437,7 +2437,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               )}
 
                               {(adminSubTab === 'settings' || adminSubTab === 'profile' || adminSubTab === 'audit_logs' || adminSubTab === 'policies') && (
-                                  <MobileMerchantSettingsView ctx={ctx} />
+                                  <MobileMerchantSettingsView key={String((settings as any)?.id || storeSlug || 'none')} ctx={ctx} />
                               )}
 
                               {adminSubTab === 'notifications' && (
@@ -2445,12 +2445,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               )}
 
                               {adminSubTab === 'help' && (
-                                  <MobileMerchantHelpView ctx={ctx} />
+                                  <MobileMerchantHelpView key={storeSlug || 'none'} ctx={ctx} />
                               )}
 
                               {adminSubTab === 'analytics' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
                                   <AnalyticsPage
+                                    key={storeSlug || 'none'}
                                     analyticsData={analyticsData}
                                     loading={analyticsLoading}
                                     period={analyticsPeriod}
@@ -2477,6 +2478,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               {adminSubTab === 'subscription' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
                                   <SubscriptionPage
+                                    key={storeSlug || 'none'}
                                     currentQuota={storeQuota}
                                     plans={subscriptionPlans}
                                     settings={settings}
@@ -2532,6 +2534,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               {adminSubTab === 'share' && (
                                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', width: '100%', paddingBottom: '30px' }}>
                                   <QRCodeMobileSubPage
+                                    key={storeSlug || 'none'}
                                     onBack={() => {
                                       setAdminSubTab('menu');
                                       const slug = getStoreSlug();

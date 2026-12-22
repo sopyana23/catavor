@@ -230,6 +230,8 @@ export function buildFreshStoreSettingsSeed(
   defaultTimezone: string = 'Asia/Jakarta',
 ) {
   const slug = storePayload?.slug || fallbackSlug;
+  const rawAboutCards = storePayload?.about_cards;
+  const rawSocialLinks = storePayload?.social_links;
   return {
     id: storePayload?.id,
     slug,
@@ -239,27 +241,156 @@ export function buildFreshStoreSettingsSeed(
     whatsapp_number: storePayload?.whatsapp_number || '',
     store_slogan: storePayload?.store_slogan || 'Memudahkan pelanggan menjelajahi produk dan informasi bisnis.',
     promo_banner: storePayload?.promo_banner || '',
+    articles_enabled: storePayload?.articles_enabled !== undefined ? String(storePayload.articles_enabled) : '0',
     about_title: storePayload?.about_title || '',
     about_slogan: storePayload?.about_slogan || '',
     about_description: storePayload?.about_description || '',
-    about_cards: '',
+    about_cards: typeof rawAboutCards === 'string' ? rawAboutCards : (Array.isArray(rawAboutCards) ? JSON.stringify(rawAboutCards) : ''),
     about_location: storePayload?.about_location || '',
     about_hours: storePayload?.about_hours || '',
-    show_hours: false,
+    show_hours: storePayload?.show_hours !== undefined ? Boolean(storePayload.show_hours) : false,
     about_disclaimer: storePayload?.about_disclaimer || '',
-    social_links: '',
+    social_links: typeof rawSocialLinks === 'string' ? rawSocialLinks : (Array.isArray(rawSocialLinks) ? JSON.stringify(rawSocialLinks) : ''),
     official_website: storePayload?.official_website || '',
     store_title: storePayload?.store_title || slug || 'Catavor',
     store_logo_url: storePayload?.store_logo_url || '',
+    store_cover_url: storePayload?.store_cover_url || '',
+    store_cover_position: storePayload?.store_cover_position || 'center',
     store_theme: storePayload?.store_theme || fallbackTheme || 'navy',
+    theme_config: storePayload?.theme_config ?? null,
+    custom_domain: storePayload?.custom_domain || '',
+    custom_domain_status: storePayload?.custom_domain_status || '',
     timezone: storePayload?.timezone || defaultTimezone,
     default_is_comments_enabled: '0',
     default_require_comment_approval: '0',
     default_require_comment_email: '0',
     default_verify_comment_email_domain: '0',
-    dormancy_status: 'active',
-    is_suspended: false,
-    suspension_reason: 'none',
-    dormancy_suspended_at: '',
+    dormancy_status: storePayload?.dormancy_status || 'active',
+    is_suspended: Boolean(storePayload?.is_suspended || storePayload?.dormancy_status === 'suspended'),
+    suspension_reason: storePayload?.suspension_reason || 'none',
+    dormancy_suspended_at: storePayload?.dormancy_suspended_at || '',
+    is_blacklisted: Boolean(storePayload?.is_blacklisted),
   };
+}
+
+/**
+ * Replace the active browser URL safely when a modal using `useModalBackHandler`
+ * is closing in the same turn. Calling `history.replaceState` while the modal's
+ * dummy entry is still on top overwrites only that dummy entry, so the ensuing
+ * `history.back()` cleanup snaps the URL back to the stale pre-modal path
+ * (e.g. an old renamed store slug that now returns 404).
+ */
+export function replaceUrlAfterModalClose(targetUrl: string): void {
+  if (typeof window === 'undefined' || !targetUrl) return;
+  const apply = () => {
+    try {
+      window.history.replaceState(window.history.state, '', targetUrl);
+    } catch {
+      // Ignore history API restrictions
+    }
+  };
+  if (window.history.state?.__catavor_modal) {
+    let applied = false;
+    const onPop = () => {
+      if (applied) return;
+      applied = true;
+      window.removeEventListener('popstate', onPop);
+      apply();
+    };
+    window.addEventListener('popstate', onPop, { once: true });
+    window.setTimeout(() => {
+      if (applied) return;
+      applied = true;
+      window.removeEventListener('popstate', onPop);
+      apply();
+    }, 120);
+    return;
+  }
+  apply();
+}
+
+const SLUG_ALIAS_MAP_KEY = 'catavor_slug_aliases';
+
+function readSlugAliasMap(storage: Storage | null = getDefaultSessionStorage()): Record<string, string> {
+  if (!storage) return {};
+  try {
+    const raw = storage.getItem(SLUG_ALIAS_MAP_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordRenamedSlugAlias(
+  oldSlug: string,
+  newSlug: string,
+  storage: Storage | null = getDefaultSessionStorage(),
+): void {
+  const cleanOld = (oldSlug || '').trim().toLowerCase();
+  const cleanNew = (newSlug || '').trim().toLowerCase();
+  if (!storage || !cleanOld || !cleanNew || cleanOld === cleanNew) return;
+  try {
+    const map = readSlugAliasMap(storage);
+    // Re-point any earlier alias that pointed to cleanOld directly to cleanNew
+    for (const [k, v] of Object.entries(map)) {
+      if (v === cleanOld) {
+        map[k] = cleanNew;
+      }
+    }
+    // Avoid trivial self-cycle if user renames back to a previous slug
+    delete map[cleanNew];
+    map[cleanOld] = cleanNew;
+    storage.setItem(SLUG_ALIAS_MAP_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function resolveRenamedSlugAlias(
+  slug: string | null | undefined,
+  storage: Storage | null = getDefaultSessionStorage(),
+): string | null {
+  const clean = (slug || '').trim().toLowerCase();
+  if (!clean) return null;
+  const map = readSlugAliasMap(storage);
+  if (!map[clean]) return null;
+  const seen = new Set<string>([clean]);
+  let cur = clean;
+  while (map[cur]) {
+    const next = String(map[cur]).trim().toLowerCase();
+    if (!next || seen.has(next)) break;
+    seen.add(next);
+    cur = next;
+  }
+  return cur !== clean ? cur : null;
+}
+
+/**
+ * If the current browser pathname starts with a previously renamed store slug,
+ * rewrite that segment in-place to the canonical new slug and return the new slug.
+ */
+export function rewriteRenamedSlugInCurrentUrl(
+  rawSlug: string | null | undefined,
+  storage: Storage | null = getDefaultSessionStorage(),
+): string | null {
+  const clean = (rawSlug || '').trim().toLowerCase();
+  const canonical = resolveRenamedSlugAlias(clean, storage);
+  if (!canonical) return rawSlug || null;
+  if (typeof window !== 'undefined') {
+    try {
+      const currentPath = window.location.pathname;
+      const re = new RegExp(`^/(u/)?${clean}(?=/|$)`, 'i');
+      if (re.test(currentPath)) {
+        const updatedPath = currentPath.replace(re, `/$1${canonical}`);
+        if (updatedPath !== currentPath) {
+          window.history.replaceState(window.history.state, '', `${updatedPath}${window.location.search}${window.location.hash}`);
+        }
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+  }
+  return canonical;
 }

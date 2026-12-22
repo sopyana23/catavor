@@ -43,6 +43,7 @@ const TabletAuthGatesView = lazyWithRetry(() => import('../views/TabletAuthGates
 export const TabletFullWorkspaceApp: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => getClientSessionMarker() || '');
   const [currentUser, setCurrentUser] = useState<UserRBACInfo | null>(() => readSafeLocalJson('catavor_user', null));
+  const [slugAliases, setSlugAliases] = useState<Record<string, string>>({});
   const handleUnauthorizedRef = useRef<(msg?: string, redirectUrl?: string) => void>(() => {});
 
   const {
@@ -363,10 +364,18 @@ export const TabletFullWorkspaceApp: React.FC = () => {
       }
     }
 
+    const resolvedMerchantKey = isCatalogChooser
+      ? 'chooser'
+      : (() => {
+          const slug = (activeSlug || merchantSlug || 'none').toLowerCase();
+          return slugAliases[slug] || slug;
+        })();
+
     return (
       <ErrorBoundary sectionName="Panel Admin Toko">
         <MerchantPageBoundary fallback={createPortal(initializingGateNode, document.body)}>
           <TabletMerchantAdmin
+          key={resolvedMerchantKey}
           token={token}
           currentUser={currentUser}
           storeSlug={isCatalogChooser ? '' : (activeSlug || merchantSlug || '')}
@@ -379,6 +388,15 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           }}
           onViewPublicCatalog={() => navigateTo(activeSlug ? buildPreviewStorePath(activeSlug) : '/')}
           onThemeChange={handleThemeChange}
+          onSlugChanged={(newSlug) => {
+            if (newSlug) {
+              const cleanNew = newSlug.toLowerCase();
+              if (resolvedMerchantKey && resolvedMerchantKey !== 'chooser' && resolvedMerchantKey !== 'none') {
+                setSlugAliases(prev => ({ ...prev, [cleanNew]: resolvedMerchantKey }));
+              }
+              setActiveSlug(cleanNew);
+            }
+          }}
           initialProofUrl={initialProofUrl}
           initialOrders={initialSubscriptionOrders}
         />

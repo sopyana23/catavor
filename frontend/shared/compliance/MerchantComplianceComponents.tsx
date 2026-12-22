@@ -824,6 +824,15 @@ export const MerchantSuspendTimelineCard: React.FC<{
   isDark?: boolean;
   onComplianceLoaded?: (data: MerchantComplianceData) => void;
   onOpenAppealChat?: (ticketNumber: string) => void;
+}> = (props) => {
+  return <MerchantSuspendTimelineCardInner key={props.storeSlug || 'none'} {...props} />;
+};
+
+const MerchantSuspendTimelineCardInner: React.FC<{
+  storeSlug?: string | null;
+  isDark?: boolean;
+  onComplianceLoaded?: (data: MerchantComplianceData) => void;
+  onOpenAppealChat?: (ticketNumber: string) => void;
 }> = ({ storeSlug, isDark = false, onComplianceLoaded, onOpenAppealChat }) => {
   const [comp, setComp] = useState<MerchantComplianceData | null>(null);
 

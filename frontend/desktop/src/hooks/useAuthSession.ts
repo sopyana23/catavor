@@ -18,6 +18,7 @@ import { doesQuotaEventMatchActiveSlug, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS, FOCUS_
 import {
   hasPendingCatalogChooserNotice,
   purgeDeletedCatalogClientState,
+  rewriteRenamedSlugInCurrentUrl,
 } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { resolveSubscriptionSubViewFromLocation } from '../../../shared/subscription/planHelpers';
@@ -1133,6 +1134,19 @@ export function useAuthSession(ctx: {
                 setLoading(false);
                 setIsAppInitializing(false);
                 return true;
+              }
+              if (errCode !== 'STORE_BANNED') {
+                const renamedSlug = rewriteRenamedSlugInCurrentUrl(missingSlug);
+                if (renamedSlug && renamedSlug.toLowerCase() !== String(missingSlug || '').toLowerCase()) {
+                  setError(null);
+                  desktopLastLoadedSlugRef.current = renamedSlug.toLowerCase();
+                  setStoreSlug(renamedSlug);
+                  setShowStoreSwitcherModal(false);
+                  setLoading(false);
+                  setIsAppInitializing(false);
+                  await loadData(renamedSlug);
+                  return true;
+                }
               }
               const reason: 'not_found' | 'deleted' = errCode === 'STORE_BANNED' ? 'not_found' : 'not_found';
               const notice = purgeDeletedCatalogClientState({
@@ -2424,6 +2438,9 @@ export function useAuthSession(ctx: {
         setToken,
         setStoreSlug,
         setUserStores,
+        setAdminUser,
+        adminUser,
+        desktopLastLoadedSlugRef,
       });
     };
 

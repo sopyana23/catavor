@@ -14,6 +14,9 @@ import {
   hasPendingCatalogChooserNotice,
   purgeDeletedCatalogClientState,
   readCatalogChooserNotice,
+  recordRenamedSlugAlias,
+  replaceUrlAfterModalClose,
+  rewriteRenamedSlugInCurrentUrl,
   saveCatalogChooserNotice,
   type CatalogChooserNotice,
 } from '../../../shared/store/catalogLifecycleSync';
@@ -104,6 +107,7 @@ export interface TabletMerchantAdminProps {
   onTokenUpdate?: (newToken: string) => void;
   onViewPublicCatalog: () => void;
   onThemeChange?: (newTheme: string, newThemeConfig?: Record<string, unknown> | null) => void;
+  onSlugChanged?: (newSlug: string) => void;
   initialProofUrl?: string | null;
   initialOrders?: any[];
 }
@@ -118,6 +122,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   onTokenUpdate,
   onViewPublicCatalog,
   onThemeChange,
+  onSlugChanged,
   initialProofUrl = null,
   initialOrders = []
 }) => {
@@ -345,7 +350,19 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     let cachedThemeConfig: Record<string, unknown> | null = null;
     if (typeof localStorage !== 'undefined') {
       try {
-        const raw = (storeSlug && localStorage.getItem(`catavor_store_${storeSlug.toLowerCase()}`)) || localStorage.getItem('catavor_settings');
+        const raw =
+          (storeSlug && localStorage.getItem(`catavor_store_${storeSlug.toLowerCase()}`)) ||
+          (() => {
+            const fallback = localStorage.getItem('catavor_settings');
+            if (!fallback) return null;
+            try {
+              const p = JSON.parse(fallback);
+              const ps = typeof p?.slug === 'string' ? p.slug.toLowerCase() : '';
+              return !storeSlug || !ps || ps === storeSlug.toLowerCase() ? fallback : null;
+            } catch {
+              return null;
+            }
+          })();
         if (raw) {
           const parsed = JSON.parse(raw);
           cachedLogo = parsed.store_logo_url || parsed.logo_url || '';
@@ -641,6 +658,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           }
           const lastErr = getLastStoreProfileError(cleanMissing);
           const isBannedStore = Boolean(explicitBannedMessage || lastErr?.code === 'STORE_BANNED');
+          if (!isBannedStore) {
+            const renamedSlug = rewriteRenamedSlugInCurrentUrl(cleanMissing);
+            if (renamedSlug && renamedSlug !== cleanMissing) {
+              missingStoreRecoveringRef.current = false;
+              window.location.replace(window.location.pathname + window.location.search + window.location.hash);
+              return;
+            }
+          }
 
           purgeDeletedCatalogClientState({
             deletedSlug: cleanMissing,
@@ -5696,7 +5721,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 2: KATEGORI ETALASE (Category Taxonomy Manager - Desktop Parity)
             =================================================================== */}
         {activeTab === 'categories' && (
-          <TabletMerchantCategoriesView getCategoryOptionsForType={getCategoryOptionsForType} handleAddMasterOption={handleAddMasterOption} handleOpenDeleteMasterOption={handleOpenDeleteMasterOption} isNarrowScreen={isNarrowScreen} isNavExpanded={isNavExpanded} masterCategoryContextTab={masterCategoryContextTab} newCustomCategoryInput={newCustomCategoryInput} products={products} saving={saving} setMasterCategoryContextTab={setMasterCategoryContextTab} setNewCustomCategoryInput={setNewCustomCategoryInput} setRenameMasterModalData={setRenameMasterModalData} />
+          <TabletMerchantCategoriesView key={storeSlug || 'none'} storeSlug={storeSlug} getCategoryOptionsForType={getCategoryOptionsForType} handleAddMasterOption={handleAddMasterOption} handleOpenDeleteMasterOption={handleOpenDeleteMasterOption} isNarrowScreen={isNarrowScreen} isNavExpanded={isNavExpanded} masterCategoryContextTab={masterCategoryContextTab} newCustomCategoryInput={newCustomCategoryInput} products={products} saving={saving} setMasterCategoryContextTab={setMasterCategoryContextTab} setNewCustomCategoryInput={setNewCustomCategoryInput} setRenameMasterModalData={setRenameMasterModalData} />
       )}
 
         {/* ===================================================================
@@ -5749,6 +5774,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             =================================================================== */}
         {activeTab === 'settings' && (
           <TabletStoreSettingsView
+            key={String(storeSettings?.id || storeSlug || 'none')}
             storeSlug={storeSlug}
             token={token}
             quota={quota}
@@ -5766,20 +5792,58 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             onRefreshQuota={() => fetchQuota(true)}
             onViewPublicCatalog={onViewPublicCatalog}
             onUnauthorized={onUnauthorized}
-            onSlugChanged={(_newSlug) => {
+            onSlugChanged={(newSlug) => {
+              const cleanNew = (newSlug || '').trim().toLowerCase();
+              const cleanOld = (storeSlug || '').trim().toLowerCase();
+              if (cleanNew && cleanNew !== cleanOld) {
+                recordRenamedSlugAlias(cleanOld, cleanNew);
+                invalidateStoreProfileCache(cleanOld);
+                invalidateStoreProfileCache(cleanNew);
+                setStoreSettings(prev => ({ ...prev, slug: cleanNew }));
+                const nextStores = userStoresRef.current.map(s =>
+                  s.slug?.toLowerCase() === cleanOld ? { ...s, slug: cleanNew } : s
+                );
+                setUserStores(nextStores);
+                try {
+                  localStorage.setItem('catavor_stores', JSON.stringify(nextStores));
+                  localStorage.setItem('catavor_active_slug', cleanNew);
+                  sessionStorage.setItem('catavor_active_slug_selected', cleanNew);
+                  const rawUser = localStorage.getItem('catavor_user');
+                  if (rawUser) {
+                    const parsedUser = JSON.parse(rawUser);
+                    const updatedUser = { ...parsedUser, store_slug: cleanNew };
+                    localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
+                    if (parsedUser?.id) {
+                      localStorage.setItem(`catavor_active_slug_${parsedUser.id}`, cleanNew);
+                    }
+                  }
+                  const currentPath = window.location.pathname;
+                  const updatedPath = currentPath.replace(new RegExp(`^/${cleanOld}\\b`, 'i'), `/${cleanNew}`);
+                  replaceUrlAfterModalClose(updatedPath && updatedPath !== currentPath ? `${updatedPath}${window.location.search}` : `/${cleanNew}/admin?tab=settings`);
+                } catch {}
+                if (onSlugChanged) {
+                  onSlugChanged(cleanNew);
+                  return;
+                }
+              }
               fetchStoreProfile(true);
             }}
             onTokenUpdate={onTokenUpdate}
             onStoreUpdated={(updated) => {
+              const updatedSlug = (updated?.slug || '').trim().toLowerCase();
+              const isSlugRename = Boolean(updatedSlug && updatedSlug !== (storeSlug || '').toLowerCase());
               setStoreSettings(prev => ({
                 ...prev,
+                ...(updatedSlug ? { slug: updatedSlug } : {}),
                 ...(updated.store_logo_url || updated.logo_url ? { logo_url: updated.store_logo_url || updated.logo_url } : {}),
                 ...(updated.name || updated.store_title ? { name: updated.name || updated.store_title } : {}),
                 ...(updated.store_theme ? { store_theme: updated.store_theme } : {}),
                 ...(updated.theme_config !== undefined ? { theme_config: updated.theme_config } : {}),
               }));
-              fetchStoreProfile(true);
-              fetchUserStores(true);
+              if (!isSlugRename) {
+                fetchStoreProfile(true);
+                fetchUserStores(true);
+              }
             }}
             handleUploadImage={handleUploadImage}
           />

@@ -17,6 +17,7 @@ export interface DesktopCategoryTaxonomyManagerProps {
   handleDeleteMasterOption: (field: any, val: string) => any;
   masterCategoryContextTab: ItemCategoryType;
   newClassInput: any;
+  storeSlug?: string | null;
   setMasterCategoryContextTab: FlexibleSetter;
   setNewClassInput: FlexibleSetter;
   setRenameMasterModalData: FlexibleSetter;
@@ -28,6 +29,7 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
   handleDeleteMasterOption,
   masterCategoryContextTab,
   newClassInput,
+  storeSlug,
   setMasterCategoryContextTab,
   setNewClassInput,
   setRenameMasterModalData
@@ -123,7 +125,8 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
               </button>
             </div>
         <MasterCategoryList
-          key={masterCategoryContextTab}
+          key={`${storeSlug || 'none'}:${masterCategoryContextTab}`}
+          storeSlug={storeSlug}
           kind={masterCategoryContextTab}
           device="desktop"
           revision={JSON.stringify(activeCategories)}
