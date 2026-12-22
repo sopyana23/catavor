@@ -990,7 +990,29 @@ export function useAuthSession(ctx: {
               try {
                 const u = JSON.parse(rawUser);
                 if (String(u?.id) === String(event.userId)) {
+                  apiClient.invalidate();
+                  invalidateStoreProfileCache();
+                  desktopLastLoadedSlugRef.current = '';
+                  try {
+                    sessionStorage.removeItem('catavor_merchant_active_ticket');
+                    sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+                    sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+                    sessionStorage.removeItem('catavor_active_desktop_notification_id');
+                    sessionStorage.removeItem('catavor_active_desktop_notification_data');
+                  } catch {}
                   setAdminUser(u);
+                  setFaunas?.([]);
+                  fwdRef.current?.setServerAdminItems?.([]);
+                  fwdRef.current?.setServerCatalogItems?.([]);
+                  ctx.setSelectedFauna?.(null);
+                  ctx.setIsDetailActive?.(false);
+                  setStoreQuota?.(null);
+                  setCatalogMetrics?.(null);
+                  setPendingStoreLogo?.(null);
+                  setPendingStoreCover?.(null);
+                  setSettingsFieldErrors?.({});
+                  setSettingsSuccess?.(null);
+                  setShowSlugConfirmModal?.(false);
                   setStoreSlug(event.slug);
                   loadDataRef.current(event.slug);
                   showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
@@ -1035,22 +1057,23 @@ export function useAuthSession(ctx: {
     };
   const syncMasterOptionsFromStore = (storePayload: any) => {
       if (!storePayload) return;
-      if (storePayload.master_categories) {
-        setMasterCategories(() => {
-          const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+      setMasterCategories(() => {
+        const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+        const rawMap = storePayload.master_categories;
+        if (rawMap && typeof rawMap === 'object') {
           (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
-            const storeList = storePayload.master_categories[type];
+            const storeList = rawMap[type];
             if (Array.isArray(storeList) && storeList.length > 0) {
               merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type] || []), ...storeList]));
             }
           });
-          return merged;
-        });
-      }
-      if (storePayload.master_classes) setMasterClasses(storePayload.master_classes);
-      if (storePayload.master_habitats) setMasterHabitats(storePayload.master_habitats);
-      if (storePayload.master_statuses) setMasterStatuses(storePayload.master_statuses);
-      if (storePayload.master_shipping_coverages) setMasterShippingCoverages(storePayload.master_shipping_coverages);
+        }
+        return merged;
+      });
+      setMasterClasses(Array.isArray(storePayload.master_classes) && storePayload.master_classes.length > 0 ? storePayload.master_classes : ['Ikan Hias', 'Mamalia', 'Mamalia Kecil', 'Reptil']);
+      setMasterHabitats(Array.isArray(storePayload.master_habitats) && storePayload.master_habitats.length > 0 ? storePayload.master_habitats : ['Air Tawar', 'Air Laut', 'Darat']);
+      setMasterStatuses(Array.isArray(storePayload.master_statuses) && storePayload.master_statuses.length > 0 ? storePayload.master_statuses : ['Tersedia (For Sale)', 'Habis Terjual (Sold Out)', 'Terbatas (Limited)']);
+      setMasterShippingCoverages(Array.isArray(storePayload.master_shipping_coverages) && storePayload.master_shipping_coverages.length > 0 ? storePayload.master_shipping_coverages : ['Bisa Kirim se-Indonesia', 'Pulau Jawa Saja', 'Ambil Sendiri di Toko (No Shipping)']);
     };
   const loadData = async (overrideSlug?: string) => {
       const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';

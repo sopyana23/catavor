@@ -1063,7 +1063,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       const urlParams = new URLSearchParams(window.location.search);
       const parts = path.split('/').filter(Boolean);
       const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
-      const hasStoredTicket = Boolean(sessionStorage.getItem('catavor_merchant_active_ticket'));
+      const hasStoredTicket = Boolean(sessionStorage.getItem('catavor_merchant_active_ticket_id'));
       if (
         ['help', 'bantuan', 'support', 'tickets', 'chat'].includes(rawTabParam) ||
         urlParams.get('ticket') ||

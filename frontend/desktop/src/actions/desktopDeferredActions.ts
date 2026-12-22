@@ -2635,7 +2635,7 @@ export async function runFetchTicketDetails(ticketId: number | string, ctx: any)
           return mapped;
         });
 
-        sessionStorage.setItem('catavor_merchant_active_ticket', String(mapped.id));
+        sessionStorage.setItem('catavor_merchant_active_ticket_id', String(mapped.id));
         try {
           sessionStorage.setItem('catavor_merchant_active_ticket_data', JSON.stringify(mapped));
         } catch {}

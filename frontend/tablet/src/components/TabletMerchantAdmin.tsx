@@ -146,6 +146,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     );
   }, [initialStoreSlug, initialOpenStoreChooser, currentUser]);
 
+  const storeSlugRef = useRef(storeSlug);
+  const tabletProfileReqSeqRef = useRef(0);
+  const tabletMetricsReqSeqRef = useRef(0);
+  const tabletCategoriesReqSeqRef = useRef(0);
+  const tabletSubOrdersReqSeqRef = useRef(0);
+  const tabletTicketsReqSeqRef = useRef(0);
+  const tabletTicketDetailReqSeqRef = useRef(0);
+  useLayoutEffect(() => {
+    storeSlugRef.current = storeSlug;
+  });
+
   // Centralized authenticated fetch with automatic 401 session eviction (matching admin pengelola standard)
   const authFetchDepsRef = useRef({ token, onUnauthorized, onLogout });
   useLayoutEffect(() => {
@@ -1085,8 +1096,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchStoreProfile = useCallback(async (forceRefresh: boolean = false) => {
     if (!storeSlug) return;
+    const reqSlug = storeSlug;
+    const reqSeq = ++tabletProfileReqSeqRef.current;
     try {
-      const data = await fetchStoreProfileDeduped(storeSlug, token, forceRefresh);
+      const data = await fetchStoreProfileDeduped(reqSlug, token, forceRefresh);
+      if (reqSeq !== tabletProfileReqSeqRef.current || reqSlug !== storeSlugRef.current) return;
       if (data) {
         const newTheme = data.store_theme || 'navy';
         setStoreSettings({
@@ -1766,15 +1780,18 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchCatalogMetrics = useCallback(async () => {
     if (!storeSlug) return;
+    const reqSlug = storeSlug;
+    const reqSeq = ++tabletMetricsReqSeqRef.current;
     try {
-      const res = await fetch(`/api/u/${encodeURIComponent(storeSlug)}/catalog-metrics?view=merchant`, {
+      const res = await fetch(`/api/u/${encodeURIComponent(reqSlug)}/catalog-metrics?view=merchant`, {
         headers: {
-          'X-Store-Slug': storeSlug,
+          'X-Store-Slug': reqSlug,
           'Accept': 'application/json'
         }
       });
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== tabletMetricsReqSeqRef.current || reqSlug !== storeSlugRef.current) return;
         if (json.success && json.data) {
           setCatalogMetrics(json.data);
         }
@@ -2199,11 +2216,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // 3. MASTER CATEGORIES ACTIONS (Two-Tier Data Architecture)
   // =========================================================================
   const fetchCategories = useCallback(async () => {
+    const reqSlug = storeSlug;
+    const reqSeq = ++tabletCategoriesReqSeqRef.current;
     try {
-      const endpoint = storeSlug ? `/api/u/${storeSlug}/categories` : '/api/categories';
+      const endpoint = reqSlug ? `/api/u/${reqSlug}/categories` : '/api/categories';
       const res = await fetch(endpoint, { headers: getHeaders() });
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== tabletCategoriesReqSeqRef.current || reqSlug !== storeSlugRef.current) return;
         const rawList = json.data ?? json.categories;
         const list = Array.isArray(rawList) ? rawList : [];
         setCategories(list);
@@ -2835,14 +2855,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchSubscriptionOrders = useCallback(async () => {
     if (!token || isPlatformAdmin(currentUser)) return;
+    const reqSlug = storeSlug;
+    const reqSeq = ++tabletSubOrdersReqSeqRef.current;
     try {
       const res = await fetch('/api/subscription/orders', {
         headers: {
-          'X-Store-Slug': storeSlug
+          'X-Store-Slug': reqSlug
         }
       });
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== tabletSubOrdersReqSeqRef.current || reqSlug !== storeSlugRef.current) return;
         if (json.success && Array.isArray(json.data)) {
           const list = json.data;
           setSubscriptionOrders(list);
@@ -3089,14 +3112,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // 6. SUPPORT TICKETS & REAL-TIME REPLIES (core state declared above)
   // =========================================================================
   const fetchTickets = useCallback(async () => {
+    const reqSlug = storeSlug;
+    const reqSeq = ++tabletTicketsReqSeqRef.current;
     try {
       const res = await fetch('/api/support/tickets', {
         headers: {
-          'X-Store-Slug': storeSlug
+          'X-Store-Slug': reqSlug
         }
       });
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== tabletTicketsReqSeqRef.current || reqSlug !== storeSlugRef.current) return;
         const list = json.data || json.tickets || [];
         setTickets(list);
         if (list.length > 0 && !isNarrowScreen) {
@@ -3110,15 +3136,18 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchTicketDetails = useCallback(async (ticketId: number) => {
     if (!token || !ticketId) return;
+    const reqSlug = storeSlug;
+    const reqSeq = ++tabletTicketDetailReqSeqRef.current;
     setLoadingTicketDetail(true);
     try {
       const res = await fetch(`/api/support/tickets/${ticketId}`, {
         headers: {
-          'X-Store-Slug': storeSlug
+          'X-Store-Slug': reqSlug
         }
       });
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== tabletTicketDetailReqSeqRef.current || reqSlug !== storeSlugRef.current) return;
         setTicketDetails(json.data || json.ticket || null);
         // Automatically clear unread status for this ticket in local list & support ping count
         setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, unread_count: 0, has_unread: false } : t));

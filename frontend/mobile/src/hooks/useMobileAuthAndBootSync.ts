@@ -1003,7 +1003,32 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             try {
               const u = JSON.parse(rawUser);
               if (String(u?.id) === String(event.userId)) {
+                apiClient.invalidate();
+                invalidateStoreProfileCache();
+                mobileLastLoadedSlugRef.current = '';
+                try {
+                  sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+                  sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+                  sessionStorage.removeItem('catavor_active_notification_id');
+                  sessionStorage.removeItem('catavor_active_notification_data');
+                } catch { }
                 c.setAdminUser(u);
+                c.setFaunas?.([]);
+                c.setServerAdminItems?.(null);
+                c.setServerCatalogItems?.([]);
+                c.setSelectedFauna?.(null);
+                c.setIsDetailActive?.(false);
+                c.setStoreQuota?.(null);
+                c.setCatalogMetrics?.(null);
+                c.setPendingStoreLogo?.(null);
+                c.setPendingStoreCover?.(null);
+                c.setSettingsFieldErrors?.({});
+                c.setSettingsSuccess?.(null);
+                c.setShowSlugConfirmModal?.(false);
+                c.setAnalyticsData?.(null);
+                c.setTickets?.([]);
+                c.setSelectedTicket?.(null);
+                c.resetCrudState?.();
                 c.setStoreSlug(event.slug);
                 loadDataRef.current(event.slug);
                 c.showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
@@ -1049,22 +1074,23 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
 
   const syncMasterOptionsFromStore = (storePayload: any) => {
     if (!storePayload) return;
-    if (storePayload.master_categories) {
-      setMasterCategories(() => {
-        const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+    setMasterCategories(() => {
+      const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+      const rawMap = storePayload.master_categories;
+      if (rawMap && typeof rawMap === 'object') {
         (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
-          const storeList = storePayload.master_categories[type];
+          const storeList = rawMap[type];
           if (Array.isArray(storeList) && storeList.length > 0) {
             merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type as ItemCategoryType] || []), ...storeList]));
           }
         });
-        return merged;
-      });
-    }
-    if (storePayload.master_classes) setMasterClasses(storePayload.master_classes);
-    if (storePayload.master_habitats) setMasterHabitats(storePayload.master_habitats);
-    if (storePayload.master_statuses) setMasterStatuses(storePayload.master_statuses);
-    if (storePayload.master_shipping_coverages) setMasterShippingCoverages(storePayload.master_shipping_coverages);
+      }
+      return merged;
+    });
+    setMasterClasses(Array.isArray(storePayload.master_classes) && storePayload.master_classes.length > 0 ? storePayload.master_classes : ['Ikan Hias', 'Mamalia', 'Mamalia Kecil', 'Reptil']);
+    setMasterHabitats(Array.isArray(storePayload.master_habitats) && storePayload.master_habitats.length > 0 ? storePayload.master_habitats : ['Air Tawar', 'Air Laut', 'Darat']);
+    setMasterStatuses(Array.isArray(storePayload.master_statuses) && storePayload.master_statuses.length > 0 ? storePayload.master_statuses : ['Tersedia (For Sale)', 'Habis Terjual (Sold Out)', 'Terbatas (Limited)']);
+    setMasterShippingCoverages(Array.isArray(storePayload.master_shipping_coverages) && storePayload.master_shipping_coverages.length > 0 ? storePayload.master_shipping_coverages : ['Bisa Kirim se-Indonesia', 'Pulau Jawa Saja', 'Ambil Sendiri di Toko (No Shipping)']);
   };
 
   // Load Data
