@@ -1,3 +1,4 @@
+import { PolicyHeading } from './PolicyHeading';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useMobileBottomSheetPhysics } from '../admin/useMobileBottomSheetPhysics';
 import { interpolatePlatformText } from '../platform/companyProfile';
@@ -39,25 +40,25 @@ async function readPolicy(key: Policy, load: Props['loadReader'], signal: AbortS
   const summary = doc.summary === fallback?.summary ? '' : doc.summary;
   const resolve = (text: string) => interpolatePlatformText(text, settings);
   const inline = (text: string) => reader.renderPolicyInlineMarkdown(resolve(text));
-  return <>
-    <h3>{resolve(record.title || doc.title)}</h3>
-    {record.version && <small>Versi {record.version}</small>}
+  const content = <>
     {summary && <p>{inline(summary)}</p>}
     {doc.articles.map((article, i) => (
       <section key={i}>
         {article.number && <strong>{article.number}</strong>}
-        {article.heading && <h4>{inline(article.heading.replace(/^#+\s*/, ''))}</h4>}
+        {article.heading && <h3>{inline(article.heading.replace(/^#+\s*/, ''))}</h3>}
         {reader.renderPolicyArticleContent(resolve(article.content))}
         {!!article.highlights?.length && <ul>{article.highlights.map((item, j) => <li key={j}>{inline(item)}</li>)}</ul>}
       </section>
     ))}
   </>;
+  return { title: resolve(record.title || doc.title), version: typeof record.version === 'string' ? record.version : undefined, content };
 }
 
 function PolicyDialog({ policy, loadReader, interceptBack, mobile = false, close }: Props & { policy: Policy; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [body, setBody] = useState<React.ReactNode>(null);
+  const [publication, setPublication] = useState<Awaited<ReturnType<typeof readPolicy>> | null>(null);
+  const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { surfaceStyle, dragHandlers, dismissSmoothly } = useMobileBottomSheetPhysics(mobile, true, close);
 
@@ -77,13 +78,10 @@ function PolicyDialog({ policy, loadReader, interceptBack, mobile = false, close
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    readPolicy(policy, loadReader, signal).then(content => {
-      if (!signal.aborted) setBody(content);
+    readPolicy(policy, loadReader, signal).then(result => {
+      if (!signal.aborted) setPublication(result);
     }).catch(() => {
-      if (!signal.aborted) setBody(<div role="alert">
-        <p>Dokumen belum dapat dimuat. Periksa koneksi Anda dan coba lagi.</p>
-        <button type="button" onClick={() => { setBody(null); setAttempt(n => n + 1); }}>Coba lagi</button>
-      </div>);
+      if (!signal.aborted) setFailed(true);
     });
     return () => controller.abort();
   }, [policy, loadReader, attempt]);
@@ -93,9 +91,16 @@ function PolicyDialog({ policy, loadReader, interceptBack, mobile = false, close
       style={mobile ? { ...surfaceStyle, position: 'fixed' } : undefined}
       onCancel={e => { e.preventDefault(); dismissSmoothly(); }}
       onClick={e => { if (e.target === e.currentTarget) dismissSmoothly(); }}>
-      <header {...(mobile ? dragHandlers : {})}><h2 id={titleId}>{labels[policy]}</h2></header>
+      <header {...(mobile ? dragHandlers : {})}>
+        <PolicyHeading id={titleId} policy={policy} title={publication?.title} version={publication?.version} />
+      </header>
       <div className="reg-doc-body" tabIndex={0}>
-        {body ?? <p role="status">Memuat dokumen…</p>}
+        {publication ? publication.content : failed ? (
+          <div role="alert">
+            <p>Dokumen belum dapat dimuat. Periksa koneksi Anda dan coba lagi.</p>
+            <button type="button" onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Coba lagi</button>
+          </div>
+        ) : <p role="status">Memuat dokumen…</p>}
       </div>
       <footer><button type="button" onClick={dismissSmoothly}>Tutup</button></footer>
     </dialog>
@@ -106,7 +111,7 @@ export function RegistrationPolicies({ agreementFor, ...props }: Props) {
   const [policy, setPolicy] = useState<Policy | null>(null);
   const close = useCallback(() => setPolicy(null), []);
   return <div className={agreementFor ? 'reg-policies' : 'reg-policies reg-policies-info'}>
-    {agreementFor ? <label htmlFor={agreementFor}>Saya menyetujui kedua dokumen berikut</label> : 'Sebelum mendaftar, baca kedua dokumen ini'}
+    {agreementFor ? <label htmlFor={agreementFor}>Saya menyetujui ketentuan dan kebijakan Catavor.</label> : 'Silakan baca ketentuan dan kebijakan Catavor sebelum mendaftar.'}
     <div>
       <button type="button" aria-haspopup="dialog" onClick={() => setPolicy('terms')}>{labels.terms}</button>
       <button type="button" aria-haspopup="dialog" onClick={() => setPolicy('privacy')}>{labels.privacy}</button>

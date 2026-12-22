@@ -1,3 +1,4 @@
+import { PolicyHeading } from '../../../../shared/auth/PolicyHeading';
 import { AlertTriangle, Download, ExternalLink, ShieldCheck, Edit3, Info, Sparkles, CheckCircle2, SlidersHorizontal, Check, Search, X, Store, Package, Share2, ChevronRight, LogOut, Archive, ShieldAlert, Layers, ArrowUpDown, Shield, Scale, MessageCircle, Save, Trash2, HardDriveDownload, FileSpreadsheet, FileCode, Loader2, Sun, Moon } from 'lucide-react';
 import { isDarkThemeName } from '../../../../shared/theme/merchantAdminTheme';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
@@ -674,12 +675,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   margin: '0 auto 0.75rem auto'
                 }}
               />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={18} strokeWidth={1.75} style={{ color: 'var(--primary-strong, var(--primary))' }} />
-                <span id="mobile-quick-policy-title" style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
-                </span>
-              </div>
+              <PolicyHeading id="mobile-quick-policy-title" policy={showQuickPolicyModal} title={policies[showQuickPolicyModal]?.title} version={policies[showQuickPolicyModal]?.version} />
             </div>
 
             <div
@@ -704,7 +700,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 onClick={closeQuickPolicySheet}
                 style={{ minHeight: '46px', padding: '0.7rem 1rem', fontSize: '0.84rem', fontWeight: 800, borderRadius: '0.65rem' }}
               >
-                Saya Mengerti &amp; Tutup
+                Tutup
               </button>
             </div>
           </div>

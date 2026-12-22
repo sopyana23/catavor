@@ -1,3 +1,4 @@
+import { PolicyHeading } from '../../../shared/auth/PolicyHeading';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useEffect } from 'react';
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared/reporting/reportReasons';
@@ -337,19 +338,13 @@ Terima kasih.`;
             style={{ width: '100%', maxWidth: '680px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', borderRadius: '1.25rem', overflow: 'hidden', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-lg)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
           >
             <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-deep)' }}>
-              <div>
-                <h3 id="catavor-policy-modal-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {policies[activePolicyModal].title}
-                </h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--status-info-text)', background: 'rgba(56, 189, 248, 0.12)', padding: '0.15rem 0.6rem', borderRadius: '999px', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
-                    Dokumen Resmi
-                  </span>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                    Terakhir diperbarui: {formatPolicyEffectiveDate(policies[activePolicyModal].effective_date || (policies[activePolicyModal] as any).updated_at)}
-                  </span>
-                </div>
-              </div>
+              <PolicyHeading
+                id="catavor-policy-modal-title"
+                policy={activePolicyModal}
+                title={policies[activePolicyModal].title}
+                version={policies[activePolicyModal].version}
+                updated={formatPolicyEffectiveDate(policies[activePolicyModal].effective_date || policies[activePolicyModal].updated_at)}
+              />
               <button 
                 type="button"
                 aria-label="Tutup dokumen kebijakan"
@@ -372,7 +367,7 @@ Terima kasih.`;
                 onClick={() => setActivePolicyModal(null)} 
                 style={{ background: 'var(--primary)', color: 'var(--on-primary)', padding: '0.5rem 1.35rem', fontSize: '0.82rem', borderRadius: '0.5rem' }}
               >
-                Tutup & Mengerti
+                Tutup
               </button>
             </div>
           </div>
@@ -382,12 +377,7 @@ Terima kasih.`;
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowQuickPolicyModal(null)}>
           <div role="dialog" aria-modal="true" aria-labelledby="catavor-quick-policy-modal-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '560px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={20} style={{ color: 'var(--primary)' }} />
-                <span id="catavor-quick-policy-modal-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
-                </span>
-              </div>
+              <PolicyHeading id="catavor-quick-policy-modal-title" policy={showQuickPolicyModal} title={policies[showQuickPolicyModal]?.title} version={policies[showQuickPolicyModal]?.version} />
               <button type="button" aria-label="Tutup dialog kebijakan" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <X size={18} />
               </button>
@@ -399,7 +389,7 @@ Terima kasih.`;
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-light)' }}>
               <button type="button" className="btn-primary" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'var(--primary)', color: 'var(--on-primary)', width: 'auto', padding: '0.6rem 1.35rem', fontSize: '0.85rem', fontWeight: 700, borderRadius: '0.5rem' }}>
-                Saya Mengerti &amp; Tutup
+                Tutup
               </button>
             </div>
           </div>

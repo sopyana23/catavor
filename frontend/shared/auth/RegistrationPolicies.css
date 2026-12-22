@@ -15,11 +15,10 @@
 .reg-doc[open] { display: flex; flex-direction: column; }
 .reg-doc::backdrop { background: rgb(15 23 42 / 54%); }
 .reg-doc header, .reg-doc footer { padding: 16px 24px; flex: none; }
-.reg-doc header { border-bottom: 1px solid #e2e8f0; }
-.reg-doc h2 { margin: 0; font-size: 1.1rem; }
+.reg-doc header { border-bottom: 1px solid #e2e8f0; --text-primary: #1e293b; --text-secondary: #475569; --primary: #1d4ed8; }
 .reg-doc-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   padding: 20px 24px; font-size: .9375rem; line-height: 1.7; overflow-wrap: anywhere; }
-.reg-doc-body h3, .reg-doc-body h4 { margin: 0 0 6px; line-height: 1.4; }
+.reg-doc-body h3 { font-size: 1rem; margin: 0 0 6px; line-height: 1.4; }
 .reg-doc-body ul { padding-inline-start: 1.3em; }
 .reg-doc-body > p { margin-block: 12px; }
 .reg-doc-body section { margin-top: 22px; }
@@ -28,8 +27,9 @@
 .reg-doc button { min-height: 44px; padding: 0 24px; border: none; border-radius: 10px;
   font: inherit; font-weight: 600; cursor: pointer; background: #1d4ed8; color: white; }
 .reg-doc-sheet { margin: auto 0 0; width: 100%; border-radius: 20px 20px 0 0; }
-.reg-doc-sheet header { touch-action: none; text-align: center; padding-top: 10px; }
+.reg-doc-sheet header { touch-action: none; padding: 10px 16px 14px; }
 .reg-doc-sheet header::before { content: ''; display: block; margin: 0 auto 12px; width: 40px; height: 4px; border-radius: 4px; background: #cbd5e1; }
+.reg-doc-body > section:first-child { margin-top: 0; }
 .reg-doc-sheet footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .reg-doc-sheet button { width: 100%; }
 .reg-doc-sheet .reg-doc-body, .reg-doc-sheet footer { padding-inline: 16px; }
