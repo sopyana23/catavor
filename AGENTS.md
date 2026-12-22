@@ -2,6 +2,14 @@
 
 This document defines the core architecture, navigation principles, and engineering standards for the Catavor platform (Desktop & Mobile). All agents and developers working on this codebase must adhere strictly to these rules.
 
+## Graphify untuk pekerjaan kode dan arsitektur
+
+- Jalankan Graphify dari root repositori untuk mencakup backend, ketiga frontend, dan modul bersama. Di PowerShell, gunakan `$g = (Get-Command graphify -ErrorAction SilentlyContinue).Source` dan jika kosong gunakan `$g = "$HOME/.local/bin/graphify.exe"`.
+- Sebelum menelusuri kode, bandingkan commit pada bagian Graph Freshness di `graphify-out/GRAPH_REPORT.md` dengan `git rev-parse --short HEAD`. Jika tertinggal atau ada perubahan kode lokal yang belum terindeks, jalankan `& $g update .`. Jika grafik belum ada, jalankan `& $g extract . --code-only`.
+- Mulai penelusuran dengan `& $g query "<pertanyaan>"`. Gunakan `affected`, `path`, atau `explain` sesuai kebutuhan. Konfirmasi temuan pada kode sumber, terutama untuk CSS, pengujian, dan relasi hasil inferensi.
+- Setelah mengubah kode, jalankan `& $g update .` sebelum menyerahkan hasil. Periksa status perintah dan uji kueri pada simbol yang terdampak. Jika ada commit atau merge, periksa kembali kesesuaian grafik dengan HEAD. Laporkan kegagalan pembaruan bila ada.
+- Simpan `graphify-out/` secara lokal. Pembaruan rutin hanya memakai AST lokal, tanpa mengirim kode ke layanan eksternal atau mengakses database produksi.
+
 ---
 
 ## Standar rilis Catavor
@@ -72,6 +80,13 @@ Detail lengkap diatur pada [.agents/rules/02_database_architecture.md](file:///c
 ---
 
 ## 6. Premium UI, Anti-AI Aesthetics & Iconography Standards (MANDATORY)
+
+### Referensi frontend Catavor
+
+- Sebelum mengubah HTML, CSS, atau JavaScript sisi klien, gunakan `modern-web-guidance` untuk mencari pola implementasi dan memeriksa aksesibilitas serta dukungan browser.
+- Untuk desain atau review visual, gunakan `awesome-design-md` dan pilih referensi `DESIGN.md` yang relevan. Sesuaikan hierarki, tipografi, dan jarak dengan token, komponen, serta aturan perangkat Catavor. Pertahankan identitas merek Catavor.
+- Cari kedua skill di `.agents/skills/` atau `~/.codex/skills/`. Jika salinan lokal belum tersedia, gunakan [panduan Google Chrome](https://github.com/GoogleChrome/modern-web-guidance) dan [koleksi VoltAgent](https://github.com/VoltAgent/awesome-design-md/tree/main/design-md).
+
 Detail lengkap diatur pada [.agents/rules/04_ui_ux_and_anti_ai_standards.md](file:///c:/MyProject/DFauna/.agents/rules/04_ui_ux_and_anti_ai_standards.md):
 1. **HARAM Menggunakan Emoji di Antarmuka Bisnis**:
    - Dilarang keras memakai karakter emoji dekoratif di judul card, tombol aksi, atau status badge.
