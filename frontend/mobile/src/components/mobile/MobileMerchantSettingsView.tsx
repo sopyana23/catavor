@@ -1161,7 +1161,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                     )}
                                                   </div>
                                                 </div>
-                                                <div style={{ display: 'flex', alignItems: 'stretch', width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden', borderRadius: '0.5rem' }}>
+                                                <div className="catavor-slug-input-group" style={{ display: 'flex', alignItems: 'stretch', width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden', borderRadius: '0.5rem', transition: 'box-shadow 150ms ease' }}>
                                                   <span style={{
                                                     flexShrink: 0,
                                                     whiteSpace: 'nowrap',

@@ -161,3 +161,20 @@ html body [data-create-store-pane="true"] :is(.form-group, [data-field-key]) inp
     outline-offset: 2px;
   }
 }
+
+/* Unified focus ring on connected slug input group (catavor.com/ + slug) so outline is never clipped mid-seam. */
+html body [data-field-key="settings_store_slug"] .catavor-slug-input-group:focus-within {
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+html body [data-field-key="settings_store_slug"] .catavor-slug-input-group > input:not([type="checkbox"], [type="radio"]):focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  html body [data-field-key="settings_store_slug"] .catavor-slug-input-group:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
