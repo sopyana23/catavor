@@ -29,6 +29,9 @@ var faviconLinkRegex = regexp.MustCompile(`(?i)<link\s+[^>]*rel=["'](?:shortcut\
 var titleTagRegex = regexp.MustCompile(`(?is)<title>.*?</title>`)
 var metaDescTagRegex = regexp.MustCompile(`(?is)<meta\s+[^>]*name=["']description["'][^>]*>`)
 
+// Version the bundled icon so link previews do not reuse the old cached image.
+const defaultPlatformLogo = "/desktop/logo.png?v=41be5d43"
+
 type spaPlatformBranding struct {
 	StoreTitle     string
 	PrimaryLogoURL string
@@ -604,8 +607,8 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	}
 
 	brandTitle, brandLogoURL, brandFaviconURL := GetPlatformBrandAssets(h.db)
-	effectiveFavicon := firstNonEmptyTrimmed(brandFaviconURL, brandLogoURL, "/desktop/logo.png")
-	effectivePlatformLogo := firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png")
+	effectiveFavicon := firstNonEmptyTrimmed(brandFaviconURL, brandLogoURL, defaultPlatformLogo)
+	effectivePlatformLogo := firstNonEmptyTrimmed(brandLogoURL, defaultPlatformLogo)
 	if effectivePlatformLogo != "" && !strings.ContainsAny(effectivePlatformLogo, "\r\n<>\"'") {
 		headBuilder.WriteString(fmt.Sprintf("\n    <meta name=\"catavor-platform-logo\" content=\"%s\" />", html.EscapeString(effectivePlatformLogo)))
 	}
@@ -615,7 +618,7 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		if normalizedPublicPath == "" {
 			normalizedPublicPath = "/"
 		}
-		ogLogo := sanitizeOGImageURL(firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png"), origin)
+		ogLogo := sanitizeOGImageURL(effectiveFavicon, origin)
 		if canonicalMetaPath, ok := canonicalPlatformPublicPaths[normalizedPublicPath]; ok && customResolved == nil {
 			canonicalURL := origin + canonicalMetaPath
 			headBuilder.WriteString(fmt.Sprintf("\n    <link rel=\"canonical\" href=\"%s\" />", html.EscapeString(canonicalURL)))
