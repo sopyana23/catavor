@@ -74,7 +74,7 @@ Detail lengkap diatur pada [.agents/rules/02_database_architecture.md](file:///c
 ## 6. Premium UI, Anti-AI Aesthetics & Iconography Standards (MANDATORY)
 Detail lengkap diatur pada [.agents/rules/04_ui_ux_and_anti_ai_standards.md](file:///c:/MyProject/DFauna/.agents/rules/04_ui_ux_and_anti_ai_standards.md):
 1. **HARAM Menggunakan Emoji di Antarmuka Bisnis**:
-   - Dilarang keras memakai karakter emoji (🚀, 🔥, ✨, 💡, 📦, dll.) di judul card, tombol aksi, atau status badge.
+   - Dilarang keras memakai karakter emoji dekoratif di judul card, tombol aksi, atau status badge.
    - Wajib gunakan **Icon Library Vektor Profesional** (Lucide React / Heroicons / clean SVG) dengan stroke konsisten (1.5–1.75px) dan palet monokrom / neutral-muted.
 2. **Anti-AI Slop & Gradien Murahan**:
    - Dilarang memakai gradien ungu-neon/cyan/magenta khas template AI generik, card glow berlebihan, atau sudut membulat ekstrem (*anti-bubble*).
@@ -92,77 +92,23 @@ Platform Catavor dibangun dengan arsitektur **Tiga Frontend Mandiri** yang masin
 3. [frontend/mobile](file:///c:/MyProject/DFauna/frontend/mobile) $\rightarrow$ Antarmuka **Mobile Native** (Breakpoint < 768px, output `public/mobile`).
 
 ### A. Prinsip Identitas Visual & Ergonomi Khas Masing-Masing Form-Factor
-Masing-masing codebase wajib memiliki filosofi tampilan dan ergonomi yang mewakili karakternya sendiri, **bukan sekadar styling responsif hasil ciutan layar**:
-1. **Desktop Native (Breakpoint $\ge$ 1024px)**:
-   - **Haram Stretched Mobile & Haram Runaway Ultra-Wide**:
-     - Dilarang melebarkan form/tombol 1 kolom ke layar lebar (>600px).
-     - Wajib memasang pembatas kontainer terukur (`max-w-7xl` / `1440px`–`1600px` dengan auto margin) agar pada monitor ultra-wide (2K / 4K / resolusi tinggi), elemen tidak membentang tak terbatas (*anti-runaway width*) yang memaksa pengguna menoleh ekstrem dari ujung kiri ke ujung kanan.
-   - **Prinsip Adaptasi Spektrum Lebar Layar Desktop**:
-     - *Desktop Standar / Compact Laptop (1024px – 1365px, misal Laptop 13"-14", 1280x800, 1366x768)*:
-       - Sidebar adaptif ramping (240px–260px) agar area konten utama tidak terhimpit (*anti-squeeze*).
-       - Grid 2 hingga 3 kolom simetris (misal katalog produk 3 kolom, kartu ringkasan metrik 3 kolom).
-       - Data table dengan scrolling horizontal halus atau kolom sekunder diringkas/collapsible agar tabel tidak terpotong kaku.
-       - Dialog overlay berupa modal proporsional (`max-w-2xl` s/d `max-w-3xl`).
-     - *Desktop Lebar & Ultra-Wide Monitor ($\ge$ 1366px – 1920px+)*:
-       - Ruang kerja penuh: Executive Sidebar (260–280px) + Top Command Bar + Dedicated Inspector Panel (panel detail samping jika diperlukan).
-       - Grid 4 kolom lapang untuk etalase katalog atau kartu metrik analitik.
-       - Comprehensive Data Table lengkap dengan seluruh kolom aksi & metadata terlihat tanpa scrolling horizontal.
-       - Dialog modal box berukuran besar (`max-w-4xl` s/d `max-w-5xl`) dengan multi-kolom form input terstruktur di dalamnya.
-   - **Lebar Tombol Proporsional**: Tombol aksi utama dilarang ditarik selebar layar (*no full-width button on wide screen*). Wajib memiliki ukuran intrinsik (`w-auto`, padding proporsional).
-   - **Dialog Centered Modal Box**: Dialog overlay berupa modal di tengah layar dengan tombol aksi di kanan bawah, bukan bottom sheet.
-2. **Tablet Native (Breakpoint 768px – 1023px)**:
-   - **Haram Squeezed Desktop & Desktop Clutter**: Dilarang keras memaksakan sidebar desktop lebar (260–280px) atau top command bar padat desktop ke layar tablet 768px–1023px, yang menyebabkan layout terhimpit (*squeezed*), kata-kata pada banner/judul terpotong 1-2 kata per baris (*broken single-word wraps*), atau komponen bertumpuk merusak tampilan. Tablet **BUKAN** desktop yang diresponsifkan atau diciutkan (*anti-squeezed desktop*). Komponen-komponen sekunder atau widget berat desktop yang berlebihan wajib dieliminasi agar tampilan tablet bernapas lega.
-   - **Prinsip Adaptasi Dual-Form-Factor Tablet (Tablet Mini vs Tablet Lebar)**:
-     - *Tablet Mini (768px – 879px, misal iPad Mini, Portrait)*:
-       - Menggunakan ergonomi Mobile sebagai referensi adaptasi keterbatasan visual.
-       - Informasi disajikan lebih ringkas & padat tanpa mengurangi esensi kelengkapan data/fitur.
-       - Dilarang memaksakan grid 3-kolom kartu (misal pricing / alur) yang memicu tumpang tindih atau teks patah 1-2 kata per baris. Wajib gunakan **Interactive Segmented Tab Switcher** (pindah kartu via 1 tap jempol), kartu list 1-kolom lapang, drawer menu toggle, dan horizontal scrollable pills.
-     - *Tablet Lebar (≥ 880px – 1023px, misal iPad Pro, Landscape)*:
-       - Menggunakan ergonomi Desktop sebagai referensi penyajian multi-kolom yang luas.
-       - Navigasi bar horizontal lengkap, grid 2–3 kolom simetris, dan 3 kartu pricing berdampingan simultan dengan *breathing room* yang proporsional.
-       - Wajib mengutamakan pola **Master-Detail Split View** (daftar ringkas di kiri 35–40%, panel inspeksi detail di kanan 60–65%) agar pengelola/pengunjung tidak bolak-balik modal/halaman.
-   - **Navigasi Tepi Ringkas**: Wajib menggunakan **Adaptive Icon-Rail (70–76px)** atau collapsible drawer ramah jangkauan jempol di tepi layar (*Thumb Resting Zone*), bukan sidebar desktop 260px.
-   - **Dialog & Overlays**: Dialog overlay menggunakan **Side Sheet** yang meluncur dari kanan atau Centered Medium Panel.
-   - **Touch Targets**: Minimal 44x44px untuk seluruh area tombol, input, dan kontrol sentuh/stylus.
-3. **Mobile Native (Breakpoint < 768px)**:
-   - **Thumb Zone & Ergonomi Sentuh**: Seluruh target sentuh minimal 44x44px. Tombol aksi utama ditempatkan pada *Sticky Bottom Action Bar*.
-   - **Prinsip Adaptasi Spektrum Lebar Layar Mobile**:
-     - *Mobile Compact / Layar Sempit (< 380px, misal iPhone SE, resolusi 320px – 375px)*:
-       - Layout **Ultra Single-Column** murni tanpa memaksakan grid 2 kolom.
-       - Tipografi adaptif: font judul diperkecil proporsional (misal 20–22px, bukan 28px) untuk mencegah pemotongan kata ganjil (*anti broken single-word wraps*).
-       - Padding horizontal ramping (12px) untuk memaksimalkan area baca dan sentuh tanpa terbuang margin.
-       - Tombol aksi pada bottom bar ditata secara vertikal terfokus atau 1 tombol utama dominan + tombol sekunder ikonik ringkas untuk mencegah tombol saling tindih (*anti-button overlap*).
-       - Badge dan status disajikan dalam label ringkas tanpa deskripsi panjang.
-     - *Mobile Standar / Layar Lebar & Tinggi (380px – 767px, misal iPhone Pro Max, Samsung Galaxy Plus/Ultra)*:
-       - Ruang horizontal lebih fleksibel: dapat menampung grid 2-kolom ringkas (seperti etalase kartu produk 2-kolom yang proporsional).
-       - Padding horizontal standar yang nyaman dan bernapas (16px – 20px).
-       - Sticky bottom bar dapat menampung tombol aksi ganda horizontal berdampingan (misal `Hubungi WhatsApp` 45% + `Pesan Sekarang` 55%).
-       - Filter dan kategori disajikan dalam deretan horizontal scrollable pills dengan indikator geser yang halus.
-   - **Layout Single-Column Vertical Flow**: Data kompleks disajikan dalam format **Card List** rapi dengan badge status yang jelas.
-   - **Dialog Overlay Bottom Sheet**: Seluruh formulir pop-up, filter, atau konfirmasi tindakan wajib menggunakan **Bottom Sheet** yang meluncur dari dasar layar (*Slide-Up Bottom Sheet*).
-   - **Haram Native Select / Dropdown Kaku di Mobile (Wajib Filter & Option Picker Bottom Sheet)**:
-     - Dilarang keras memakai HTML `<select>` kaku atau dropdown sempit desktop pada form-factor mobile.
-     - Seluruh tombol atau field yang memunculkan dropdown pilihan multi-opsi **WAJIB** membuka **Modal / Bottom Sheet khas mobile**.
-   - **Standar Wajib Interaksi & Fisika Mulus Modal Mobile (MANDATORY)**:
-     - **Fisika Drag Bebas Kaku (Anti-Stiff Motion)**:
-       - Saat drag aktif (`isDragging === true`): properti `transition` wajib `none` agar posisi sheet menempel langsung mengikuti jempol 1:1 tanpa jeda (60/120 FPS).
-       - Saat dilepas (`isDragging === false`): aktifkan kurva pegas alami Apple-style `transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)`. Dilarang memakai transisi linier kaku atau transisi lambat (>400ms).
-       - Resistansi Karet (*Rubber-Banding*): saat ditarik ke atas melebihi batas ($delta < 0$), berikan peredam elastis `delta * 0.15` s/d `0.20`, bukan dipotong kaku di 0.
-       - Ambang Batas Penutupan Responsif: drag-down $\ge 70\text{px}$ memicu penutupan sheet meluncur mulus ke bawah penuh sebelum unmount.
-     - **Isolasi Sentuhan (Touch Action Isolation)**:
-       - Drag handle bar dan header modal wajib memiliki `touchAction: 'none'` untuk mencegah konflik dengan gesture pull-to-refresh browser.
-       - Area body modal wajib memiliki `overflowY: 'auto'`, `-webkit-overflow-scrolling: 'touch'`, dan `overscrollBehavior: 'contain'` agar scroll konten tidak tembus menggeser halaman belakang.
-     - **Haram Tombol Close / 'X' di Header Modal Mobile**: Dilarang keras menaruh tombol close ("✕" atau tombol X) di header modal/bottom sheet mobile. Header harus bersih (*clean*), hanya memuat ikon vektor profesional (Lucide) dan judul/keterangan. Penutupan modal di mobile native hanya mengandalkan:
-       1. Gesture drag-down pada drag handle bar atau header modal,
-       2. Tap pada backdrop overlay (di luar area modal sheet),
-       3. Intersepsi tombol hardware/browser back (`useModalBackHandler`),
-       4. Tombol aksi yang jelas di footer jika ada (misal: "Batal", "Tutup", "Reset", "Terapkan").
-     - **Pilihan Opsi Ramah Sentuhan**: Pilihan opsi disajikan dalam touch pills / buttons (touch target $\ge 44\text{px}$) dengan indikator centang (`Check`) dan highlight warna aksen.
-     - **Haram Modal Bertumpuk di Mobile — Wajib In-Sheet Drill-Down (`MobileSheetStack`) (MANDATORY)**:
-       - Dilarang keras menumpuk Modal / Bottom Sheet kedua (beserta backdrop blur tambahan) di atas Bottom Sheet yang sudah terbuka (*anti-nested-modal stacking* & *anti-double-blur*).
-       - Seluruh Bottom Sheet formulir atau multi-langkah di `frontend/mobile` yang memuat pemilih opsi (`MobileCustomSelect`) atau sub-tampilan **WAJIB** membungkus kontennya di dalam `<MobileSheetStack isDark={...}>` (`src/components/MobileCustomSelect.tsx`) dengan `overflow: 'hidden'` pada kontainer sheet luar, sehingga pemilihan opsi bergeser secara horizontal (`translateX(-50%)`, `0.28s cubic-bezier(0.16, 1, 0.3, 1)`) di dalam **satu sheet dan satu backdrop tunggal**.
-       - Pemicu di dalam `MobileSheetStack` wajib memakai ikon `ChevronRight`, halaman opsi wajib menyediakan tombol `< Kembali` (`ChevronLeft`, touch target $\ge 44\text{px}$, tetap tanpa tombol silang di header), seluruh state input form terjaga, dan `useModalBackHandler` menangani stack secara LIFO (Back ke-1 kembali ke panel form, Back ke-2 menutup sheet).
-       - `MobileCustomSelect` yang berdiri langsung di halaman (di luar modal form) tetap membuka satu Bottom Sheet tunggal seperti biasa.
+Setiap codebase wajib menerapkan ergonomi native (bukan sekadar styling responsif hasil ciutan layar). Spesifikasi penuh ada di [.agents/rules/05_device_form_factor_standards.md](file:///c:/MyProject/DFauna/.agents/rules/05_device_form_factor_standards.md) dan [.agents/rules/06_mobile_modal_and_gesture_standards.md](file:///c:/MyProject/DFauna/.agents/rules/06_mobile_modal_and_gesture_standards.md):
+1. **Desktop Native ($\ge$ 1024px)**:
+   - Haram stretched mobile dan runaway ultra-wide (wajib kontainer terukur `max-w-7xl` / `1440px`–`1600px`).
+   - *Compact Laptop (1024–1365px)*: sidebar 240–260px, grid 2–3 kolom, tabel scroll horizontal halus/kolom sekunder ringkas, modal `max-w-2xl`–`max-w-3xl`.
+   - *Wide/Ultra-Wide ($\ge$ 1366px)*: sidebar 260–280px + top command bar + inspector panel bila perlu, grid 4 kolom, tabel lengkap, modal `max-w-4xl`–`max-w-5xl`.
+   - Tombol aksi ukuran intrinsik (`w-auto`, bukan full-width); overlay berupa centered modal box dengan aksi di kanan bawah.
+2. **Tablet Native (768px – 1023px)**:
+   - Haram squeezed desktop/sidebar 260px dan clutter berlebih; wajib Adaptive Icon-Rail (70–76px) atau collapsible drawer, Side Sheet/Centered Medium Panel, dan touch target $\ge$ 44x44px.
+   - *Tablet Mini (768–879px)*: gunakan **Interactive Segmented Tab Switcher**, card list 1 kolom, drawer menu, dan horizontal pills (jangan paksa grid 3 kolom).
+   - *Tablet Lebar (880–1023px)*: navigasi horizontal, grid 2–3 kolom simetris, dan pola **Master-Detail Split View** (35–40% kiri / 60–65% kanan).
+3. **Mobile Native (< 768px)**:
+   - Thumb zone, touch target $\ge$ 44x44px, aksi utama di *Sticky Bottom Action Bar*.
+   - *Compact (< 380px)*: ultra single-column, judul 20–22px, padding horizontal 12px, tombol bottom bar vertikal/ringkas anti-overlap.
+   - *Standar (380–767px)*: boleh grid 2 kolom ringkas, padding 16–20px, tombol bottom bar ganda berdampingan, horizontal scrollable pills.
+   - Haram HTML `<select>` kaku dan dropdown popover desktop; wajib **Slide-Up Bottom Sheet**.
+   - **Fisika modal & header bersih**: saat drag `transition: none` (1:1); saat lepas `transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)`; rubber-banding `delta * 0.15`–`0.20`; ambang tutup drag-down $\ge 70\text{px}$ sebelum unmount; `touchAction: 'none'` di handle/header dan `overscrollBehavior: 'contain'` di body. **Haram tombol `X` di header modal mobile** (tutup via drag-down, tap backdrop, `useModalBackHandler`, atau tombol aksi footer).
+   - **Haram modal bertumpuk (`MobileSheetStack`)**: Bottom Sheet form yang memuat `MobileCustomSelect` / sub-tampilan wajib dibungkus `<MobileSheetStack isDark={...}>` (`overflow: 'hidden'` pada sheet luar, slide `translateX(-50%)`, ikon pemicu `ChevronRight`, panel opsi memakai `< Kembali` `ChevronLeft` $\ge 44\text{px}$ tanpa tombol `X`, state form terjaga, LIFO `useModalBackHandler`). `MobileCustomSelect` standalone di halaman tetap membuka 1 sheet tunggal.
 
 
 ### B. Single Source of Truth & Database Consistency (MANDATORY)
@@ -171,21 +117,10 @@ Masing-masing codebase wajib memiliki filosofi tampilan dan ergonomi yang mewaki
 - **Larangan Menyenggol Kode Mobile (*Mobile Codebase Freeze*)**: Saat mengembangkan atau memutakhirkan tampilan desktop atau tablet, agen **DILARANG KERAS MENGUBAH ATAU MENYENGGOL CODEBASE `frontend/mobile`** yang sudah stabil dan sesuai, kecuali jika pengguna secara eksplisit meminta perbaikan khusus mobile.
 
 ### C. Server-Side Data Presentation & Form-Factor Specific Pagination Standard
-Seluruh penampilan data daftar (katalog, transaksi, tiket, audit log, pengguna) wajib menggunakan mekanisme **Server-Side Data Fetching** yang efisien, dengan gaya paginasi khas yang disesuaikan dengan ergonomi masing-masing device:
-1. **Desktop Native Pagination**:
-   - **Enterprise Comprehensive Data Table Pagination Bar**:
-     - Dropdown baris per halaman: `10`, `25`, `50`, `100` entri.
-     - Ringkasan data aktual: *"Menampilkan X – Y dari Z data"*.
-     - Tombol navigasi nomor halaman bernomor (`[1] [2] [3] ... [N]`), tombol `Awal`, `Sebelumnya`, `Selanjutnya`, `Akhir`.
-     - Input langsung lompat ke halaman (*Quick Jump to Page*).
-2. **Tablet Native Pagination**:
-   - **Touch-Segmented Page Bar & Master-Detail Floating Pager**:
-     - Menggunakan tombol segmented pill yang ramah sentuhan (touch target $\ge$ 44px) di bagian bawah panel Master List (`< Hal 1/8 >` atau touch-friendly pager pills).
-     - Saat berada di mode Master-Detail Split View, navigasi paginasi hanya memperbarui panel daftar item di kiri tanpa melakukan reload total pada panel detail di kanan (*isolated pane pagination*).
-     - Quick page jumper drawer untuk berpindah halaman secara cepat.
-3. **Mobile Native Pagination**:
-   - **Vertical Flow Paging (Infinite Scroll / Load More / Compact Bar)**:
-     - Menggunakan "Muat Lebih Banyak" (*Load More Button*) dengan progress counter, atau infinite scroll dengan skeleton loader halus, atau Compact 1-Line Prev-Next Bar di area bawah layar untuk menghemat ruang vertikal layar sempit.
+Daftar data (katalog, transaksi, tiket, audit log, pengguna) wajib memakai **Server-Side Data Fetching** sesuai form-factor:
+1. **Desktop Native**: Data table pagination bar (`10`/`25`/`50`/`100` per halaman, ringkasan *"Menampilkan X – Y dari Z data"*, tombol bernomor + `Awal`/`Sebelumnya`/`Selanjutnya`/`Akhir`, *Quick Jump to Page*).
+2. **Tablet Native**: Touch-segmented page bar ($\ge$ 44px, `< Hal 1/8 >` + quick page jumper drawer) dan *isolated pane pagination* di Master-Detail Split View (hanya reload panel kiri).
+3. **Mobile Native**: *Load More* dengan progress counter, infinite scroll skeleton, atau compact 1-line prev-next bar.
 
 ### D. Mandat Verifikasi Tiga Kompilasi (*Tri-Build Verification*)
 Agen **DILARANG MENGKLAIM SELESAI** jika fitur baru tidak diverifikasi di ketiga codebase. Sebelum menyatakan tugas tuntas, jalankan pengujian build:
