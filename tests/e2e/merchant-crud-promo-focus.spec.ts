@@ -192,6 +192,15 @@ test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () =
     await expect(phone).toHaveValue('0812 3456 7890');
     await phone.fill('+6281234567890');
     await expect(phone).toHaveValue('+62 812 3456 7890');
+    // Select immediately after an edit, then replace after the next paint.
+    await phone.evaluate((input: HTMLInputElement) => {
+      // React handles the edit at its root before the event reaches document.
+      document.addEventListener('input', () => input.select(), { once: true });
+    });
+    await phone.fill('081234567890');
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    await page.keyboard.insertText('+6289876543210');
+    await expect(phone).toHaveValue('+62 898 7654 3210');
     await phone.clear();
     await expect(entries).toHaveCount(initial + 1);
     await entries.last().locator('.contact-remove').click();

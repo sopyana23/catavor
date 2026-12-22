@@ -118,31 +118,27 @@ export function applyPhoneInputWithCaret(
   onCommit: (formatted: string) => void,
   options?: { strip62Prefix?: boolean }
 ): string {
-  const selStart = inputEl?.selectionStart ?? rawNextValue.length;
-  const beforeCaret = rawNextValue.slice(0, selStart).replace(/\D/g, '');
-  const digitsBeforeCaret = options?.strip62Prefix ? beforeCaret.replace(/^(?:62|0)+/, '').length : beforeCaret.length;
   const formatted = formatPhoneInputText(rawNextValue, options);
-  onCommit(formatted);
 
-  if (inputEl && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-    window.requestAnimationFrame(() => {
-      let nextPos = 0;
-      if (digitsBeforeCaret === 0 && selStart > 0 && formatted.startsWith('+')) {
-        nextPos = 1;
-      } else {
-        let seen = 0;
-        while (nextPos < formatted.length && seen < digitsBeforeCaret) {
-          if (/\d/.test(formatted[nextPos])) seen++;
-          nextPos++;
-        }
+  // Finish the edit in this input event. A later frame can collapse a new selection
+  // just before a paste, appending the replacement to the previous number.
+  if (inputEl && inputEl.value !== formatted) {
+    const start = inputEl.selectionStart;
+    inputEl.value = formatted;
+    if (start !== null) {
+      const before = rawNextValue.slice(0, start).replace(/\D/g, '');
+      const digits = options?.strip62Prefix ? before.replace(/^(?:62|0)+/, '') : before;
+      let pos = start > 0 && formatted.startsWith('+') ? 1 : 0;
+      let seen = 0;
+      while (pos < formatted.length && seen < digits.length) {
+        if (/\d/.test(formatted[pos])) seen++;
+        pos++;
       }
-      try {
-        inputEl.setSelectionRange(nextPos, nextPos);
-      } catch {
-        // Ignore on inputs that disallow programmatic selection ranges
-      }
-    });
+      inputEl.setSelectionRange(pos, pos);
+    }
   }
+
+  onCommit(formatted);
   return formatted;
 }
 
