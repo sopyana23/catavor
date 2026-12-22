@@ -932,7 +932,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       (keyMap[type] || 'terms');
 
     return (
-      <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.5rem 1.5rem 4rem 1.5rem' }}>
+      <div style={{ maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '1.5rem 2rem 4rem 2rem', boxSizing: 'border-box' }}>
         <ErrorBoundary sectionName="Kebijakan Platform">
           <React.Suspense
             fallback={

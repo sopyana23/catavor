@@ -133,9 +133,9 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
     <div
       className="animate-fade-in"
       style={{
-        padding: '0 0.5rem 3rem 0.5rem',
+        padding: '0 0 3rem 0',
         width: '100%',
-        maxWidth: '1440px',
+        maxWidth: '100%',
         margin: '0 auto',
         boxSizing: 'border-box'
       }}

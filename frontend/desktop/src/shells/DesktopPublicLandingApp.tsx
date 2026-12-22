@@ -162,7 +162,9 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
               justifyContent: 'space-between',
               padding: '0.85rem 2rem',
               maxWidth: '1280px',
+              width: '100%',
               margin: '0 auto',
+              boxSizing: 'border-box',
             }}
           >
             {isInfoOrPolicyTab ? (
@@ -335,7 +337,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         )}
 
         {PUBLIC_LANDING_POLICY_TABS.has(portalTab) && (
-          <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.5rem 1.5rem 4rem 1.5rem' }}>
+          <div style={{ maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '1.5rem 2rem 4rem 2rem', boxSizing: 'border-box' }}>
             <ErrorBoundary sectionName="Kebijakan Platform">
               <React.Suspense fallback={landingGateFallback}>
                 <PlatformPoliciesView

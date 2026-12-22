@@ -71,9 +71,11 @@ export const SharedPublicAboutContactPage: React.FC<SharedPublicAboutContactPage
   return (
     <main
       style={{
-        maxWidth: isDesktop ? '1140px' : '900px',
+        maxWidth: isDesktop ? '1280px' : '900px',
+        width: '100%',
         margin: '0 auto',
-        padding: isMobile ? '1rem 0.9rem 4rem' : '1.75rem 1.5rem 4rem',
+        padding: isMobile ? '1rem 0.9rem 4rem' : isDesktop ? '1.75rem 2rem 4rem' : '1.75rem 1.5rem 4rem',
+        boxSizing: 'border-box',
         color: '#0f172a',
         fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         display: 'flex',
