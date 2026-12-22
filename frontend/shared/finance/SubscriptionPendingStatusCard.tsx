@@ -306,8 +306,8 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: isStacked ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))',
-          gap: '0.65rem',
+          gridTemplateColumns: isStacked ? 'repeat(2, minmax(0, 1fr))' : 'minmax(255px, 1.85fr) repeat(3, minmax(0, 1fr))',
+          gap: '0.65rem 0.9rem',
           padding: isStacked ? '0.7rem 0.75rem' : '0.75rem 1rem',
           borderRadius: '0.75rem',
           backgroundColor: 'var(--bg-deep, rgba(15, 23, 42, 0.03))',
@@ -315,7 +315,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
           flex: 'none',
         }}
       >
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, gridColumn: isStacked ? '1 / -1' : 'auto' }}>
           <div style={{ fontSize: '0.68rem', color: 'var(--text-muted, #64748b)', fontWeight: 600, marginBottom: '0.15rem' }}>
             Nomor Invoice
           </div>
@@ -342,7 +342,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
           </div>
         </div>
 
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, gridColumn: isStacked ? '1 / -1' : 'auto' }}>
           <div style={{ fontSize: '0.68rem', color: 'var(--text-muted, #64748b)', fontWeight: 600, marginBottom: '0.15rem' }}>
             Status Katalog Saat Ini
           </div>

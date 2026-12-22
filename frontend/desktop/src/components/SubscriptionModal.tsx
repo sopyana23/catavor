@@ -497,9 +497,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   const openCheckout = (targetPlan: SubscriptionPlanData, type: 'upgrade' | 'renewal') => {
     if (hasActivePendingOrder) {
-      setActionError(
-        `Tagihan ${activePendingOrder.order_number} masih aktif (${isPendingVerifying ? 'dalam verifikasi Tim Finance' : 'menunggu pembayaran'}). Harap selesaikan atau tunggu verifikasi selesai sebelum memilih paket lain.`
-      );
+      setActionError(null);
       setModalView('plans');
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
