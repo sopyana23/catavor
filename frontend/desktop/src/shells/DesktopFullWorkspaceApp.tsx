@@ -62,7 +62,7 @@ const DocumentPreviewModal = lazyWithRetry(() => import('../components/DocumentP
 
 const DesktopProductCrudModal = lazyWithRetry(() => import('../views/DesktopProductCrudModal').then(m => ({ default: m.DesktopProductCrudModal })))
 
-const DesktopCreateStoreModal = lazyWithRetry(() => import('../views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
+import { DesktopCreateStoreModal } from '../views/DesktopCreateStoreModal';
 const DesktopPlatformLoginGate = lazyWithRetry(() => import('../views/DesktopPlatformLoginGate').then(m => ({ default: m.DesktopPlatformLoginGate })))
 const DesktopPublicPortalShell = lazyWithRetry(() => import('../views/DesktopPublicPortalShell').then(m => ({ default: m.DesktopPublicPortalShell })))
 const DesktopProductDetailView = lazyWithRetry(() => import('../views/DesktopProductDetailView').then(m => ({ default: m.DesktopProductDetailView })))
@@ -3576,12 +3576,35 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         switchingSlug={switchingStoreSlug}
         isFirstTimeLogin={isFirstTimeLogin}
         activeTheme={merchantAdminDataTheme}
+        isCreateStoreOpen={Boolean(showCreateStoreModal)}
+        createStoreLoading={Boolean(createStoreLoading)}
+        createStoreTitleId="desktop-create-store-title"
+        onCancelCreateStore={() => {
+          if (!createStoreLoading) setShowCreateStoreModal(false);
+        }}
+        createStoreContent={
+          <DesktopCreateStoreModal
+            embedded
+            checkCreateStoreSlug={checkCreateStoreSlug}
+            createStoreError={createStoreError}
+            createStoreFieldErrors={createStoreFieldErrors}
+            createStoreForm={createStoreForm}
+            createStoreLoading={createStoreLoading}
+            createStoreSlugChecking={createStoreSlugChecking}
+            createStoreSlugStatus={createStoreSlugStatus}
+            handleCreateStoreSubmit={handleCreateStoreSubmit}
+            reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
+            setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+            setCreateStoreForm={setCreateStoreForm}
+            setShowCreateStoreModal={setShowCreateStoreModal}
+          />
+        }
       />
       </React.Suspense>
       )}
 
-      {/* Create Store Modal */}
-      {showCreateStoreModal && (
+      {/* Create Store Modal (standalone fallback when chooser is closed) */}
+      {showCreateStoreModal && !(Boolean(token) && showStoreSwitcherModal) && (
   <React.Suspense fallback={null}>
     <DesktopCreateStoreModal
       checkCreateStoreSlug={checkCreateStoreSlug}

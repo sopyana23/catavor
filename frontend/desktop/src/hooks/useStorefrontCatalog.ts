@@ -21,7 +21,8 @@ import { API_BASE } from '../utils/apiClient';
 import { isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
 import { appendViewParam } from '../utils/authSync';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
-import { useModalBackHandler } from '../utils/navigation';
+import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
+import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
 import { isPlatformAdmin } from '../utils/rbac';
 import {
   parseCatalogFilterFromSearch,
@@ -941,9 +942,15 @@ export function useStorefrontCatalog(ctx: {
           setStoreChooserComplianceAlert(null);
         }
       };
+      const onPopStateRouteSync = (event: PopStateEvent) => {
+        if (shouldDeferCatalogPopstateToModal(event.state, hasActiveModalOverlay())) {
+          return;
+        }
+        handleRouteSync();
+      };
       handleRouteSync();
-      window.addEventListener('popstate', handleRouteSync);
-      return () => window.removeEventListener('popstate', handleRouteSync);
+      window.addEventListener('popstate', onPopStateRouteSync);
+      return () => window.removeEventListener('popstate', onPopStateRouteSync);
     }, [token, adminUser]);
   useEffect(() => {
       if (!isSuspendedAccount || view !== 'admin') return;

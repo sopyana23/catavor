@@ -50,6 +50,11 @@ export interface TabletSuspendedLockViewProps {
   isUserStoresLoading?: boolean;
   bannedStores?: BannedStoreSummary[];
   canCreateStore?: boolean;
+  isCreateStoreOpen?: boolean;
+  createStoreContent?: React.ReactNode;
+  onCancelCreateStore?: () => void;
+  createStoreLoading?: boolean;
+  createStoreTitleId?: string;
 }
 
 export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = ({
@@ -80,6 +85,11 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   isUserStoresLoading = false,
   bannedStores = [],
   canCreateStore = true,
+  isCreateStoreOpen = false,
+  createStoreContent,
+  onCancelCreateStore,
+  createStoreLoading = false,
+  createStoreTitleId,
 }) => {
   const suspensionCaseId = `SUSP-${storeSettings.id || '0'}-${(storeSlug || 'CAT').toUpperCase().slice(0, 8)}`;
   const isModerationViolation = storeSettings.suspension_reason === 'moderation_violation';
@@ -609,6 +619,11 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             loading={isUserStoresLoading}
             bannedStores={bannedStores}
             canCreateStore={canCreateStore}
+            isCreateStoreOpen={isCreateStoreOpen}
+            createStoreContent={createStoreContent}
+            onCancelCreateStore={onCancelCreateStore}
+            createStoreLoading={createStoreLoading}
+            createStoreTitleId={createStoreTitleId}
           />
         </React.Suspense>
       )}

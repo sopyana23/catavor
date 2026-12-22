@@ -1,17 +1,12 @@
 import React from 'react';
-import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
-import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
-import { deriveAutoStoreSlug } from '../../../../shared/validation/commonFormValidation';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
-import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
-import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info, Plus, Save, Store as StoreIcon, Trash2, X } from 'lucide-react';
+import { TabletCreateStoreModal } from '../../components/TabletCreateStoreModal';
+import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info, Plus, Save, Trash2, X } from 'lucide-react';
 
 const GatewayActivationSuccessModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayActivationSuccessModal })));
 const GatewayOrderTerminalModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })));
 const MFAChallengeView = React.lazy(() => import('../../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })));
-import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
-import { PUBLIC_PALETTES } from '../../../../shared/theme/storefrontThemeStudio';
 const StoreChooserModal = React.lazy(() => import('../../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })));
 const TabletSubscriptionModal = React.lazy(() => import('../../components/TabletSubscriptionModal').then(m => ({ default: m.TabletSubscriptionModal })));
 
@@ -582,356 +577,46 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         loading={Boolean(isUserStoresLoading)}
         bannedStores={bannedStores}
         canCreateStore={canCreateStore}
+        isCreateStoreOpen={Boolean(showCreateStoreModal)}
+        createStoreLoading={Boolean(createStoreLoading)}
+        createStoreTitleId="tablet-create-store-title"
+        onCancelCreateStore={handleCloseCreateStoreModal}
+        createStoreContent={
+          <TabletCreateStoreModal
+            embedded
+            adminDataTheme={adminDataTheme}
+            createStoreError={createStoreError}
+            createStoreFieldErrors={createStoreFieldErrors}
+            createStoreForm={createStoreForm}
+            createStoreLoading={Boolean(createStoreLoading)}
+            createStoreSlugChecking={Boolean(createStoreSlugChecking)}
+            createStoreSlugStatus={createStoreSlugStatus}
+            handleCloseCreateStoreModal={handleCloseCreateStoreModal}
+            handleCreateStoreSubmit={handleCreateStoreSubmit}
+            setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+            setCreateStoreForm={setCreateStoreForm}
+            reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, storeSettings?.whatsapp_number)}
+          />
+        }
       />
 </React.Suspense>
 )}
-      {showCreateStoreModal && (() => {
-        const createAdminTheme = getStoreChooserAdminTheme(adminDataTheme);
-        return (
-        <div
-          data-theme={createAdminTheme.themeId}
-          data-create-store-theme={createAdminTheme.themeId}
-          style={{
-            ...(createAdminTheme.cssVars as React.CSSProperties),
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: createAdminTheme.isLight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(5, 10, 24, 0.78)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-            fontFamily: createAdminTheme.fontFamily,
-            zIndex: 100005,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem'
-          }}
-          onClick={() => handleCloseCreateStoreModal()}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tablet-create-store-title"
-            style={{
-              width: '100%',
-              maxWidth: '520px',
-              maxHeight: '90vh',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              borderRadius: '1.15rem',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{
-              padding: '1.15rem 1.5rem',
-              borderBottom: '1px solid var(--border-light)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.75rem',
-              backgroundColor: 'var(--bg-deep)',
-              flexShrink: 0
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '10px',
-                  backgroundColor: createAdminTheme.userCardBg,
-                  color: 'var(--primary-strong, var(--primary))',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}>
-                  <StoreIcon size={20} />
-                </div>
-                <div>
-                  <h3 id="tablet-create-store-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    Buat Profil Katalog Baru
-                  </h3>
-                  <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                    Tambahkan etalase bisnis baru di bawah akun Anda
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Tutup dialog buat profil katalog"
-                disabled={createStoreLoading}
-                onClick={() => handleCloseCreateStoreModal()}
-                style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--border-light)',
-                  backgroundColor: 'var(--bg-card)',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: createStoreLoading ? 'not-allowed' : 'pointer',
-                  opacity: createStoreLoading ? 0.5 : 1,
-                  flexShrink: 0
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form id="tablet-create-store-form" noValidate onSubmit={handleCreateStoreSubmit} style={{ flex: 1, minHeight: 0, padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', overscrollBehavior: 'contain' }}>
-              {createStoreError && (
-                <div
-                  role="alert"
-                  aria-live="assertive"
-                  style={{
-                    padding: '0.75rem 0.9rem',
-                    borderRadius: '0.6rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: 'var(--status-danger-text, var(--status-closed-text, #991b1b))',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem'
-                  }}
-                >
-                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                  <span>{createStoreError}</span>
-                </div>
-              )}
-
-              <div data-field-key="create_store_store_name">
-                <label htmlFor="tablet-create-store-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Nama Katalog / Toko *
-                </label>
-                <input
-                  id="tablet-create-store-name"
-                  type="text"
-                  aria-invalid={Boolean(createStoreFieldErrors.store_name)}
-                  value={createStoreForm.store_name}
-                  onChange={(e) => {
-                    const nextName = e.target.value;
-                    setCreateStoreForm((prev: any) => {
-                      const prevAuto = deriveAutoStoreSlug(prev.store_name || '');
-                      const shouldAutoUpdateSlug = !prev.store_slug || prev.store_slug === prevAuto;
-                      const nextSlug = shouldAutoUpdateSlug ? deriveAutoStoreSlug(nextName) : prev.store_slug;
-                      return { ...prev, store_name: nextName, store_slug: nextSlug };
-                    });
-                    if (createStoreFieldErrors.store_name || createStoreFieldErrors.store_slug) {
-                      setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_name: undefined, store_slug: undefined }));
-                    }
-                  }}
-                  placeholder="Contoh: Catavor Heritage Nursery"
-                  disabled={createStoreLoading}
-                  style={{
-                    width: '100%',
-                    minHeight: '46px',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '0.6rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    boxSizing: 'border-box',
-                    ...catalogInvalidInputStyle(createStoreFieldErrors.store_name)
-                  }}
-                />
-                <CatalogFieldError message={createStoreFieldErrors.store_name} />
-              </div>
-
-              <div data-field-key="create_store_store_slug">
-                <label htmlFor="tablet-create-store-slug" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Link Username Katalog (Slug) *
-                </label>
-                <input
-                  id="tablet-create-store-slug"
-                  type="text"
-                  aria-invalid={Boolean(createStoreFieldErrors.store_slug)}
-                  value={createStoreForm.store_slug}
-                  onChange={(e) => {
-                    setCreateStoreForm((prev: any) => ({ ...prev, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }));
-                    if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_slug: undefined }));
-                  }}
-                  placeholder="contoh: nursery-jakarta"
-                  disabled={createStoreLoading}
-                  style={{
-                    width: '100%',
-                    minHeight: '46px',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '0.6rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    boxSizing: 'border-box',
-                    ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug)
-                  }}
-                />
-                <CatalogFieldError message={createStoreFieldErrors.store_slug} />
-                {createStoreSlugChecking && (
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
-                    Memeriksa ketersediaan username...
-                  </span>
-                )}
-                {!createStoreSlugChecking && createStoreSlugStatus && (
-                  <span style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 600,
-                    color: createStoreSlugStatus.available
-                      ? 'var(--status-success-text, var(--status-open-text, #065f46))'
-                      : 'var(--status-danger-text, var(--status-closed-text, #991b1b))',
-                    display: 'block',
-                    marginTop: '0.25rem'
-                  }}>
-                    {createStoreSlugStatus.message}
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="tablet-create-store-slogan" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Slogan Katalog (Opsional)
-                </label>
-                <input
-                  id="tablet-create-store-slogan"
-                  type="text"
-                  value={createStoreForm.store_slogan || ''}
-                  onChange={(e: any) => setCreateStoreForm((prev: any) => ({ ...prev, store_slogan: e.target.value }))}
-                  placeholder="Contoh: Koleksi produk pilihan dan layanan terpercaya"
-                  disabled={createStoreLoading}
-                  style={{
-                    width: '100%',
-                    minHeight: '46px',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '0.6rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-
-              <StoreWhatsAppField
-                id="tablet-create-store-whatsapp"
-                dataFieldKey="create_store_whatsapp_number"
-                surface="themed"
-                value={createStoreForm.whatsapp_number || ''}
-                onChange={(nextVal) => {
-                  setCreateStoreForm((prev: any) => ({ ...prev, whatsapp_number: nextVal }));
-                  if (createStoreFieldErrors.whatsapp_number) {
-                    setCreateStoreFieldErrors((prev: any) => ({ ...prev, whatsapp_number: undefined }));
-                  }
-                }}
-                error={createStoreFieldErrors.whatsapp_number}
-                disabled={createStoreLoading}
-                enterKeyHint="done"
-                reuseSuggestion={extractReusableStoreWhatsApp(userStores, storeSlug, storeSettings?.whatsapp_number)}
-              />
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--text-primary)' }}>
-                  Tema Visual Etalase
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
-                  {PUBLIC_PALETTES.map((th) => {
-                    const active = (createStoreForm.store_theme || 'navy') === th.id;
-                    const edge = th.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)';
-                    return (
-                      <button
-                        key={th.id}
-                        type="button"
-                        aria-pressed={active}
-                        disabled={createStoreLoading}
-                        onClick={() => setCreateStoreForm((prev: any) => ({ ...prev, store_theme: th.id }))}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0.48rem 0.65rem',
-                          borderRadius: '0.55rem',
-                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                          backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.74rem',
-                          fontWeight: active ? 700 : 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'flex-start',
-                          gap: '0.45rem',
-                          cursor: createStoreLoading ? 'not-allowed' : 'pointer'
-                        }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', padding: '2px 3px', borderRadius: '5px', backgroundColor: th.bgDeep, border: `1px solid ${edge}`, flexShrink: 0 }}>
-                          <span style={{ width: '8px', height: '8px', borderRadius: '2px', backgroundColor: th.bgCard, border: `1px solid ${edge}` }} />
-                          <span style={{ width: '9px', height: '9px', borderRadius: '9999px', backgroundColor: th.primary }} />
-                        </span>
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{th.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </form>
-
-            <div style={{
-              padding: '0.95rem 1.5rem',
-              borderTop: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-deep)',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '0.75rem',
-              flexShrink: 0
-            }}>
-              <button
-                type="button"
-                onClick={() => handleCloseCreateStoreModal()}
-                disabled={createStoreLoading}
-                style={{
-                  minHeight: '44px',
-                  padding: '0.65rem 1.25rem',
-                  borderRadius: '0.6rem',
-                  border: '1px solid var(--border-light)',
-                  backgroundColor: 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  cursor: createStoreLoading ? 'not-allowed' : 'pointer'
-                }}
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                form="tablet-create-store-form"
-                disabled={createStoreLoading || createStoreSlugChecking || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
-                style={{
-                  minHeight: '44px',
-                  padding: '0.65rem 1.35rem',
-                  borderRadius: '0.6rem',
-                  border: 'none',
-                  backgroundColor: 'var(--primary)',
-                  color: 'var(--on-primary)',
-                  fontSize: '0.85rem',
-                  fontWeight: 800,
-                  cursor: createStoreLoading || createStoreSlugChecking || (createStoreSlugStatus !== null && !createStoreSlugStatus.available) ? 'not-allowed' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem'
-                }}
-              >
-                <Plus size={16} />
-                <span>{createStoreLoading ? 'Membuat...' : 'Buat Katalog'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        );
-      })()}
+      {showCreateStoreModal && !showStoreChooserModal && (
+        <TabletCreateStoreModal
+          adminDataTheme={adminDataTheme}
+          createStoreError={createStoreError}
+          createStoreFieldErrors={createStoreFieldErrors}
+          createStoreForm={createStoreForm}
+          createStoreLoading={Boolean(createStoreLoading)}
+          createStoreSlugChecking={Boolean(createStoreSlugChecking)}
+          createStoreSlugStatus={createStoreSlugStatus}
+          handleCloseCreateStoreModal={handleCloseCreateStoreModal}
+          handleCreateStoreSubmit={handleCreateStoreSubmit}
+          setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+          setCreateStoreForm={setCreateStoreForm}
+          reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, storeSettings?.whatsapp_number)}
+        />
+      )}
       {showExportModal && (
         <div
           style={{

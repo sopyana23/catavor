@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
 import {
@@ -65,6 +65,12 @@ interface StoreChooserModalProps {
   isFirstTimeLogin?: boolean;
   activeTheme?: string;
   loading?: boolean;
+  /** In-modal drill-down: show create store form as Pane 1 inside the same modal container. */
+  isCreateStoreOpen?: boolean;
+  createStoreContent?: React.ReactNode;
+  onCancelCreateStore?: () => void;
+  createStoreLoading?: boolean;
+  createStoreTitleId?: string;
 }
 
 export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
@@ -82,17 +88,92 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   switchingSlug,
   isFirstTimeLogin = false,
   activeTheme,
-  loading = false
+  loading = false,
+  isCreateStoreOpen = false,
+  createStoreContent,
+  onCancelCreateStore,
+  createStoreLoading = false,
+  createStoreTitleId,
 }) => {
   const [hoveredStoreId, setHoveredStoreId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBannedStore, setSelectedBannedStore] = useState<BannedStoreSummary | null>(null);
   const { adminDataTheme } = useMerchantAdminTheme(false);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevCreateOpen, setPrevCreateOpen] = useState(isCreateStoreOpen);
+  const [isCreatePaneVisible, setIsCreatePaneVisible] = useState(false);
+  const [isExitingCreate, setIsExitingCreate] = useState(false);
+  const [chooserHeightPx, setChooserHeightPx] = useState<number | null>(null);
+  const [animatedHeightPx, setAnimatedHeightPx] = useState<number | null>(null);
+
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setIsCreatePaneVisible(false);
+      setIsExitingCreate(false);
+      setAnimatedHeightPx(null);
+      setChooserHeightPx(null);
+    } else if (!isCreateStoreOpen) {
+      setIsCreatePaneVisible(false);
+      setIsExitingCreate(false);
+      setAnimatedHeightPx(null);
+    }
+  }
+
+  if (prevCreateOpen !== isCreateStoreOpen) {
+    setPrevCreateOpen(isCreateStoreOpen);
+    if (isCreateStoreOpen) {
+      setIsExitingCreate(false);
+    } else if (isOpen && isCreatePaneVisible) {
+      setIsExitingCreate(true);
+      setIsCreatePaneVisible(false);
+      if (chooserHeightPx !== null) {
+        setAnimatedHeightPx(chooserHeightPx);
+      }
+    }
+  }
+
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const enterRaf1Ref = useRef<number | null>(null);
+  const enterRaf2Ref = useRef<number | null>(null);
+  const exitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (enterRaf1Ref.current !== null) { window.cancelAnimationFrame(enterRaf1Ref.current); enterRaf1Ref.current = null; }
+    if (enterRaf2Ref.current !== null) { window.cancelAnimationFrame(enterRaf2Ref.current); enterRaf2Ref.current = null; }
+    if (exitTimerRef.current !== null) { window.clearTimeout(exitTimerRef.current); exitTimerRef.current = null; }
+
+    if (isOpen && isCreateStoreOpen) {
+      const targetH = Math.round(Math.min(window.innerHeight * 0.9, 720));
+      enterRaf1Ref.current = window.requestAnimationFrame(() => {
+        enterRaf1Ref.current = null;
+        enterRaf2Ref.current = window.requestAnimationFrame(() => {
+          enterRaf2Ref.current = null;
+          setIsCreatePaneVisible(true);
+          setAnimatedHeightPx(targetH);
+        });
+      });
+    } else if (isExitingCreate) {
+      exitTimerRef.current = window.setTimeout(() => {
+        setIsExitingCreate(false);
+        setAnimatedHeightPx(null);
+        exitTimerRef.current = null;
+      }, 310);
+    }
+
+    return () => {
+      if (enterRaf1Ref.current !== null) { window.cancelAnimationFrame(enterRaf1Ref.current); enterRaf1Ref.current = null; }
+      if (enterRaf2Ref.current !== null) { window.cancelAnimationFrame(enterRaf2Ref.current); enterRaf2Ref.current = null; }
+      if (exitTimerRef.current !== null) { window.clearTimeout(exitTimerRef.current); exitTimerRef.current = null; }
+    };
+  }, [isOpen, isCreateStoreOpen, isExitingCreate]);
 
   if (!isOpen) return null;
 
   const isFreshLogin = Boolean(isFirstTimeLogin || complianceAlert || !activeSlug);
   const effectiveActiveSlug = isFreshLogin ? null : activeSlug;
+  const shouldRenderCreatePane = Boolean(createStoreContent && (isCreateStoreOpen || isExitingCreate));
+  const isShowingCreatePane = Boolean(createStoreContent && isCreateStoreOpen && isCreatePaneVisible);
 
   // Always lock Store Chooser to Merchant Admin Light/Dark default (never public storefront themes).
   const resolvedAdminInput =
@@ -104,19 +185,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   const filteredStores = stores.filter((st) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    const filteredBannedStores = (bannedStores || []).filter((bs) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (bs.store_title && bs.store_title.toLowerCase().includes(q)) ||
-      (bs.slug && bs.slug.toLowerCase().includes(q)) ||
-      (bs.case_number && bs.case_number.toLowerCase().includes(q))
-    );
-  });
-
-  const effectiveCanCreateStore = canCreateStore !== false && bannedStores.length === 0;
-
-  return (st.store_title && st.store_title.toLowerCase().includes(q)) ||
+    return (st.store_title && st.store_title.toLowerCase().includes(q)) ||
            (st.slug && st.slug.toLowerCase().includes(q));
   }).sort((a, b) => {
     if (!effectiveActiveSlug) return 0;
@@ -144,7 +213,12 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
       data-store-chooser-theme={theme.themeId}
       data-theme={theme.themeId}
       onClick={(e) => {
-        if (e.target === e.currentTarget && effectiveActiveSlug && onClose) {
+        if (e.target !== e.currentTarget) return;
+        if (isCreateStoreOpen) {
+          if (!createStoreLoading && onCancelCreateStore) onCancelCreateStore();
+          return;
+        }
+        if (effectiveActiveSlug && onClose) {
           onClose();
         }
       }}
@@ -164,14 +238,21 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
         animation: 'fadeIn 0.25s ease-out'
       }}
     >
-      <div 
+      <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Pilih Katalog Toko"
+        aria-labelledby={isShowingCreatePane && createStoreTitleId ? createStoreTitleId : undefined}
+        aria-label={isShowingCreatePane && createStoreTitleId ? undefined : 'Pilih Katalog Toko'}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: '820px',
+          maxWidth: isShowingCreatePane ? '580px' : '820px',
+          height: animatedHeightPx !== null
+            ? `${animatedHeightPx}px`
+            : shouldRenderCreatePane
+              ? 'min(90vh, 720px)'
+              : undefined,
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
@@ -181,9 +262,33 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
           boxShadow: theme.isLight 
             ? '0 25px 70px rgba(0, 0, 0, 0.12), 0 0 40px rgba(37, 99, 235, 0.08)' 
             : `0 25px 70px rgba(0, 0, 0, 0.6), 0 0 50px ${theme.primaryGlow}`,
-          overflow: 'hidden'
+          overflow: 'hidden',
+          transition: 'height 0.28s cubic-bezier(0.16, 1, 0.3, 1), max-width 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'stretch',
+            width: '200%',
+            flex: 1,
+            minHeight: 0,
+            transform: isShowingCreatePane ? 'translateX(-50%)' : 'translateX(0%)',
+            transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+        >
+          {/* Pane 0: Store Chooser */}
+          <div
+            aria-hidden={isShowingCreatePane}
+            {...(isShowingCreatePane ? ({ inert: '' } as any) : {})}
+            style={{
+              width: '50%',
+              flex: '0 0 50%',
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
         {/* Top Header Bar */}
         <div 
           style={{
@@ -284,20 +389,18 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Modal Body with Smooth Fade Mask */}
+        {/* Scrollable Modal Body */}
         <div 
+          className="catavor-modal-scroll"
           style={{
             flex: 1,
+            minHeight: 0,
             overflowY: 'auto',
-            padding: '1.5rem 2rem',
+            padding: '1.5rem 1.75rem 1.5rem 2rem',
             display: 'flex',
             flexDirection: 'column',
             gap: '1.25rem',
             backgroundColor: theme.bgDeep,
-            scrollbarWidth: 'thin',
-            scrollbarColor: theme.isLight ? 'rgba(0, 0, 0, 0.15) transparent' : 'rgba(255, 255, 255, 0.2) transparent',
-            maskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 18px), transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 18px), transparent 100%)'
           }}
         >
           {/* Contextual Notice Banner (Compliance / Deleted Catalog / Not Found Recovery) */}
@@ -329,19 +432,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   ? 'Informasi Profil Katalog'
                   : 'Pemberitahuan Kepatuhan Platform';
 
-            const filteredBannedStores = (bannedStores || []).filter((bs) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (bs.store_title && bs.store_title.toLowerCase().includes(q)) ||
-      (bs.slug && bs.slug.toLowerCase().includes(q)) ||
-      (bs.case_number && bs.case_number.toLowerCase().includes(q))
-    );
-  });
-
-  const effectiveCanCreateStore = canCreateStore !== false && bannedStores.length === 0;
-
-  return (
+            return (
               <div 
                 role="status"
                 aria-live="polite"
@@ -483,19 +574,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
               const isHovered = hoveredStoreId === store.id;
               const isSwitching = switchingSlug === store.slug;
 
-              const filteredBannedStores = (bannedStores || []).filter((bs) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (bs.store_title && bs.store_title.toLowerCase().includes(q)) ||
-      (bs.slug && bs.slug.toLowerCase().includes(q)) ||
-      (bs.case_number && bs.case_number.toLowerCase().includes(q))
-    );
-  });
-
-  const effectiveCanCreateStore = canCreateStore !== false && bannedStores.length === 0;
-
-  return (
+              return (
                 <div
                   key={store.id}
                   onMouseEnter={() => setHoveredStoreId(store.id)}
@@ -933,6 +1012,13 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
             title={!effectiveCanCreateStore ? 'Pembuatan katalog baru diblokir karena akun memiliki riwayat pemblokiran permanen.' : undefined}
             onClick={() => {
               if (!effectiveCanCreateStore) return;
+              if (dialogRef.current) {
+                const h = Math.round(dialogRef.current.getBoundingClientRect().height);
+                if (h > 0) {
+                  setChooserHeightPx(h);
+                  setAnimatedHeightPx(h);
+                }
+              }
               onCreateNewStore();
             }}
             style={{
@@ -956,6 +1042,23 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
             {effectiveCanCreateStore ? <Plus size={16} /> : <Lock size={15} />}
             <span>{effectiveCanCreateStore ? 'Daftarkan Profil Katalog Baru' : 'Buat Katalog Diblokir'}</span>
           </button>
+        </div>
+          </div>
+
+          {/* Pane 1: Embedded Create Store Form */}
+          <div
+            aria-hidden={!isShowingCreatePane}
+            {...(!isShowingCreatePane ? ({ inert: '' } as any) : {})}
+            style={{
+              width: '50%',
+              flex: '0 0 50%',
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {shouldRenderCreatePane ? createStoreContent : null}
+          </div>
         </div>
       </div>
 

@@ -25,7 +25,7 @@ const DesktopCheckoutView = lazyWithRetry(() => import('../components/DesktopChe
 const SharedPublicHelpPage = lazyWithRetry(() => import('../../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })))
 const SharedPublicAboutContactPage = lazyWithRetry(() => import('../../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })))
 const StoreChooserModal = lazyWithRetry(() => import('../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })))
-const DesktopCreateStoreModal = lazyWithRetry(() => import('../views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
+import { DesktopCreateStoreModal } from '../views/DesktopCreateStoreModal';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -1021,13 +1021,38 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
           onLogout={handleLogout}
           switchingSlug={switchingStoreSlug}
           isFirstTimeLogin={isFirstTimeLogin}
+          isCreateStoreOpen={Boolean(showCreateStoreModal)}
+          createStoreLoading={Boolean(createStoreLoading)}
+          createStoreTitleId="desktop-portal-create-store-title"
+          onCancelCreateStore={() => {
+            if (!createStoreLoading) setShowCreateStoreModal(false);
+          }}
+          createStoreContent={
+            <DesktopCreateStoreModal
+              embedded
+              titleId="desktop-portal-create-store-title"
+              formId="desktop-portal-create-store-form"
+              checkCreateStoreSlug={checkCreateStoreSlug}
+              createStoreError={createStoreError}
+              createStoreFieldErrors={createStoreFieldErrors}
+              createStoreForm={createStoreForm}
+              createStoreLoading={createStoreLoading}
+              createStoreSlugChecking={createStoreSlugChecking}
+              createStoreSlugStatus={createStoreSlugStatus}
+              handleCreateStoreSubmit={handleCreateStoreSubmit}
+              reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
+              setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+              setCreateStoreForm={setCreateStoreForm}
+              setShowCreateStoreModal={setShowCreateStoreModal}
+            />
+          }
         />
         </React.Suspense>
         </ErrorBoundary>
         )}
 
-        {/* Create Store Modal (Desktop Portal) */}
-        {showCreateStoreModal && (
+        {/* Create Store Modal (standalone fallback when chooser is closed) */}
+        {showCreateStoreModal && !(Boolean(token) && showStoreSwitcherModal) && (
   <ErrorBoundary sectionName="Buat Katalog Baru">
   <React.Suspense fallback={null}>
     <DesktopCreateStoreModal

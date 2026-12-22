@@ -50,8 +50,11 @@ import { isPendingBlobUrl, revokePendingBlobUrl, stageDeferredImageFile } from '
 const TabletStoreSettingsView = React.lazy(() => import('./TabletStoreSettingsView').then(m => ({ default: m.TabletStoreSettingsView })));
 const TabletShareCatalogView = React.lazy(() => import('./TabletShareCatalogView').then(m => ({ default: m.TabletShareCatalogView })));
 import type { CatalogStoreItem } from './StoreChooserModal';
+import { TabletCreateStoreModal } from './TabletCreateStoreModal';
+import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { appendViewParam, trySilentCookieRefresh } from '../utils/authSync';
-import { useModalBackHandler } from '../utils/navigation';
+import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
+import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
 import { createAuthFetch, isTokenExpired } from '../utils/auth';
 import { isPlatformAdmin } from '../utils/rbac';
 import { classifyMerchantNotificationBucket, parseModerationCase, extractTicketFromNotif } from '../utils/notificationHelpers';
@@ -1932,8 +1935,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   // Comprehensive browser history listener (activeTab + sub-view query state)
   useEffect(() => {
-    const handlePopState = () => {
-      if (typeof window === 'undefined' || window.__catavor_is_modal_popping) return;
+    const handlePopState = (event: PopStateEvent) => {
+      if (typeof window === 'undefined' || shouldDeferCatalogPopstateToModal(event.state, hasActiveModalOverlay())) return;
       const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
       if (path === '/catalogs' || path === '/select-catalog' || path === '/stores') {
         const pendingNotice = readCatalogChooserNotice();
@@ -3588,8 +3591,29 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             isUserStoresLoading={isUserStoresLoading}
             bannedStores={bannedStores}
             canCreateStore={canCreateStore}
+            isCreateStoreOpen={Boolean(showCreateStoreModal)}
+            createStoreLoading={Boolean(createStoreLoading)}
+            createStoreTitleId="tablet-create-store-title"
+            onCancelCreateStore={handleCloseCreateStoreModal}
+            createStoreContent={
+              <TabletCreateStoreModal
+                embedded
+                adminDataTheme={adminDataTheme}
+                createStoreError={createStoreError}
+                createStoreFieldErrors={createStoreFieldErrors}
+                createStoreForm={createStoreForm}
+                createStoreLoading={Boolean(createStoreLoading)}
+                createStoreSlugChecking={Boolean(createStoreSlugChecking)}
+                createStoreSlugStatus={createStoreSlugStatus}
+                handleCloseCreateStoreModal={handleCloseCreateStoreModal}
+                handleCreateStoreSubmit={handleCreateStoreSubmit}
+                setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+                setCreateStoreForm={setCreateStoreForm}
+                reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, storeSettings?.whatsapp_number)}
+              />
+            }
           />
-          {showCreateStoreModal && (
+          {showCreateStoreModal && !showStoreChooserModal && (
             <TabletMerchantOverlayModals
               adminDataTheme={adminDataTheme}
               bannedStores={bannedStores}
