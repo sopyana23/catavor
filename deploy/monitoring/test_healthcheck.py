@@ -3,6 +3,7 @@ import json
 import pathlib
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MOD_PATH = pathlib.Path(__file__).with_name("catavor-healthcheck.py")
@@ -21,6 +22,51 @@ def _start_mock_server(handler_cls):
 
 
 class TestCatavorHealthcheckDualPath(unittest.TestCase):
+    def test_http_200_without_telegram_acceptance_fails(self):
+        for payload in (b'{"ok":false}', b'{"ok":"true"}', b'{}', b'not json'):
+            with self.subTest(payload=payload), patch.object(hc.urllib.request, "urlopen") as urlopen:
+                response = urlopen.return_value.__enter__.return_value
+                response.status = 200
+                response.read.return_value = payload
+                cfg = {"TELEGRAM_BOT_TOKEN": "dummy", "TELEGRAM_CHAT_ID": "1"}
+                ok, path, _ = hc.deliver_telegram_dual_path("test", "body", {}, cfg, ingest_url="")
+                self.assertFalse(ok)
+                self.assertEqual(path, "direct_telegram_fallback")
+
+    def test_cli_exits_nonzero_when_no_channel_accepts(self):
+        for flag, label in (("--test-alert", "TEST_ALERT"), ("--send-alert", "ALERT")):
+            with self.subTest(flag=flag), patch.object(hc.sys, "argv", ["hc", flag]), \
+                    patch.object(hc, "load_env", return_value={}), \
+                    patch.object(hc, "send_via_catavor_outbox", return_value=(False, 503, "")), \
+                    patch("builtins.print") as output:
+                with self.assertRaises(SystemExit) as error:
+                    hc.main()
+                self.assertEqual(error.exception.code, 1)
+                output.assert_called_once_with(label + "_FAILED", file=hc.sys.stderr)
+
+    def test_cli_distinguishes_outbox_acceptance_and_direct_fallback(self):
+        for path in ("catavor_outbox", "direct_telegram_fallback"):
+            with self.subTest(path=path), patch.object(hc.sys, "argv", ["hc", "--test-alert"]), \
+                    patch.object(hc, "load_env", return_value={}), patch.object(hc, "_syslog"), \
+                    patch.object(hc, "deliver_telegram_dual_path", return_value=(True, path, "")), \
+                    patch("builtins.print") as output:
+                hc.main()
+                output.assert_called_once_with("TEST_ALERT_ACCEPTED via=" + path)
+
+    def test_secondary_channels_report_only_acceptance(self):
+        with patch.object(hc, "deliver_telegram_dual_path", return_value=(False, "unconfigured", "")), \
+                patch.object(hc.urllib.request, "urlopen") as urlopen, patch.object(hc.smtplib, "SMTP") as smtp:
+            env = {"SMTP_HOST": "smtp.invalid", "SMTP_FROM": "test@example.invalid"}
+            cfg = {"ALERT_WEBHOOK_URL": "https://example.invalid", "ALERT_EMAIL_TO": "to@example.invalid"}
+            response = urlopen.return_value.__enter__.return_value
+            mail = smtp.return_value.__enter__.return_value
+            response.status = 204
+            mail.send_message.return_value = {}
+            self.assertEqual(hc.notify_if_configured("test", "body", env, cfg), ["webhook", "smtp"])
+            response.status = 503
+            mail.send_message.return_value = {"to@example.invalid": (550, "rejected")}
+            self.assertEqual(hc.notify_if_configured("test", "body", env, cfg), [])
+
     def test_redact_secret_scrubs_token(self) -> None:
         tok = "987654:AAHsecret_healthcheck_token"
         raw = f"URLError https://api.telegram.org/bot{tok}/sendMessage ({tok})"
@@ -53,6 +99,14 @@ class TestCatavorHealthcheckDualPath(unittest.TestCase):
         ev_pitr = hc.classify_healthcheck_alert("[Catavor PITR] Basebackup FAILED", "pg_basebackup exit=2")
         self.assertEqual(ev_pitr["category"], "database_backup")
         self.assertEqual(ev_pitr["dedup_key"], "backup_alert:pitr_basebackup:failed")
+
+        wal = hc.classify_healthcheck_alert("[Catavor PITR] WAL Shipper FAILED", "error")
+        retry = hc.classify_healthcheck_alert("[Catavor PITR] WAL Shipper FAILED", "retry")
+        self.assertEqual(wal["category"], "database_backup")
+        self.assertNotEqual(wal["event_key"], ev_pitr["event_key"])
+        self.assertEqual(wal["dedup_key"], "backup_alert:pitr_wal:failed")
+        self.assertEqual(retry["dedup_key"], wal["dedup_key"])
+        self.assertEqual(wal["dedup_window_sec"], 90)
 
         ev_test = hc.classify_healthcheck_alert("[Catavor Monitor] TEST ALERT", "uji koneksi")
         self.assertEqual(ev_test["category"], "system_error")

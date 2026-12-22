@@ -790,7 +790,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (!selectedReportId || !token || activeView !== 'reports') {
       return;
     }
-    void fetchReportDetail(selectedReportId);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void fetchReportDetail(selectedReportId);
+    });
+    return () => { cancelled = true; };
   }, [selectedReportId, token, activeView, fetchReportDetail]);
 
   const handleUpdateReportStatus = async (

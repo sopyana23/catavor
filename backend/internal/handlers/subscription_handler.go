@@ -990,6 +990,15 @@ func (h *SubscriptionHandler) CreateOrder(c *fiber.Ctx) error {
 		})
 	}
 
+	// Older clients cannot confirm the discounted total. Require a new checkout instead of guessing.
+	if strings.TrimSpace(req.CouponCode) != "" && (req.ExpectedUnitPrice == nil ||
+		req.ExpectedDiscountAmount == nil || req.ExpectedFinalAmount == nil) {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success": false, "code": "PLAN_PRICE_CHANGED",
+			"message": "Muat ulang halaman dan periksa kembali total setelah diskon.",
+		})
+	}
+
 	order, quota, err := services.CreateSubscriptionOrder(h.db, storeID, userID, req)
 	if err != nil {
 		log.Error().Err(err).Msg("subscription: CreateSubscriptionOrder gagal")

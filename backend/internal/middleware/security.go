@@ -208,6 +208,12 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 			}
 		} else if err == nil && c.Response().StatusCode() >= fiber.StatusInternalServerError && RuntimeErrorNotifyHook != nil {
 			reqID, _ := c.Locals("requestid").(string)
+			// The relay owns retries and fallback for rejected monitoring events.
+			// Preserve the 503 and its request log without feeding it back into Telegram.
+			if c.Method() == fiber.MethodPost && c.Route().Path == "/internal/ops/monitoring-alert" && c.Response().StatusCode() == fiber.StatusServiceUnavailable {
+				log.Warn().Str("req_id", reqID).Msg("Monitoring outbox rejected alert; relay handles fallback")
+				return nil
+			}
 			RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s -> status %d [req_id=%s]", c.Method(), c.Path(), c.Response().StatusCode(), reqID))
 		}
 		return err

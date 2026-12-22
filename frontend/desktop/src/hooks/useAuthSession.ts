@@ -11,7 +11,7 @@ import {
   purgeOAuthBroadcastStorage,
   validateStrictOAuthState,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
-import { buildPreviewStorePath, buildPublicStorePath, buildStorefrontNavigationPath, getCustomDomainMeta, getPublicStorePathPrefix, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath, buildPublicStorePath, buildStorefrontNavigationPath, getCustomDomainMeta, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../../shared/navigation/portalTabRoute';
 import { doesQuotaEventMatchActiveSlug, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS, FOCUS_QUOTA_SYNC_COOLDOWN_MS, mergeQuotaIntoStoreList, shouldTriggerQuotaRefreshOnFocus, syncQuotaToLocalStorageCaches } from '../../../shared/subscription/quotaSync';

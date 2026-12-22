@@ -97,6 +97,8 @@ function attachBundleRoutes(context, bundle, handlers = {}) {
         const handled = await handlers.onApi(route, request, url);
         if (handled) return;
       }
+      const { user, stores } = handlers.session?.() ?? { user: merchantUser, stores: merchantStores };
+      const active = stores[0];
       if (url.pathname === '/api/login' && request.method() === 'POST') {
         return route.fulfill({
           json: {
@@ -105,10 +107,10 @@ function attachBundleRoutes(context, bundle, handlers = {}) {
             message: 'Login berhasil.',
             is_password_changed: true,
             has_custom_password: true,
-            stores: merchantStores,
-            stores_count: merchantStores.length,
-            active_store: merchantStores[0],
-            user: merchantUser,
+            stores,
+            stores_count: stores.length,
+            active_store: stores[0],
+            user,
           },
         });
       }
@@ -117,14 +119,14 @@ function attachBundleRoutes(context, bundle, handlers = {}) {
           json: {
             success: true,
             valid: true,
-            user: merchantUser,
-            stores: merchantStores,
-            active_store: merchantStores[0],
+            user,
+            stores,
+            active_store: stores[0],
           },
         });
       }
       if (url.pathname === '/api/user/stores') {
-        return route.fulfill({ json: { success: true, stores: merchantStores, active_slug: 'dfauna' } });
+        return route.fulfill({ json: { success: true, stores, active_slug: active.slug } });
       }
       if (url.pathname === '/api/notifications') {
         return route.fulfill({ json: { success: true, data: [], unread_count: 0, has_more: false, total: 0 } });
@@ -133,21 +135,18 @@ function attachBundleRoutes(context, bundle, handlers = {}) {
         return route.fulfill({ json: { status: 'success', ticket: 'sse-ticket-qa' } });
       }
       if (url.pathname === '/api/subscription/my-quota') {
-        return route.fulfill({ json: { success: true, data: { plan: 'free', max_items: 50, used_items: 12, store_slug: 'dfauna' } } });
+        return route.fulfill({ json: { success: true, data: { plan: 'free', max_items: 50, used_items: 12, store_slug: active.slug } } });
       }
       if (url.pathname === '/api/admin/analytics') {
         return route.fulfill({ json: { success: true, data: { views: 100, clicks: 10, summary: {} } } });
       }
-      if (url.pathname === '/api/u/dfauna' || url.pathname === '/api/u/yuok') {
-        const slug = url.pathname.endsWith('yuok') ? 'yuok' : 'dfauna';
+      const store = stores.find(item => url.pathname === '/api/u/' + item.slug);
+      if (store) {
         return route.fulfill({
           json: {
             success: true,
             data: {
-              slug,
-              store_title: slug === 'yuok' ? 'Yuok Catalog' : 'DFauna Store',
-              store_theme: 'navy',
-              plan: slug === 'yuok' ? 'pro_business' : 'free',
+              ...store,
               enable_wa_direct: true,
               enable_wa_rekber: true,
               is_suspended: false,
@@ -210,6 +209,60 @@ for (const [bundle, width, height] of [
     assert.equal(await page.evaluate(() => localStorage.getItem('catavor_session_active')), '1');
     const finalPath = new URL(page.url()).pathname;
     assert.ok(!finalPath.endsWith('/login'), `${bundle}: tidak boleh terpental kembali ke /login, got ${finalPath}`);
+  });
+
+  it(`${bundle}: pergantian akun di dua tab tidak menyisakan toko lama saat kuota belum lengkap`, async t => {
+    const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
+    t.after(() => context.close());
+    let session = { user: merchantUser, stores: [merchantStores[0]] };
+    await attachBundleRoutes(context, bundle, { session: () => session });
+    const tabA = await context.newPage();
+    const tabB = await context.newPage();
+    const tabs = [tabA, tabB];
+    const errors = [];
+    for (const tab of tabs) {
+      tab.on('pageerror', e => errors.push(e.name));
+      tab.on('console', msg => {
+        if (msg.type() === 'error' && msg.text().includes('[ErrorBoundary:')) errors.push('ErrorBoundary');
+      });
+    }
+    // SPA navigation may replace an in-flight document. Verify the resulting session in both tabs.
+    const waitForStore = (tab, slug) => tab.waitForFunction(expected =>
+      location.pathname.startsWith('/' + expected + '/admin') &&
+      localStorage.getItem('catavor_session_active') === '1', slug);
+    async function signIn() {
+      await tabA.locator('[data-field-key="login_email"] input').first().fill(session.user.email);
+      await tabA.locator('[data-field-key="login_password"] input').first().fill('Fixture-Only-97!');
+      await tabA.locator('button[type="submit"]').filter({ hasText: /Masuk.*Dashboard/i }).first().click();
+      await waitForStore(tabA, session.stores[0].slug);
+    }
+    await tabA.goto(origin + '/login', { waitUntil: 'networkidle' });
+    await signIn();
+    await tabB.goto(origin + '/dfauna/admin', { waitUntil: 'networkidle' });
+    await tabA.evaluate(() => {
+      const channel = new BroadcastChannel('catavor_auth_sync');
+      channel.postMessage({ type: 'LOGOUT', explicit: true, senderTabId: 'qa-switch', eventId: 'qa-switch-logout' });
+      channel.close();
+    });
+    for (const tab of tabs) {
+      await tab.waitForFunction(() => location.pathname === '/login' && localStorage.getItem('catavor_session_active') === null);
+    }
+    const second = { ...merchantStores[0], id: 53, slug: 'labsecond', store_title: 'Lab Second' };
+    session = {
+      stores: [second],
+      user: { ...merchantUser, id: 62, email: 'second@example.invalid', name: 'Second Merchant',
+        store_slug: second.slug, store_title: second.store_title },
+    };
+    const loaded = tabs.map(tab => tab.waitForResponse(res => new URL(res.url()).pathname === '/api/u/labsecond'));
+    await signIn();
+    await Promise.all(loaded);
+    for (const tab of tabs) {
+      await waitForStore(tab, second.slug);
+      await tab.waitForLoadState('networkidle');
+      await tab.waitForFunction(() => /Katalog|Inventaris|Halo, Second/i.test(document.body.innerText));
+      assert.doesNotMatch(await tab.locator('body').innerText(), /Merchant QA|DFauna Store|@dfauna|Yuok Catalog|Kendala Memuat Konten Utama/i);
+    }
+    assert.deepEqual(errors, []);
   });
 }
 
@@ -783,4 +836,51 @@ it('desktop multi-tab SSE multiplexing: 3 tab berbagi 1 EventSource, fan-out rea
   assert.equal(dfaunaStillOne.length, 1, 'dfauna tetap 1 stream');
   assert.equal(yuokStreams.length, 1, 'yuok terisolasi 1 stream sendiri');
   assert.equal(activeStreams.size, 2, 'Total stream lintas 2 toko (3 tab tersisa) wajib persis 2');
+});
+
+it('tablet: pilihan katalog terakhir bertahan saat login dan saat berganti lewat Pusat Katalog', async t => {
+  const context = await browser.newContext({
+    viewport: { width: 800, height: 1024 }, hasTouch: true, serviceWorkers: 'block',
+  });
+  t.after(() => context.close());
+  const stores = Array.from({ length: 12 }, (_, i) => ({
+    ...merchantStores[0], id: i + 1, slug: 'katalogqa' + (i + 1), store_title: 'Katalog QA ' + (i + 1),
+  }));
+  let active = stores[0];
+  const switches = [];
+  const session = () => ({
+    user: { ...merchantUser, store_slug: active.slug, store_title: active.store_title },
+    stores: [active, ...stores.filter(store => store !== active)],
+  });
+  await attachBundleRoutes(context, 'tablet', {
+    session,
+    onApi: async (route, request, url) => {
+      if (url.pathname !== '/api/user/stores/switch') return false;
+      const target = stores.find(store => store.slug === request.postDataJSON().slug);
+      assert.ok(target);
+      active = target;
+      switches.push(active.slug);
+      await route.fulfill({ json: { success: true, ...session(), active_store: active } });
+      return true;
+    },
+  });
+  const page = await context.newPage();
+  // Keep navigation pending long enough to detect an unwanted history.back() from modal cleanup.
+  await page.route('**/katalogqa*/admin', async route => {
+    await new Promise(resolve => setTimeout(resolve, 180));
+    await route.fallback();
+  });
+  await page.goto(origin + '/login');
+  await page.locator('input[type=email]:visible').first().fill(merchantUser.email);
+  await page.locator('input[type=password]:visible').first().fill('MerchantSecret#2026!');
+  await page.locator('form:has(input[type=password]) button[type=submit]').first().click();
+  const chooser = page.getByText(/^(Pusat Katalog|Katalog)$/).first();
+  for (const store of [stores[11], stores[1]]) {
+    await page.getByText(store.store_title, { exact: true }).last().tap();
+    await page.waitForURL(origin + '/' + store.slug + '/admin', { timeout: 8000 });
+    await chooser.waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('catavor_active_slug_selected')), store.slug);
+    if (store === stores[11]) await chooser.tap();
+  }
+  assert.deepEqual(switches, ['katalogqa12', 'katalogqa2']);
 });

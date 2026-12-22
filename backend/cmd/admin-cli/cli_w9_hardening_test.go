@@ -33,7 +33,6 @@ func TestW9_CLI_FlagParsingAndRedisInitPredicate(t *testing.T) {
 		"-password", "FlagPass!2026",
 		"-ticket", "INC-2026-900",
 		"-approved-by", "approver@catavor.com",
-		"-approver-totp", "654321",
 		"-emergency-single-admin-override",
 	}, env, &errOut)
 	if err != nil {
@@ -45,7 +44,7 @@ func TestW9_CLI_FlagParsingAndRedisInitPredicate(t *testing.T) {
 		opts.Email != "ops@catavor.com" || opts.Name != "Ops Root" ||
 		opts.PasswordFlag != "FlagPass!2026" || opts.PasswordEnv != "EnvSecret!2026" ||
 		opts.TicketID != "INC-2026-900" || opts.ApprovedBy != "approver@catavor.com" ||
-		opts.ApproverTOTP != "654321" {
+		opts.ApproverTOTPStdin {
 		t.Fatalf("parsed opts mismatch: %+v", opts)
 	}
 
@@ -63,7 +62,8 @@ func TestW9_CLI_FlagParsingAndRedisInitPredicate(t *testing.T) {
 	}{
 		{"reset-mfa", cliOptions{ResetMFA: true}, true},
 		{"provision email", cliOptions{Email: "ops@catavor.com"}, true},
-		{"list with email", cliOptions{List: true, Email: "ops@catavor.com"}, false},
+		{"list then provision", cliOptions{List: true, Email: "ops@catavor.com"}, true},
+		{"list only", cliOptions{List: true}, false},
 		{"check-go-live", cliOptions{CheckGoLive: true, Email: "ops@catavor.com"}, false},
 		{"migrate", cliOptions{Migrate: true, Email: "ops@catavor.com"}, false},
 		{"bootstrap", cliOptions{BootstrapSchema: true, Email: "ops@catavor.com"}, false},
@@ -207,6 +207,9 @@ func TestW9_CLI_CheckGoLiveQueryErrorsAndPromoteAndMerchantMFAReset(t *testing.T
 	}, nil, &out, &errBuf)
 	if code != 0 {
 		t.Fatalf("merchant voluntary 2FA reset failed: code=%d stderr=%s", code, errBuf.String())
+	}
+	if !strings.Contains(out.String(), "bersifat opsional") {
+		t.Fatal("merchant reset must report voluntary enrollment")
 	}
 	var mAfter models.User
 	db.First(&mAfter, merchant2FA.ID)

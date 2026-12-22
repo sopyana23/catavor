@@ -385,12 +385,16 @@ export function useSupportTickets(ctx: {
       ticketsLatestRef.current.fetchSupportTickets(ticketsLatestRef.current.ticketsLength > 0, ticketPage);
     }, [adminTab, isSuspendedAccount, token, debouncedTicketSearch, ticketFilter, storeSlug, ticketPage, ticketLimit]);
 
-  const [complianceData, setComplianceData] = useState<MerchantComplianceData | null>(null);
   const resolvedStoreSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+  const complianceUserId = adminUser?.id;
+  const [complianceSnapshot, setComplianceSnapshot] = useState<{ slug: string; userId?: number; data: MerchantComplianceData } | null>(null);
+  const complianceData = isSuspendedAccount && token && complianceSnapshot
+    && complianceSnapshot.userId === complianceUserId && complianceSnapshot.slug === resolvedStoreSlug
+    ? complianceSnapshot.data : null;
+  if (complianceSnapshot && !complianceData) setComplianceSnapshot(null);
 
   useEffect(() => {
       if (!token || !isSuspendedAccount || !resolvedStoreSlug) {
-        if (!isSuspendedAccount) setComplianceData(null);
         return;
       }
       let active = true;
@@ -405,14 +409,14 @@ export function useSupportTickets(ctx: {
         .then((r) => (r.ok ? r.json() : null))
         .then((json) => {
           if (active && json?.success && json?.data) {
-            setComplianceData(json.data);
+            setComplianceSnapshot({ userId: complianceUserId, slug: resolvedStoreSlug, data: json.data });
           }
         })
         .catch(() => {});
       return () => {
         active = false;
       };
-    }, [token, isSuspendedAccount, resolvedStoreSlug, desktopSuspendedView]);
+    }, [token, isSuspendedAccount, resolvedStoreSlug, complianceUserId, desktopSuspendedView]);
   useEffect(() => {
       const isChatActive = adminTab === 'help' || (isSuspendedAccount && desktopSuspendedView === 'chat');
       if (!token || !isChatActive) return;
@@ -624,10 +628,10 @@ export function useSupportTickets(ctx: {
       if (!token || !isSuspendedAccount || desktopSuspendedView !== 'chat') return;
       const targetId = suspendedAppealInfo.activeAppeal?.id;
       if (!targetId) return;
-      if (!selectedTicket || String(selectedTicket.id) !== String(targetId) || !Array.isArray(selectedTicket.messages) || selectedTicket.messages.length === 0) {
+    if (String(selectedTicketId) !== String(targetId) || selectedTicketMsgCount === 0) {
         ticketsLatestRef.current.fetchTicketDetails(targetId);
       }
-    }, [token, isSuspendedAccount, desktopSuspendedView, suspendedAppealInfo.activeAppeal?.id]);
+    }, [token, isSuspendedAccount, desktopSuspendedView, suspendedAppealInfo.activeAppeal?.id, selectedTicketId, selectedTicketMsgCount]);
 
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
   const handleStartOrOpenAppeal = async (forceNewReappeal: boolean = false) => {

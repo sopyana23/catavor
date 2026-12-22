@@ -106,7 +106,7 @@ try {
         if ([string]::IsNullOrWhiteSpace($t) -or $t.StartsWith("#")) { continue }
         $canon = Test-CanonicalCidr -Cidr $t -Family "v4"
         if (-not $canon) { throw "Baris IPv4 tidak valid: '$t'" }
-        [void]$setV4.Add($canon)
+        if (!$setV4.Add($canon)) { throw "Subnet IPv4 duplikat." }
     }
 
     $setV6 = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -115,7 +115,7 @@ try {
         if ([string]::IsNullOrWhiteSpace($t) -or $t.StartsWith("#")) { continue }
         $canon = Test-CanonicalCidr -Cidr $t -Family "v6"
         if (-not $canon) { throw "Baris IPv6 tidak valid: '$t'" }
-        [void]$setV6.Add($canon)
+        if (!$setV6.Add($canon)) { throw "Subnet IPv6 duplikat." }
     }
 
     $v4List = @($setV4) | Sort-Object
@@ -142,7 +142,7 @@ try {
     $nginxContent = ($nginxLines -join "`n") + "`n"
 
     $allCidrs = ($v4List + $v6List) -join " "
-    $caddyContent = "# Auto-generated Cloudflare Trusted Subnets (Caddy Servers Directives)`ntrusted_proxies static $allCidrs`nclient_ip_headers CF-Connecting-IP`n"
+    $caddyContent = "{args[:]} $allCidrs`n"
 
     # Mode isolasi penuh untuk CI / unit-test tanpa menyentuh berkas konfigurasi aktif
     if ($ProxyType -eq "none") {
@@ -220,9 +220,14 @@ try {
         $mainCaddy = Join-Path $DeployDir "Caddyfile"
         $harnessCaddy = Join-Path $DeployDir ".Caddyfile.harness.tmp"
         $rawCaddy = [System.IO.File]::ReadAllText($mainCaddy)
+        foreach ($expected in @('trusted_proxies static', '@direct_origin_bypass not remote_ip 127.0.0.1 ::1', '@staging_direct_origin_bypass not remote_ip 127.0.0.1 ::1')) {
+            if (!$rawCaddy.Contains("import cloudflare-ips.caddy $expected")) {
+                throw "Caddyfile belum memakai daftar CIDR bersama."
+            }
+        }
         [System.IO.File]::WriteAllText($harnessCaddy, $rawCaddy.Replace("import cloudflare-ips.caddy", "import cloudflare-ips.caddy.tmp"), [System.Text.UTF8Encoding]::new($false))
         try {
-            & caddy validate --config $harnessCaddy | Out-Null
+            & caddy validate --adapter caddyfile --config $harnessCaddy | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Validasi caddy validate gagal pada kandidat snippet baru." }
         } finally {
             Remove-Item -LiteralPath $harnessCaddy -Force -ErrorAction SilentlyContinue

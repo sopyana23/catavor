@@ -112,15 +112,16 @@ export const MerchantBannedExplanationModal: React.FC<{
 }> = ({ store, onClose, device, isDark = false }) => {
   const isMobile = device === 'mobile';
   const sheet = useMobileBottomSheetPhysics(isMobile, Boolean(store), onClose);
+  const dismissStore = sheet.dismissSmoothly;
 
   useEffect(() => {
     if (!store) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') sheet.dismissSmoothly();
+      if (e.key === 'Escape') dismissStore();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store, sheet.dismissSmoothly]);
+  }, [store, dismissStore]);
 
   if (!store) return null;
   const appealEmail = store.appeal_email || 'hello@catavor.com';
@@ -409,53 +410,56 @@ export const MerchantBannedExplanationModal: React.FC<{
 /**
  * Persistent yellow Strike banner + Compliance History modal + Desktop header compliance pill (QA #8).
  */
-export const MerchantComplianceWidget: React.FC<{
+interface MerchantComplianceWidgetProps {
   storeSlug?: string | null;
   device: 'desktop' | 'tablet' | 'mobile';
   isDark?: boolean;
   mode?: 'banner' | 'header_pill';
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
-}> = ({ storeSlug, device, isDark = false, mode = 'banner', onToast }) => {
+}
+
+export function MerchantComplianceWidget(props: MerchantComplianceWidgetProps) {
+  return <StoreComplianceWidget key={props.storeSlug} {...props} />;
+}
+
+const StoreComplianceWidget: React.FC<MerchantComplianceWidgetProps> = ({ storeSlug, device, isDark = false, mode = 'banner', onToast }) => {
   const [data, setData] = useState<MerchantComplianceData | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [acking, setAcking] = useState(false);
   const isMobile = device === 'mobile';
   const closeHistory = useCallback(() => setShowHistory(false), []);
   const historySheet = useMobileBottomSheetPhysics(isMobile, showHistory, closeHistory);
-
-  const loadCompliance = useCallback(async () => {
-    const cleanSlug = (storeSlug || '').trim();
-    if (!cleanSlug) return;
-    try {
-      const res = await fetch('/api/stores/compliance', {
-        credentials: 'include',
-        headers: {
-          Accept: 'application/json',
-          'X-Store-Slug': cleanSlug,
-        },
-      });
-      if (!res.ok) return;
-      const json = await res.json().catch(() => null);
-      if (json?.success && json?.data) {
-        setData(json.data);
-      }
-    } catch {
-      // silent non-blocking
-    }
-  }, [storeSlug]);
+  const dismissHistory = historySheet.dismissSmoothly;
 
   useEffect(() => {
-    void loadCompliance();
-  }, [loadCompliance]);
+    const cleanSlug = (storeSlug || '').trim();
+    if (!cleanSlug) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch('/api/stores/compliance', {
+      credentials: 'include',
+      signal,
+      headers: {
+        Accept: 'application/json',
+        'X-Store-Slug': cleanSlug,
+      },
+    })
+      .then((res) => res.ok ? res.json() : null)
+      .then((json) => {
+        if (!signal.aborted && json?.success && json?.data) setData(json.data);
+      })
+      .catch(() => {}); // Optional banner must not block the workspace.
+    return () => controller.abort();
+  }, [storeSlug]);
 
   useEffect(() => {
     if (!showHistory) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') historySheet.dismissSmoothly();
+      if (e.key === 'Escape') dismissHistory();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showHistory, historySheet.dismissSmoothly]);
+  }, [showHistory, dismissHistory]);
 
   const handleAcknowledge = async () => {
     if (acking || !storeSlug) return;

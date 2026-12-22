@@ -14,6 +14,15 @@ const EMAIL = process.env.CATAVOR_ADMIN_EMAIL || '';
 const PASSWORD = process.env.CATAVOR_ADMIN_PASSWORD || '';
 
 test.describe('Sesi dari cookie saja (refresh admin)', () => {
+  test('pratinjau tanpa sesi menampilkan formulir login dan menyimpan tujuan', async ({ page }) => {
+    await page.goto('/adidas/preview', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(url => url.pathname === '/adidas/login' &&
+      url.searchParams.get('next') === '/adidas/preview');
+    await expect(page.locator('input[type="email"]').first()).toBeVisible();
+    await expect(page.locator('input[type="password"]').first()).toBeVisible();
+    await expect(page.getByText('Halaman atau Katalog Tidak Ditemukan')).toHaveCount(0);
+  });
+
   test('refresh /{slug}/admin dengan stores kosong tidak melempar ke /catalogs', async ({ page }) => {
     test.skip(!EMAIL || !PASSWORD, 'kredensial uji tidak diset (CATAVOR_ADMIN_EMAIL/PASSWORD)');
 

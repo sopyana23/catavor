@@ -34,9 +34,7 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 
 	// 1. Seed Superadmin (enrolled MFA), Support (unenrolled), Finance (enrolled), and Merchant.
 	superadmin := models.User{Name: "Super Admin", Email: "sa-policy@catavor.test", PlatformRole: "superadmin", TwoFactorEnforced: true, TokenVersion: 1}
-	if err := superadmin.SetPassword("SuperPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	superadmin.Password = fixturePasswordHash(t, "SuperPass#2026!")
 	if err := db.Create(&superadmin).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -47,17 +45,13 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 	}
 
 	support := models.User{Name: "Support Staff", Email: "sup-policy@catavor.test", PlatformRole: "support", TwoFactorEnforced: true, TokenVersion: 1}
-	if err := support.SetPassword("SupPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	support.Password = fixturePasswordHash(t, "SupPass#2026!")
 	if err := db.Create(&support).Error; err != nil {
 		t.Fatal(err)
 	}
 
 	finance := models.User{Name: "Finance Staff", Email: "fin-policy@catavor.test", PlatformRole: "finance", TwoFactorEnforced: true, TokenVersion: 1}
-	if err := finance.SetPassword("FinPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	finance.Password = fixturePasswordHash(t, "FinPass#2026!")
 	if err := db.Create(&finance).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -163,9 +157,7 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 
 	// 5. Merchant default has MFA OFF (optional), can access merchant routes, enable, and disable cleanly.
 	merchant := models.User{Name: "Merchant Opt", Email: "merch-policy@catavor.test", PlatformRole: "merchant", TokenVersion: 1}
-	if err := merchant.SetPassword("MerchPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	merchant.Password = fixturePasswordHash(t, "MerchPass#2026!")
 	if err := db.Create(&merchant).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -218,9 +210,7 @@ func TestPlatformStaffMFAPolicy_LockedByServerEnv(t *testing.T) {
 	adminApi.Post("/security/staff-mfa-policy", middleware.RequirePermission(cfg, "system:admins:manage"), mfaHandler.SetPlatformStaffPolicy)
 
 	sa := models.User{Name: "Locked SA", Email: "sa-locked@catavor.test", PlatformRole: "superadmin", TwoFactorEnforced: true, TokenVersion: 1}
-	if err := sa.SetPassword("SuperPass#2026!"); err != nil {
-		t.Fatal(err)
-	}
+	sa.Password = fixturePasswordHash(t, "SuperPass#2026!")
 	if err := db.Create(&sa).Error; err != nil {
 		t.Fatal(err)
 	}

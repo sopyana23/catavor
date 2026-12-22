@@ -427,9 +427,7 @@ func TestW6_AuthHandler_GoogleLoginAndDeleteAccount(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	if err := delUser.SetPassword("StrongPassW6!123"); err != nil {
-		t.Fatalf("SetPassword: %v", err)
-	}
+	delUser.Password = fixturePasswordHash(t, "StrongPassW6!123")
 	mustCreate(t, db, &delUser)
 	totpSecret, _ := w5EnrollUserMFA(t, db, cfg, &delUser)
 
@@ -482,9 +480,7 @@ func TestW6_AuthHandler_DeleteAccountWithMFA_DisposablePostgres(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	if err := delUser.SetPassword("StrongPassW6!123"); err != nil {
-		t.Fatalf("SetPassword: %v", err)
-	}
+	delUser.Password = fixturePasswordHash(t, "StrongPassW6!123")
 	mustCreate(t, db, &delUser)
 	totpSecret, _ := w5EnrollUserMFA(t, db, cfg, &delUser)
 	customDom := fmt.Sprintf("del-%d.example.org", time.Now().UnixNano())

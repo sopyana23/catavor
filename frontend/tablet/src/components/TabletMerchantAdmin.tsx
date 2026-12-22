@@ -25,7 +25,7 @@ import {
 import { onApiStoreBanned } from '../utils/apiClient';
 import { isCatalogChooserRoute, RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
-import { DEFAULT_IMAGE_FOCUS, isProductFeatured, normalizeImageFocus, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
+import { DEFAULT_IMAGE_FOCUS, isProductFeatured, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 const TabletAnalyticsView = React.lazy(() => import('./TabletAnalyticsView').then(m => ({ default: m.TabletAnalyticsView })));
 import type { StoreQuotaData } from './TabletSubscriptionModal';
 import type { NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
@@ -400,6 +400,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } catch {
       return [];
     }
+  });
+  const userStoresRef = useRef(userStores);
+  useLayoutEffect(() => {
+    userStoresRef.current = userStores;
   });
   const [isUserStoresLoading, setIsUserStoresLoading] = useState<boolean>(() => {
     const hasToken = Boolean((hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token);
@@ -782,7 +786,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   }, [fetch, token, storeSlug, currentUser, recoverMissingTabletAdminStore]);
 
   useEffect(() => {
-    fetchUserStores();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void fetchUserStores();
+    });
+    return () => { cancelled = true; };
   }, [fetchUserStores]);
 
   const openStoreChooserModal = useCallback(() => {
@@ -817,7 +825,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleSwitchStore = useCallback(async (targetStore: CatalogStoreItem) => {
     const { runHandleSwitchStore } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token });
+    return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token });
   }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal, storeChooserComplianceAlert, showToast]);
 
   const tabletFetchQuotaRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
@@ -1928,10 +1936,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     message: string;
   } | null>(null);
 
-  const userStoresRef = useRef(userStores);
-  useLayoutEffect(() => {
-    userStoresRef.current = userStores;
-  });
 
   // Comprehensive browser history listener (activeTab + sub-view query state)
   useEffect(() => {

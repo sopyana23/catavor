@@ -40,7 +40,7 @@ export type { RichTextareaProps }
 
 import { checkUrlSecurity } from '../utils/urlSecurity'
 import { isPlatformAdmin } from '../utils/rbac'
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics'
+import { initGoogleAnalytics } from '../utils/googleAnalytics'
 
 const CookieConsentBanner = React.lazy(() => import('../../../shared/monetization/CookieConsentBanner').then((m) => ({ default: m.CookieConsentBanner })))
 
@@ -603,11 +603,7 @@ Terima kasih.`;
         if (!storeSlug) {
           syncDocumentBranding(settingsData, { isStorefront: false, preloadUsage: 'landing_mobile' });
         }
-        if (settingsData.ga_measurement_id) {
-          const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
-          initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
-          trackPageView(window.location.pathname + window.location.search);
-        }
+        initGoogleAnalytics(settingsData);
       }
     } catch (err) {
       console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);
@@ -1866,7 +1862,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   }, [isSuspendedAccountState, adminSubTab, selectedTicket, isCreatingTicket, tickets]);
 
-  const [complianceData, setComplianceData] = useState<MerchantComplianceData | null>(null);
+  const complianceSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+  const complianceUserId = adminUser?.id;
+  const [complianceSnapshot, setComplianceSnapshot] = useState<{ slug: string; userId?: number; data: MerchantComplianceData } | null>(null);
+  const complianceData = isSuspendedAccountState && token && complianceSnapshot
+    && complianceSnapshot.userId === complianceUserId && complianceSnapshot.slug === complianceSlug
+    ? complianceSnapshot.data : null;
+  if (complianceSnapshot && !complianceData) setComplianceSnapshot(null);
 
   useEffect(() => {
     void debouncedTicketSearch;
@@ -1878,16 +1880,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [adminSubTab, isSuspendedAccountState, token, debouncedTicketSearch, ticketFilter, ticketPage]);
 
   useEffect(() => {
-    const cleanSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+    const cleanSlug = complianceSlug;
     if (!token || !isSuspendedAccountState || !cleanSlug) {
-      if (!isSuspendedAccountState) setComplianceData(null);
       return;
     }
     let active = true;
     fetch(`${API_BASE}/stores/compliance`, {
       credentials: 'include',
       headers: {
-        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
         Accept: 'application/json',
         'X-Store-Slug': cleanSlug,
       },
@@ -1895,14 +1896,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (active && json?.success && json?.data) {
-          setComplianceData(json.data);
+          setComplianceSnapshot({ userId: complianceUserId, slug: cleanSlug, data: json.data });
         }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [token, isSuspendedAccountState, storeSlug, adminSubTab]);
+  }, [token, isSuspendedAccountState, complianceSlug, complianceUserId, adminSubTab]);
 
   // Mobile Strict URL Guard: Suspended account can only access overview (/admin) or appeal chat (/admin/appeal)
   useEffect(() => {
@@ -3357,28 +3358,35 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     userStores, validateStep1, validateStep2, verificationToken,
   };
 
-  const [mobilePreviewVerifyState, setMobilePreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
-    slug: null,
-    status: 'idle',
-  });
   const isMobilePreviewRoute = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
   const targetMobilePreviewSlug = (storeSlug || getStoreSlug() || '').trim().toLowerCase();
 
+  // Only a response for the current route and session can unlock the preview.
+  const previewStoreId = (settings as any)?.id;
+  const previewScope = React.useMemo(
+    () => ({ isMobilePreviewRoute, targetMobilePreviewSlug, isAppInitializing, token, adminUser, userStores, storeId: previewStoreId }),
+    [isMobilePreviewRoute, targetMobilePreviewSlug, isAppInitializing, token, adminUser, userStores, previewStoreId],
+  );
+  const [approvedPreview, setApprovedPreview] = useState<typeof previewScope | null>(null);
+  const previewAllowed = approvedPreview === previewScope;
+
   useEffect(() => {
     if (!isMobilePreviewRoute || !targetMobilePreviewSlug || isReservedStoreSlug(targetMobilePreviewSlug)) {
-      setMobilePreviewVerifyState((prev) => (prev.status === 'idle' && prev.slug === null ? prev : { slug: null, status: 'idle' }));
       return;
     }
     if (isAppInitializing) return;
 
-    if (!token) {
+    // A denied preview can leave a pending 403 in the current shell.
+    // Load the login route with a clean store profile and preserve the return path.
+    const openPreviewLogin = () => {
       const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetMobilePreviewSlug);
       try {
         sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
       } catch {}
-      setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
-      window.history.replaceState({}, '', appendViewParam(`/${targetMobilePreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`));
-      setActiveTab('admin');
+      window.location.replace(appendViewParam(`/${targetMobilePreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`));
+    };
+    if (!token) {
+      openPreviewLogin();
       return;
     }
 
@@ -3387,48 +3395,35 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       token,
       adminUser,
       userStores,
-      settingsStoreId: (settings as any)?.id,
+      settingsStoreId: previewStoreId,
     })) {
-      setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
       window.location.replace(`${buildPublicStorePath(targetMobilePreviewSlug)}${window.location.search}`);
       return;
     }
 
     let cancelled = false;
-    setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'checking' });
     void fetchStorePreviewProfile(targetMobilePreviewSlug).then((res) => {
       if (cancelled) return;
       if (res.ok) {
-        setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'allowed' });
+        setApprovedPreview(previewScope);
       } else if (res.status === 401) {
-        const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetMobilePreviewSlug);
-        try {
-          sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
-        } catch {}
-        setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
-        window.history.replaceState({}, '', appendViewParam(`/${targetMobilePreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`));
-        setActiveTab('admin');
+        openPreviewLogin();
       } else if (res.status === 403 || res.status === 404) {
-        setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
+        setApprovedPreview(null);
         window.location.replace(`${buildPublicStorePath(targetMobilePreviewSlug)}${window.location.search}`);
       } else {
-        setMobilePreviewVerifyState({
-          slug: targetMobilePreviewSlug,
-          status: verifyStoreOwnershipForSlug({ slug: targetMobilePreviewSlug, token, adminUser, userStores, settingsStoreId: (settings as any)?.id })
-            ? 'allowed'
-            : 'forbidden',
-        });
+        setApprovedPreview(verifyStoreOwnershipForSlug({ slug: targetMobilePreviewSlug, token, adminUser, userStores, settingsStoreId: previewStoreId }) ? previewScope : null);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [isMobilePreviewRoute, targetMobilePreviewSlug, isAppInitializing, token, adminUser, userStores, (settings as any)?.id]);
+  }, [previewScope, isMobilePreviewRoute, targetMobilePreviewSlug, isAppInitializing, token, adminUser, userStores, previewStoreId]);
 
   if (isAppInitializing) {
     return <MobileSplashGate ctx={earlyAppViewCtx} />;
   }
-  if (isMobilePreviewRoute && targetMobilePreviewSlug && !isReservedStoreSlug(targetMobilePreviewSlug) && mobilePreviewVerifyState.status !== 'allowed') {
+  if (isMobilePreviewRoute && targetMobilePreviewSlug && !isReservedStoreSlug(targetMobilePreviewSlug) && !previewAllowed) {
     return <MobileSplashGate ctx={earlyAppViewCtx} />;
   }
 
@@ -3601,7 +3596,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
   const isPublicPreviewMode = Boolean(
     isMobilePreviewRoute &&
-    mobilePreviewVerifyState.status === 'allowed' &&
+    previewAllowed &&
     isStoreOwner &&
     !error &&
     activeTab !== 'admin' &&

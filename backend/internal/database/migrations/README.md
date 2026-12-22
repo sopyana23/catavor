@@ -9,9 +9,11 @@ Dua flag mengatur ini dan **tidak setara** (`internal/database/db.go:83-103`):
 
 | `SKIP_DB_MIGRATE` | `DB_AUTO_MIGRATE` | Yang terjadi |
 |---|---|---|
-| `true` | apa pun | **BERHENTI lebih dulu.** Migrasi SQL TIDAK dijalankan. `db.go:83` `return` sebelum `RunMigrations` tercapai. |
-| `false` / tidak di-set | `false` | Migrasi SQL **dijalankan**; AutoMigrate dan seeder dilewati. |
+| `true` | apa pun | Tanpa migrasi dan seed. Di staging, prod dan production, startup memeriksa riwayat migrasi, checksum dan skema MFA secara baca-saja. Ketidaksesuaian menghentikan startup. |
+| `false` / tidak di-set | `false` | Menjalankan migrasi SQL, pemeriksaan MFA dan seed FAQ bila kosong. AutoMigrate dilewati. |
 | `false` / tidak di-set | `true` | AutoMigrate + seed + migrasi SQL, semuanya jalan. |
+
+Untuk pemisahan hak, jalankan `admin-cli -migrate` dengan identitas migrator sebelum mengaktifkan `SKIP_DB_MIGRATE=true` pada runtime. Verifikasi data awal FAQ terpisah saat upgrade. Jangan mengaktifkan mode ini di live sebelum uji PostgreSQL kosong, upgrade dan rollback lulus.
 
 Jadi `SKIP_DB_MIGRATE=true` meniadakan `DB_AUTO_MIGRATE=false`. Setelan lokal
 yang memakai keduanya **tidak akan pernah** menerima migrasi baru — skema

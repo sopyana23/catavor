@@ -58,6 +58,10 @@ def parse_cidrs(raw: str, version: int):
         net = ipaddress.ip_network(s, strict=True)  # strict=True menolak host bits non-zero!
         if net.version != version:
             raise SystemExit(f"Keluarga IP salah pada {s}")
+        if net.prefixlen < (8 if version == 4 else 16) or not net.is_global or net.is_multicast:
+            raise SystemExit("Subnet bukan rentang publik yang diizinkan.")
+        if any(net.overlaps(ipaddress.ip_network(other)) for other in nets):
+            raise SystemExit("Subnet duplikat atau bertumpang tindih pada daftar Cloudflare.")
         nets.add(str(net))
     return sorted(nets)
 
@@ -98,11 +102,7 @@ if sys.argv[2]:
 
 if sys.argv[3]:
     joined = " ".join(v4 + v6)
-    caddy_txt = (
-        "# Auto-generated Cloudflare Trusted Subnets (Caddy Servers Directives)\n"
-        f"trusted_proxies static {joined}\n"
-        "client_ip_headers CF-Connecting-IP\n"
-    )
+    caddy_txt = "{args[:]} " + joined + "\n"
     pathlib.Path(sys.argv[3]).write_text(caddy_txt, encoding="utf-8")
 PY
 }
@@ -161,8 +161,20 @@ if [[ "$PROXY_TYPE" == "caddy" ]]; then
         exit 1
     fi
 
+    # All three imports must read the same candidate. Reject the legacy two-list format.
+    if [[ ! -f "$TARGET" || -L "$TARGET" || -L "$CADDYFILE" ]] ||
+       ! grep -Eq '^[[:space:]]*import[[:space:]]+cloudflare-ips\.caddy[[:space:]]+trusted_proxies[[:space:]]+static[[:space:]]*$' "$CADDYFILE"; then
+        echo "[ABORT] Periksa pasangan Caddyfile dan daftar CIDR sebelum sinkronisasi." >&2
+        exit 1
+    fi
+    for matcher in direct_origin_bypass staging_direct_origin_bypass; do
+        if ! grep -Eq "^[[:space:]]*import[[:space:]]+cloudflare-ips\.caddy[[:space:]]+@$matcher[[:space:]]+not remote_ip 127\.0\.0\.1 ::1[[:space:]]*$" "$CADDYFILE"; then
+            echo "[ABORT] Matcher @$matcher belum memakai daftar CIDR bersama." >&2
+            exit 1
+        fi
+    done
     generate_snippets "" "$TMP_FILE"
-    sed 's/import cloudflare-ips\.caddy/import cloudflare-ips.caddy.tmp/g' "$CADDYFILE" > "$HARNESS"
+    sed -E 's@^([[:space:]]*import[[:space:]]+)cloudflare-ips\.caddy([[:space:]]+)@\1cloudflare-ips.caddy.tmp\2@' "$CADDYFILE" > "$HARNESS"
     if ! caddy validate --adapter caddyfile --config "$HARNESS"; then
         rm -f "$HARNESS" "$TMP_FILE"
         echo "[ABORT] Validasi caddy validate gagal." >&2
@@ -172,9 +184,6 @@ if [[ "$PROXY_TYPE" == "caddy" ]]; then
 
     [[ -f "$TARGET" ]] && cp -f "$TARGET" "$BAK_FILE"
     mv -f "$TMP_FILE" "$TARGET"
-    if [[ "$CADDY_DIR" != "$DEPLOY_DIR" && -d "$DEPLOY_DIR" ]]; then
-        cp -f "$TARGET" "$DEPLOY_DIR/cloudflare-ips.caddy"
-    fi
 
     reload_caddy() {
         if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet caddy; then
@@ -184,7 +193,10 @@ if [[ "$PROXY_TYPE" == "caddy" ]]; then
         fi
     }
 
-    if reload_caddy && curl -fsS -m 5 "$HEALTH_URL" >/dev/null; then
+    check_caddy_backend() {
+        [[ "$(curl -fsS -m 5 "$HEALTH_URL" -o /dev/null -w '%{http_code}')" == 200 ]]
+    }
+    if reload_caddy && check_caddy_backend; then
         rm -f "$BAK_FILE"
         echo "[OK] Caddy Cloudflare IPs berhasil dimutakhirkan ($TARGET)."
         exit 0
@@ -193,8 +205,8 @@ if [[ "$PROXY_TYPE" == "caddy" ]]; then
     TS="$(date +%s)"
     mv -f "$TARGET" "$TARGET.quarantine.$TS"
     [[ -f "$BAK_FILE" ]] && mv -f "$BAK_FILE" "$TARGET"
-    if ! reload_caddy; then
-        echo "CRITICAL: Caddy reload & rollback gagal pada $TS" > "$DEPLOY_DIR/PROXY_CONFIG_ERROR.alert"
+    if ! reload_caddy || ! check_caddy_backend; then
+        echo "CRITICAL: Caddy reload & rollback gagal pada $TS" > "$CADDY_DIR/PROXY_CONFIG_ERROR.alert"
         exit 3
     fi
     exit 2

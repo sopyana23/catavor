@@ -3,7 +3,6 @@ import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies, describeActiveManualChannels } from '../../../shared/finance/checkoutPaymentUtils';
-import { normalizeNotification } from '../utils/notificationHelpers';
 import { classifyMerchantNotificationBucket } from '../../../shared/broadcast/notificationHelpers';
 import { type CatalogMetricsFacetsPayload, deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
 import { isProductFeatured } from '../../../shared/catalog/productFocusAndPromo';
@@ -900,29 +899,24 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [serverAdminItems, setServerAdminItems] = useState<Fauna[] | null>(null);
   const [serverAdminTotal, setServerAdminTotal] = useState<number>(0);
   const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number>(1);
-  const [isServerAdminFiltering, setIsServerAdminFiltering] = useState<boolean>(false);
   const mobileAdminAbortRef = useRef<AbortController | null>(null);
   const mobileAdminReqSeqRef = useRef<number>(0);
 
-  useEffect(() => {
-    void token;
-    void adminItemsRefreshKey;
-    if (view !== 'tabs' || activeTab !== 'admin' || adminSubTab !== 'items') {
-      mobileAdminAbortRef.current?.abort();
-      setIsServerAdminFiltering(false);
-      return;
-    }
-    const c = latestCtxRef.current.ctx;
-    const slug = storeSlug || c.getStoreSlug();
-    if (!slug || c.isReservedStoreSlug(slug) || settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      setIsServerAdminFiltering(false);
-      return;
-    }
+  const adminQuerySlug = storeSlug || getStoreSlug();
+  const canLoadAdminItems = view === 'tabs' && activeTab === 'admin' && adminSubTab === 'items' && settings.dormancy_status !== 'suspended' && !settings.is_suspended
+    && Boolean(adminQuerySlug) && !isReservedStoreSlug(adminQuerySlug);
+  const adminRequest = useMemo(() => ({
+    view, activeTab, adminSubTab, storeSlug, itemsPage, adminItemsPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, dormancy: settings.dormancy_status, suspended: settings.is_suspended,
+    slug: adminQuerySlug, enabled: canLoadAdminItems,
+  }), [view, activeTab, adminSubTab, storeSlug, itemsPage, adminItemsPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, settings.dormancy_status, settings.is_suspended, adminQuerySlug, canLoadAdminItems]);
+  const [settledAdminRequest, setSettledAdminRequest] = useState<typeof adminRequest | null>(null);
+  const isServerAdminFiltering = canLoadAdminItems && settledAdminRequest !== adminRequest;
 
+  useEffect(() => {
+    if (!adminRequest.enabled) return;
+    const slug = adminRequest.slug;
     let cancelled = false;
     const reqSeq = ++mobileAdminReqSeqRef.current;
-    // Tampilkan indikator loading segera saat merchant mengetik atau mengganti filter
-    setIsServerAdminFiltering(true);
 
     const timer = setTimeout(async () => {
       mobileAdminAbortRef.current?.abort();
@@ -963,7 +957,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         console.warn('Failed to fetch mobile server-side admin items:', err);
       } finally {
         if (!cancelled && reqSeq === mobileAdminReqSeqRef.current) {
-          setIsServerAdminFiltering(false);
+          setSettledAdminRequest(adminRequest);
         }
       }
     }, 180);
@@ -974,7 +968,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       clearTimeout(timer);
       mobileAdminAbortRef.current?.abort();
     };
-  }, [view, activeTab, adminSubTab, storeSlug, itemsPage, adminItemsPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, settings.dormancy_status, settings.is_suspended, fetchCatalogMetrics]);
+  }, [adminRequest, view, activeTab, adminSubTab, storeSlug, itemsPage, adminItemsPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, settings.dormancy_status, settings.is_suspended, fetchCatalogMetrics]);
 
   // Admin category options & counts from SQL CatalogMetrics
   const adminFacets = useMemo(

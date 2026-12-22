@@ -1,0 +1,18 @@
+.catavor-policy-heading {
+  display: flex; align-items: flex-start; gap: 12px; min-width: 0;
+  overflow-wrap: anywhere; text-align: left; color: var(--text-primary, #1e293b);
+}
+.catavor-policy-heading > svg {
+  flex: none; box-sizing: content-box; padding: 9px; border-radius: 11px;
+  color: var(--primary, #1d4ed8); background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.catavor-policy-heading h2 {
+  font-size: 1.125rem; line-height: 1.35; font-weight: 700; color: inherit; margin: 0; text-wrap: balance;
+}
+.catavor-policy-heading small {
+  display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px;
+  color: var(--text-secondary, #475569); font-size: .8125rem; line-height: 1.4;
+}
+@media (max-width: 767px) {
+  .catavor-policy-heading h2 { font-size: 1rem; }
+}

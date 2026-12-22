@@ -1,3 +1,5 @@
+import { RegistrationPolicies } from '../../../../shared/auth/RegistrationPolicies';
+import { setupModalBackInterceptor } from '../../utils/navigation';
 import { PasswordInput } from '../../../../shared/auth/PasswordInput';
 import { Store, AlertTriangle, AlertCircle, ArrowRight, Loader2, ChevronRight, Home, ChevronLeft, Calendar, Star, Check, Zap, Crown, CheckCircle } from 'lucide-react';
 import { API_BASE } from '../../utils/apiClient';
@@ -34,7 +36,6 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
     fieldErrors,
     goToRegisterStep,
     handleGoogleSSO,
-    handleOpenPolicy,
     handleRegisterSubmit,
     platformBranding,
     portalTab,
@@ -481,6 +482,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           </>
                         )}
                       </button>
+                      <RegistrationPolicies mobile interceptBack={setupModalBackInterceptor} loadReader={loadPolicyReader} />
                       <button
                         type="button"
                         style={{
@@ -951,14 +953,13 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       }}>
                         <input
                           type="checkbox"
+                          aria-label="Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi Catavor"
                           id="mobile-register-agree"
                           checked={agreeTerms}
                           onChange={(e) => { setAgreeTerms(e.target.checked); if (e.target.checked) setAgreeTermsError(false); }}
                           style={{ marginTop: '0.15rem', accentColor: '#2563eb', cursor: 'pointer', flexShrink: 0, width: '18px', height: '18px' }}
                         />
-                        <label htmlFor="mobile-register-agree" style={{ cursor: 'pointer', userSelect: 'none' }}>
-                          Saya menyetujui <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); handleOpenPolicy('terms'); }}>Syarat &amp; Ketentuan</span> serta <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); handleOpenPolicy('privacy'); }}>Kebijakan Privasi</span> Catavor.
-                        </label>
+                        <RegistrationPolicies mobile interceptBack={setupModalBackInterceptor} loadReader={loadPolicyReader} agreementFor="mobile-register-agree" />
                       </div>
                       {agreeTermsError && !agreeTerms && (
                         <div role="alert" style={{
@@ -1072,3 +1073,5 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
 };
 
 export default MobileRegisterWizardView;
+
+const loadPolicyReader = () => import('../../utils/policyShared');

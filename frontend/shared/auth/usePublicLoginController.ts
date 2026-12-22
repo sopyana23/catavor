@@ -99,7 +99,8 @@ export function usePublicLoginController(options: UsePublicLoginControllerOption
   );
 
   const [platformSettings, setPlatformSettings] = useState<Record<string, any>>({});
-  const [storeInfo, setStoreInfo] = useState<Record<string, any> | null>(null);
+  const [storeProfile, setStoreProfile] = useState<{ slug: string; data: Record<string, any> } | null>(null);
+  const storeInfo = storeProfile && storeProfile.slug === storeSlug ? storeProfile.data : null;
 
   const platformBranding = usePlatformBranding({
     syncHead: true,
@@ -128,14 +129,11 @@ export function usePublicLoginController(options: UsePublicLoginControllerOption
 
   // Background non-blocking store profile hydration ONLY for /:slug/login
   useEffect(() => {
-    if (!storeSlug) {
-      setStoreInfo(null);
-      return;
-    }
+    if (!storeSlug) return;
     let cancelled = false;
     void fetchStoreProfileDeduped(storeSlug, null, false, { scope: 'public' }).then((data) => {
       if (cancelled || !data) return;
-      setStoreInfo(data);
+      setStoreProfile({ slug: storeSlug, data });
       if (data.store_theme && onApplyStoreTheme) {
         onApplyStoreTheme(String(data.store_theme));
       }

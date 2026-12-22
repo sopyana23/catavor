@@ -6,7 +6,7 @@ set -euo pipefail
 #   - Decoupled postgres-owned local WAL spool (/var/lib/postgresql/17/wal_spool)
 #   - Root-only 60s GPG-AES256 + Cloudflare R2 WAL shipper (RPO < 5 minutes)
 #   - Daily encrypted physical pg_basebackup -> Cloudflare R2 + 14-day retention
-#   - Weekly non-destructive offsite R2 PITR restore drill timer
+#   - Weekly R2 PITR restore drill (writes a marker and requests a WAL switch on the source)
 #   - Node-Exporter textfile metrics + Prometheus alert rules (11 total rules)
 
 DRY_RUN="${DRY_RUN:-0}"
@@ -50,7 +50,7 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-for req_bin in pg_basebackup zstd gpg python3; do
+for req_bin in pg_basebackup zstd gpg python3 /usr/lib/postgresql/17/bin/pg_verifybackup; do
   if ! command -v "$req_bin" >/dev/null 2>&1; then
     echo "ERROR: missing required binary: ${req_bin}" >&2
     exit 1
@@ -61,6 +61,9 @@ if [ ! -f /etc/catavor/backup-encryption.key ]; then
   echo "ERROR: missing /etc/catavor/backup-encryption.key" >&2
   exit 1
 fi
+
+# Check the same default configuration paths used by the installed services.
+env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B "${PITR_SRC_DIR}/catavor-pitr-r2.py" check-config
 
 echo "=== 1. Preparing isolated spool, archive, and textfile directories ==="
 mkdir -p "$WAL_SPOOL_DIR"

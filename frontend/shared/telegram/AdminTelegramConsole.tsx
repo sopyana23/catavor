@@ -184,7 +184,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
   const [logs, setLogs] = useState<TelegramOutboxLogItem[]>([]);
   const [logsPagination, setLogsPagination] = useState({ page: 1, limit: 25, total: 0, total_pages: 1 });
   const [logsSummary, setLogsSummary] = useState(EMPTY_TELEGRAM_SUMMARY);
-  const [logsLoading, setLogsLoading] = useState(true);
+  const [manualLogsLoading, setLogsLoading] = useState(false);
 
   const [selectedLog, setSelectedLog] = useState<TelegramOutboxLogItem | null>(null);
   const [isTabletWide, setIsTabletWide] = useState(() =>
@@ -367,10 +367,13 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
     return filters;
   }, [filters, overview]);
 
+  const logRequest = useMemo(() => ({ effectiveFilters, revision }), [effectiveFilters, revision]);
+  const [settledRequest, setSettledRequest] = useState<typeof logRequest | null>(null);
+  const logsLoading = manualLogsLoading || settledRequest !== logRequest;
+
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setLogsLoading(true);
     fetchTelegramLogs(effectiveFilters, apiOpts(controller.signal))
       .then((res) => {
         if (!active) return;
@@ -383,13 +386,13 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
         toast(err instanceof Error ? err.message : 'Gagal memuat log antrean Telegram.', 'error');
       })
       .finally(() => {
-        if (active) setLogsLoading(false);
+        if (active) setSettledRequest(logRequest);
       });
     return () => {
       active = false;
       controller.abort();
     };
-  }, [apiOpts, effectiveFilters, revision, toast]);
+  }, [logRequest, apiOpts, effectiveFilters, revision, toast]);
 
   const loadBackupRuns = useCallback(
     async (pageNum: number, statusVal: string, kindVal: string, signal?: AbortSignal) => {

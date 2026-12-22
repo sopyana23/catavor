@@ -13,7 +13,7 @@ import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import type { PolicyKey } from '../components/PlatformPoliciesView';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 
 const DesktopLandingHomeView = lazyWithRetry(() =>
   import('../views/DesktopLandingHomeView').then((m) => ({ default: m.DesktopLandingHomeView })),
@@ -46,7 +46,6 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
 }) => {
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
-    trackPageView(window.location.pathname + window.location.search);
   }, []);
 
   const {

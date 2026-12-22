@@ -564,7 +564,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   onMouseEnter={() => setHoveredStoreId(store.id)}
                   onMouseLeave={() => setHoveredStoreId(null)}
                   onClick={() => {
-                    if (!isBanned && !isSwitching) {
+                    if (!isBanned && !switchingSlug) {
                       onSelectStore(store);
                     }
                   }}

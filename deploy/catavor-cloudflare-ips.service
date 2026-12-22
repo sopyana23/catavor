@@ -1,23 +1,45 @@
-# ==============================================================================
-# Catavor Weekly Cloudflare Edge CIDR Sync — Systemd Oneshot Service (N-56)
-# Sesuaikan PROXY_TYPE=nginx atau PROXY_TYPE=caddy sesuai reverse proxy aktif.
-# ==============================================================================
-
 [Unit]
-Description=Update Cloudflare Trusted Edge Subnets for Catavor Proxy & UFW
-After=network-online.target
-Wants=network-online.target
+Description=Synchronize Catavor Caddy trusted Cloudflare ranges
+Requires=catavor-cf-fetch@web.service catavor-cf-fetch@api.service
+After=catavor-cf-fetch@web.service catavor-cf-fetch@api.service caddy.service
 
 [Service]
 Type=oneshot
-User=root
-Environment="PROXY_TYPE=nginx"
-Environment="DEPLOY_DIR=/opt/catavor/deploy"
-# Untuk Caddy di Ubuntu systemd (/etc/caddy/Caddyfile), aktifkan: Environment="CADDY_DIR=/etc/caddy"
-Environment="CATAVOR_HEALTH_URL=http://127.0.0.1:8000/healthz"
-ExecStart=/usr/bin/env bash /opt/catavor/deploy/update-cloudflare-ips.sh
-# Opsional: buka komentar baris berikut untuk menyegarkan aturan UFW otomatis setelah daftar IP diperbarui:
-# ExecStartPost=/usr/bin/env bash /opt/catavor/deploy/setup-ufw-cloudflare.sh
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=catavor-cf-sync
+User=catavor-cf-apply
+Group=catavor-cf-apply
+ExecStart=/usr/bin/python3 -IB /usr/local/libexec/catavor/cloudflare_ips.py publish
+TemporaryFileSystem=/run:ro,nosuid,nodev,noexec,size=2M,mode=0755
+BindReadOnlyPaths=/run/private/catavor-cf-api:/run/catavor-cf-api
+BindReadOnlyPaths=/run/private/catavor-cf-web:/run/catavor-cf-web
+ReadWritePaths=/etc/caddy/catavor-edge
+RestrictAddressFamilies=AF_INET
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+InaccessiblePaths=-/var/lib/caddy -/etc/ssl/private
+Environment="HOME=/tmp" "XDG_DATA_HOME=/tmp/caddy-data" "XDG_CONFIG_HOME=/tmp/caddy-config"
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+InaccessiblePaths=-/etc/catavor -/var/lib/catavor -/var/backups/catavor -/opt/catavor
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0
+LimitFSIZE=1M
+TasksMax=32
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=100s

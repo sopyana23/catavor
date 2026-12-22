@@ -190,6 +190,16 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 		t.Fatalf("create user session: %v", err)
 	}
 
+	for _, folder := range []string{"AD_Proofs", "products"} {
+		dir := filepath.Join(localStorageDir, "stores", "9", folder)
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "x.png"), []byte("fixture"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// 1. Probe core endpoints, storage security guards, and SPA fallback
 	for _, tc := range []struct {
 		name string
@@ -203,6 +213,8 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 		{"storage_private_blocked", "localhost:8000", "/storage/private/secret.png", http.StatusNotFound},
 		{"storage_billing_blocked", "localhost:8000", "/storage/billing/proof.png", http.StatusNotFound},
 		{"storage_ad_proofs_blocked", "localhost:8000", "/storage/ad_proofs/p.png", http.StatusNotFound},
+		{"storage_nested_proof_blocked", "localhost:8000", "/storage/stores/9/AD_Proofs/x.png", http.StatusNotFound},
+		{"storage_public_product", "localhost:8000", "/storage/stores/9/products/x.png", http.StatusOK},
 		{"storage_encoded_sep_blocked", "localhost:8000", "/storage/%5cfoo.png", http.StatusNotFound},
 		{"spa_fallback_html", "localhost:8000", "/", http.StatusOK},
 		{"unregistered_custom_domain", "unregistered.example.invalid", "/", http.StatusNotFound},

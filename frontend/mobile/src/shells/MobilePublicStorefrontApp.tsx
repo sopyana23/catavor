@@ -4,6 +4,7 @@ import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/br
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
+import { mobileStorefrontAboutLazy, mobileStorefrontCatalogLazy } from '../components/mobile/mobileStorefrontChunks';
 import { sanitizePublicRekberHref } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
@@ -17,7 +18,7 @@ import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeleton
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
 import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
 
@@ -121,11 +122,11 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
       });
     } else {
       const catImports: Array<Promise<any>> = [
-        import('../components/mobile/MobileStorefrontAppShell').then((m) => m.preloadMobileStorefrontCatalogView()),
+        mobileStorefrontCatalogLazy.preload(),
       ];
       if (initialRoute.initialTab === 'about') {
         catImports.push(
-          import('../components/mobile/MobileStorefrontCatalogView').then((m) => m.preloadMobileStorefrontAboutTab()),
+          mobileStorefrontAboutLazy.preload(),
         );
       }
       void Promise.all(catImports).finally(() => {
@@ -142,7 +143,6 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
 
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
-    trackPageView(window.location.pathname + window.location.search);
   }, []);
 
   const handleSyncAdSense = useCallback(

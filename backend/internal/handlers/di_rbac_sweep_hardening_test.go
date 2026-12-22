@@ -18,6 +18,7 @@ import (
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -192,13 +193,17 @@ func TestW4RBACHandler_DIRBACFullCRUDAndGuards(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("CreateStaff bad JSON status=%d, want 400", resp.StatusCode)
 	}
-	resp, body = doHardeningReq(t, app, http.MethodPost, "/staff", `{"name":"Ops Auditor","email":"w4-ops@test.com","password":"K4t4v0r#Rbac9xQm","role_slug":"auditor_ops"}`, nil)
+	// Creating staff runs the production bcrypt work factor even under -race.
+	resp, body = doHardeningReqWithin(t, app, 10*time.Second, http.MethodPost, "/staff", `{"name":"Ops Auditor","email":"w4-ops@test.com","password":"K4t4v0r#Rbac9xQm","role_slug":"auditor_ops"}`, nil)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("CreateStaff status=%d body=%s, want 201", resp.StatusCode, body)
 	}
 	var createdStaff models.User
 	if err := db.Where("email = ?", "w4-ops@test.com").First(&createdStaff).Error; err != nil {
 		t.Fatalf("load created staff: %v", err)
+	}
+	if cost, err := bcrypt.Cost([]byte(createdStaff.Password)); err != nil || cost < 12 {
+		t.Fatalf("staff bcrypt cost = %d, want at least 12 (err=%v)", cost, err)
 	}
 
 	currentActor = &createdStaff
@@ -386,9 +391,7 @@ func TestW4AuthAndStoreHandlers_DIRBACPermissions(t *testing.T) {
 		HasCustomPassword: true,
 		TokenVersion:      1,
 	}
-	if err := staff.SetPassword("K4t4v0r#Rbac9xQm"); err != nil {
-		t.Fatalf("set password: %v", err)
-	}
+	staff.Password = fixturePasswordHash(t, "K4t4v0r#Rbac9xQm")
 	mustCreate(t, db, &staff)
 
 	cfg := &config.Config{

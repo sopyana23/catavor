@@ -2,8 +2,7 @@
 """Catavor PG17 PITR encrypted WAL & physical basebackup sync client for Cloudflare R2.
 
 Pure Python 3 stdlib (no third-party packages). Never prints secrets, keys, or tokens.
-Uses isolated backup bucket credentials from /etc/catavor/backup-r2.env when present
-(falling back to /etc/catavor/.env.production S3_* variables).
+Requires dedicated backup credentials from /etc/catavor/backup-r2.env.
 """
 
 import argparse
@@ -67,31 +66,29 @@ def load_env(path: str) -> dict:
 
 
 def resolve_r2_config(app_env_path: str = APP_ENV_PATH, backup_env_path: str = BACKUP_ENV_PATH) -> dict:
-    app_cfg = load_env(app_env_path)
-    bkp_cfg = load_env(backup_env_path)
-    isolated = all(bkp_cfg.get(k) for k in ("BACKUP_S3_BUCKET", "BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY"))
-    if isolated:
-        cfg = {
-            "endpoint": (bkp_cfg.get("BACKUP_S3_ENDPOINT") or app_cfg.get("S3_ENDPOINT", "")).replace("https://", "").replace("http://", "").strip("/"),
-            "bucket": bkp_cfg["BACKUP_S3_BUCKET"].strip(),
-            "region": (bkp_cfg.get("BACKUP_S3_REGION") or "auto").strip(),
-            "access_key": bkp_cfg["BACKUP_S3_ACCESS_KEY_ID"].strip(),
-            "secret_key": bkp_cfg["BACKUP_S3_SECRET_ACCESS_KEY"].strip(),
-            "isolated": True,
-        }
-    else:
-        cfg = {
-            "endpoint": app_cfg.get("S3_ENDPOINT", "").replace("https://", "").replace("http://", "").strip("/"),
-            "bucket": app_cfg.get("S3_BUCKET", "").strip(),
-            "region": (app_cfg.get("S3_REGION") or "auto").strip(),
-            "access_key": app_cfg.get("S3_ACCESS_KEY_ID", "").strip(),
-            "secret_key": app_cfg.get("S3_SECRET_ACCESS_KEY", "").strip(),
-            "isolated": False,
-        }
-    for req_k in ("endpoint", "bucket", "access_key", "secret_key"):
-        if not cfg.get(req_k):
-            raise RuntimeError(f"Missing R2 config field: {req_k}")
-    return cfg
+    app = load_env(app_env_path)
+    backup = load_env(backup_env_path)
+    for field in ("S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"):
+        if not backup.get("BACKUP_" + field, "").strip():
+            raise RuntimeError(f"Missing dedicated backup setting: BACKUP_{field}")
+    identities = ("S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY")
+    for field in identities:
+        if app.get(field, "").strip() == backup["BACKUP_" + field].strip():
+            raise RuntimeError(f"Backup and application share {field}")
+    endpoint = backup["BACKUP_S3_ENDPOINT"].strip().removeprefix("https://").rstrip("/")
+    if not re.fullmatch(r"[a-z0-9-]+(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com", endpoint):
+        raise RuntimeError("Invalid Cloudflare R2 backup endpoint")
+    bucket = backup["BACKUP_S3_BUCKET"].strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket):
+        raise RuntimeError("Invalid R2 backup bucket")
+    return {
+        "endpoint": endpoint,
+        "bucket": bucket,
+        "region": backup.get("BACKUP_S3_REGION", "").strip() or "auto",
+        "access_key": backup["BACKUP_S3_ACCESS_KEY_ID"].strip(),
+        "secret_key": backup["BACKUP_S3_SECRET_ACCESS_KEY"].strip(),
+        "isolated": all(app.get(field, "").strip() for field in identities),
+    }
 
 
 def _sign(key: bytes, msg: str) -> bytes:
@@ -254,6 +251,7 @@ def s3_request(
 
 def list_objects(cfg: dict, prefix: str) -> list:
     objs = []
+    seen = set()
     continuation = None
     while True:
         qp = {"list-type": "2", "prefix": prefix}
@@ -269,10 +267,13 @@ def list_objects(cfg: dict, prefix: str) -> list:
             sz = int(item.findtext(f"{ns}Size", "0"))
             lm = item.findtext(f"{ns}LastModified", "")
             objs.append({"key": k, "size": sz, "last_modified": lm})
-        truncated = (root.findtext(f"{ns}IsTruncated", "false") or "").lower() == "true"
+        truncated = (root.findtext(f"{ns}IsTruncated") or "").lower()
         continuation = root.findtext(f"{ns}NextContinuationToken")
-        if not truncated or not continuation:
+        if truncated == "false" and not continuation:
             break
+        if truncated != "true" or not continuation or continuation in seen:
+            raise RuntimeError("Incomplete R2 listing")
+        seen.add(continuation)
     return objs
 
 
@@ -280,32 +281,40 @@ def parse_iso_utc(ts_str: str) -> datetime.datetime:
     return datetime.datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
 
 
-def select_prune_keys(objects: list, cutoff_utc: datetime.datetime, keep_newest_min: int = 0, suffix_filter: str = "") -> list:
-    """Return object keys eligible for retention deletion while preserving at least keep_newest_min primary objects."""
-    primary = []
-    all_by_key = {o["key"]: o for o in objects}
-    for o in objects:
-        k = o["key"]
-        if suffix_filter and not k.endswith(suffix_filter):
-            continue
-        if not o.get("last_modified"):
-            continue
-        primary.append((parse_iso_utc(o["last_modified"]), k))
-    primary.sort(key=lambda pair: pair[0], reverse=True)
+def base_start(key):
+    return datetime.datetime.strptime(key[len(BASE_PREFIX):], "pitr-base-%Y%m%d-%H%M%S.tar.gpg").replace(
+        tzinfo=datetime.timezone.utc)
 
-    protected = {k for _, k in primary[:max(0, keep_newest_min)]}
-    for k in list(protected):
-        protected.add(k + ".sha256")
 
-    to_delete = []
-    for o in objects:
-        k = o["key"]
-        if k in protected or not o.get("last_modified"):
+def backup_pairs(objects, prefix):
+    """Only files produced by the backup jobs with an intact sidecar are candidates."""
+    names = {o["key"]: o for o in objects}
+    if len(names) != len(objects):
+        raise RuntimeError("Ambiguous R2 listing")
+    pattern = {
+        BASE_PREFIX: r"pitr-base-[0-9]{8}-[0-9]{6}\.tar\.gpg",
+        WAL_PREFIX: r"[0-9A-F]{24}(?:\.[0-9A-F]{8}\.backup|\.partial)?\.zst\.gpg",
+    }[prefix]
+    pairs = []
+    for key, obj in names.items():
+        if not key.startswith(prefix) or not re.fullmatch(pattern, key[len(prefix):]):
             continue
-        ts = parse_iso_utc(o["last_modified"])
-        if ts < cutoff_utc:
-            to_delete.append(k)
-    return sorted(set(to_delete))
+        sidecar = names.get(key + ".sha256")
+        if not sidecar or not all(o.get("size", 0) > 0 and o.get("last_modified") for o in (obj, sidecar)):
+            continue
+        stamp = max(parse_iso_utc(o["last_modified"]) for o in (obj, sidecar))
+        pairs.append((stamp, key))
+    # An updated sidecar delays deletion, but cannot make a backup more recent.
+    if prefix == BASE_PREFIX:
+        return sorted(pairs, key=lambda pair: base_start(pair[1]), reverse=True)
+    return sorted(pairs, reverse=True)
+
+
+def select_prune_keys(objects, cutoff_utc, keep_newest_min=0, suffix_filter=""):
+    prefix = {".tar.gpg": BASE_PREFIX, ".zst.gpg": WAL_PREFIX}[suffix_filter]
+    pairs = backup_pairs(objects, prefix)
+    candidates = pairs[max(0, keep_newest_min):]
+    return sorted(name for ts, key in candidates if ts < cutoff_utc for name in (key, key + ".sha256"))
 
 
 def load_prom_metrics(path: str) -> dict:
@@ -552,20 +561,50 @@ def cmd_upload_basebackup(args):
     return 0
 
 
-def cmd_prune_remote(args):
+def retention_config():
     cfg = resolve_r2_config()
-    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=args.retention_days)
+    if not cfg["isolated"]:
+        raise RuntimeError("Cannot confirm separate application and backup identities for retention")
+    return cfg
 
+
+def cmd_check_config(_args):
+    retention_config()
+    print("PITR_CONFIG_OK")
+    return 0
+
+
+def cmd_prune_remote(args):
+    if args.retention_days < 1:
+        raise RuntimeError("Invalid retention period")
+    cfg = retention_config()
+    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=args.retention_days)
     base_objs = list_objects(cfg, BASE_PREFIX)
+    pairs = backup_pairs(base_objs, BASE_PREFIX)
+    if not pairs:
+        raise RuntimeError("No complete base backup pair for pruning")
+    if len(pairs) == 1:
+        print("R2_PRUNE_SKIPPED reason=single_complete_base deleted=0")
+        return 0
+
+    # Retain the last base at or before the cutoff as an anchor for point-in-time recovery.
+    anchor = next((key for _, key in pairs if base_start(key) <= cutoff), None)
+    completed = next((key for stamp, key in pairs if stamp <= cutoff and base_start(key) <= cutoff), None)
     base_del = select_prune_keys(base_objs, cutoff, keep_newest_min=2, suffix_filter=".tar.gpg")
+    protected = {name for key in (anchor, completed) if key for name in (key, key + ".sha256")}
+    base_del = [key for key in base_del if key not in protected]
+    retained = [key for _, key in pairs if key not in base_del]
+    oldest = min(map(base_start, retained))
     wal_objs = list_objects(cfg, WAL_PREFIX)
-    wal_del = select_prune_keys(wal_objs, cutoff, keep_newest_min=0, suffix_filter=".zst.gpg")
+    wal_del = select_prune_keys(wal_objs, oldest - datetime.timedelta(hours=2),
+                               suffix_filter=".zst.gpg") if completed else []
 
     deleted = 0
     for k in base_del + wal_del:
         st, _ = s3_request(cfg, "DELETE", k)
-        if st in (200, 204):
-            deleted += 1
+        if st not in (200, 204):
+            raise RuntimeError(f"R2 retention stopped status={st} deleted={deleted}")
+        deleted += 1
     print(f"R2_PRUNE_OK deleted={deleted} base_kept={len(base_objs) - len(base_del)} wal_kept={len(wal_objs) - len(wal_del)}")
     return 0
 
@@ -595,25 +634,54 @@ def _verify_sha256_sidecar(cfg: dict, obj_key: str, local_path: str):
         raise RuntimeError(f"SHA256 mismatch for {obj_key}: expected={expected} actual={actual}")
 
 
+def unpack_backup(raw_tar_path, unpack_dir):
+    # Only copy the regular files emitted by our single-tablespace basebackup job.
+    allowed = {"base.tar.zst", "pg_wal.tar.zst", "backup_manifest"}
+    seen = set()
+    with tarfile.open(raw_tar_path, "r") as tf:
+        for member in tf:
+            if member.isdir() and member.name in (".", "./"):
+                continue
+            name = member.name.removeprefix("./")
+            if name not in allowed or name in seen or not member.isfile() or member.size <= 0:
+                raise RuntimeError("Unexpected physical backup member")
+            seen.add(name)
+            with tf.extractfile(member) as source, open(os.path.join(unpack_dir, name), "xb") as dest:
+                shutil.copyfileobj(source, dest, CHUNK_SIZE)
+    if not {"base.tar.zst", "backup_manifest"} <= seen:
+        raise RuntimeError("Incomplete physical backup")
+
+
+def verify_physical_backup(pgdata_dir, unpack_dir):
+    # The current basebackup job includes its required WAL (--wal-method=fetch).
+    if os.path.lexists(os.path.join(pgdata_dir, "postmaster.pid")):
+        raise RuntimeError("Unexpected PID file in staged PostgreSQL backup")
+    for root, dirs, files in os.walk(pgdata_dir):
+        if any(os.path.islink(os.path.join(root, n)) for n in dirs + files):
+            raise RuntimeError("Unexpected symbolic link in staged PostgreSQL files")
+    subprocess.run(["/usr/lib/postgresql/17/bin/pg_verifybackup", "-q", "-e", "-m",
+                    os.path.join(unpack_dir, "backup_manifest"), pgdata_dir], check=True)
+
+
 def cmd_stage_r2_recovery(args):
     work_dir = os.path.abspath(args.work_dir)
     pgdata_dir = os.path.join(work_dir, "pgdata")
     wal_dir = os.path.join(work_dir, "wal")
     dl_dir = os.path.join(work_dir, "download")
     for d in (pgdata_dir, wal_dir, dl_dir):
-        os.makedirs(d, mode=0o700, exist_ok=True)
+        os.makedirs(d, mode=0o700, exist_ok=False)
 
     cfg = resolve_r2_config()
 
     # 1. Fetch newest encrypted physical basebackup directly from Cloudflare R2
     t0 = time.monotonic()
-    bases = [o for o in list_objects(cfg, BASE_PREFIX) if o["key"].endswith(".tar.gpg")]
-    if not bases:
-        raise RuntimeError("No encrypted physical basebackups found in R2")
-    bases.sort(key=lambda o: o["last_modified"], reverse=True)
-    latest_base = bases[0]
-    base_key = latest_base["key"]
-    base_ts = parse_iso_utc(latest_base["last_modified"])
+    bases = list_objects(cfg, BASE_PREFIX)
+    pairs = backup_pairs(bases, BASE_PREFIX)
+    if not pairs:
+        raise RuntimeError("No complete encrypted physical basebackups found in R2")
+    base_key = pairs[0][1]
+    latest_base = next(o for o in bases if o["key"] == base_key)
+    base_ts = base_start(base_key)
 
     enc_base_path = os.path.join(dl_dir, os.path.basename(base_key))
     st, _ = s3_request(cfg, "GET", base_key, dest_file=enc_base_path)
@@ -627,20 +695,20 @@ def cmd_stage_r2_recovery(args):
 
     unpack_dir = os.path.join(dl_dir, "unpacked")
     os.makedirs(unpack_dir, mode=0o700, exist_ok=True)
-    with tarfile.open(raw_tar_path, "r") as tf:
-        tf.extractall(unpack_dir)
+    unpack_backup(raw_tar_path, unpack_dir)
     os.remove(raw_tar_path)
 
     base_zst = os.path.join(unpack_dir, "base.tar.zst")
     pgwal_zst = os.path.join(unpack_dir, "pg_wal.tar.zst")
-    if not os.path.isfile(base_zst):
-        raise RuntimeError("Decrypted basebackup archive missing base.tar.zst")
-
-    subprocess.run(["tar", "--zstd", "-xf", base_zst, "-C", pgdata_dir], check=True)
+    extract = ["tar", "--zstd", "--no-same-owner", "--no-same-permissions", "-xf"]
+    subprocess.run([*extract, base_zst, "-C", pgdata_dir], check=True)
     if os.path.isfile(pgwal_zst):
         pgwal_target = os.path.join(pgdata_dir, "pg_wal")
         os.makedirs(pgwal_target, mode=0o700, exist_ok=True)
-        subprocess.run(["tar", "--zstd", "-xf", pgwal_zst, "-C", pgwal_target], check=True)
+        if os.path.islink(pgwal_target):
+            raise RuntimeError("Unexpected symbolic link for WAL directory")
+        subprocess.run([*extract, pgwal_zst, "-C", pgwal_target], check=True)
+    verify_physical_backup(pgdata_dir, unpack_dir)
     shutil.rmtree(unpack_dir, ignore_errors=True)
     if not os.path.isfile(os.path.join(pgdata_dir, "PG_VERSION")):
         raise RuntimeError("Extracted PGDATA missing PG_VERSION")
@@ -652,11 +720,11 @@ def cmd_stage_r2_recovery(args):
     wal_objs = [o for o in list_objects(cfg, WAL_PREFIX) if o["key"].endswith(".zst.gpg")]
     fetched_wal = 0
     for o in sorted(wal_objs, key=lambda x: x["key"]):
-        if o.get("last_modified") and parse_iso_utc(o["last_modified"]) < wal_cutoff:
-            continue
-        fname = os.path.basename(o["key"])
+        fname = o["key"].removeprefix(WAL_PREFIX)
         wal_name = fname[:-8]  # strip .zst.gpg
         if not is_valid_wal_name(wal_name):
+            continue
+        if not wal_name.endswith(".history") and parse_iso_utc(o["last_modified"]) < wal_cutoff:
             continue
         enc_wal = os.path.join(dl_dir, fname)
         zst_wal = os.path.join(dl_dir, wal_name + ".zst")
@@ -694,6 +762,7 @@ def cmd_record_drill(args):
 def main():
     parser = argparse.ArgumentParser(description="Catavor PG17 PITR R2 sync and recovery tool")
     sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check-config", help="Check dedicated backup settings offline before installation")
 
     sub.add_parser("ship-spool", help="Encrypt and ship pending local WAL spool to R2")
 
@@ -714,6 +783,7 @@ def main():
 
     args = parser.parse_args()
     dispatch = {
+        "check-config": cmd_check_config,
         "ship-spool": cmd_ship_spool,
         "upload-basebackup": cmd_upload_basebackup,
         "prune-remote": cmd_prune_remote,

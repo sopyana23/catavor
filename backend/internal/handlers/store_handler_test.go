@@ -1095,7 +1095,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 		h := NewStoreHandler(db, testCfg())
 
 		owner := models.User{Name: "Store Owner", Email: "myst-owner@example.invalid", PlatformRole: "merchant", HasCustomPassword: true}
-		_ = owner.SetPassword("StrongStore!2026")
+		owner.Password = fixturePasswordHash(t, "StrongStore!2026")
 		stranger := models.User{Name: "Stranger", Email: "myst-stranger@example.invalid", PlatformRole: "merchant"}
 		mustCreate(t, db, &owner)
 		mustCreate(t, db, &stranger)

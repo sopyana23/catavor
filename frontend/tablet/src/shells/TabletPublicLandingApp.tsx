@@ -12,7 +12,7 @@ import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import type { PolicyKey } from '../components/TabletPoliciesView';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 
 const TabletPublicLanding = lazyWithRetry(() =>
   import('../components/TabletPublicLanding').then((m) => ({
@@ -51,7 +51,6 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
 }) => {
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
-    trackPageView(window.location.pathname + window.location.search);
   }, []);
 
   const {

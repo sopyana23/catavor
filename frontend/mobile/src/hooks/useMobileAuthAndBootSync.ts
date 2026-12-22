@@ -6,7 +6,7 @@ import { syncQuotaToLocalStorageCaches, mergeQuotaIntoStoreList, doesQuotaEventM
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from '../utils/apiClient';
 import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, type ShopSettings } from '../utils/mobileAppConstants';
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import { buildStorefrontNavigationPath, getCustomDomainMeta, getPublicStorePathPrefix, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { buildStorefrontNavigationPath, getCustomDomainMeta, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { resolveProofImageUrl } from '../utils/mobileSubscriptionHelpers';

@@ -38,6 +38,39 @@ func openCLITestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func TestAdminProcessClosesDatabaseBeforeExit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts cliOptions
+		want int
+	}{
+		{"list", cliOptions{List: true}, 0},
+		{"quorum denied", cliOptions{
+			CheckGoLive:        true,
+			RequireMFAEnrolled: true,
+			VerifySchemaFn:     func(*gorm.DB) ([]string, error) { return nil, nil },
+		}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := openCLITestDB(t)
+			pool, err := db.DB()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = pool.Close() })
+			if err := pool.Ping(); err != nil {
+				t.Fatal(err)
+			}
+			if got := runAdminProcess(db, tc.opts); got != tc.want {
+				t.Fatalf("exit code = %d, want %d", got, tc.want)
+			}
+			if pool.Stats().OpenConnections != 0 || pool.Ping() == nil {
+				t.Fatal("database pool remained open after CLI command")
+			}
+		})
+	}
+}
+
 func TestProvisionSuperadminViaStdinAndCheckGoLive(t *testing.T) {
 	db := openCLITestDB(t)
 	noSchemaIssues := func(*gorm.DB) ([]string, error) { return nil, nil }
@@ -311,7 +344,7 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 		t.Fatal("single-admin override must be rejected when 2 enrolled superadmins exist")
 	}
 
-	// 2b. Dual-Control TANPA -approver-totp WAJIB ditolak (AUDIT-MED-04).
+	// 2b. Dual-Control TANPA -approver-totp-stdin WAJIB ditolak (AUDIT-MED-04).
 	out.Reset()
 	errBuf.Reset()
 	if code := runAdminCLI(db, cliOptions{
@@ -347,16 +380,19 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 	out.Reset()
 	errBuf.Reset()
 	if code := runAdminCLI(db, cliOptions{
-		ResetMFA:       true,
-		Email:          adminA.Email,
-		TicketID:       "INC-2026-103",
-		ApprovedBy:     adminB.Email,
-		ApproverTOTP:   validCodeB,
-		MFAKeyMaterial: fixtureMaterial,
-	}, nil, &out, &errBuf); code != 0 {
+		ResetMFA:          true,
+		Email:             adminA.Email,
+		TicketID:          "INC-2026-103",
+		ApprovedBy:        adminB.Email,
+		ApproverTOTPStdin: true,
+		MFAKeyMaterial:    fixtureMaterial,
+	}, strings.NewReader(validCodeB+"\n"), &out, &errBuf); code != 0 {
 		t.Fatalf("dual-control break-glass reset failed: %s", errBuf.String())
 	}
 
+	if !strings.Contains(out.String(), "wajib mendaftarkan MFA") {
+		t.Fatal("staff reset must report mandatory enrollment")
+	}
 	// 3b. Replay kode TOTP yang sama pada step waktu yang sama WAJIB ditolak.
 	out.Reset()
 	errBuf.Reset()

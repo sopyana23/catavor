@@ -89,7 +89,7 @@ func setupAulaaCheckoutFlowDB(t *testing.T) (*gorm.DB, models.User, models.Store
 	})
 
 	user := models.User{Name: "Merchant Demo", Email: "merchant-aulaa@example.com"}
-	_ = user.SetPassword("Password123!")
+	user.Password = fixturePasswordHash(t, "Password123!")
 	db.Create(&user)
 
 	store := models.Store{

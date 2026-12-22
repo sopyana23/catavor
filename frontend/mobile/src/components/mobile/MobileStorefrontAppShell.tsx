@@ -11,16 +11,12 @@ import { getLastStoreProfileError } from '../../../../shared/store/storeProfileF
 import React from 'react';
 import { buildPreviewStorePath } from '../../../../shared/custom-domain/hostContext';
 import { handoffSearchInputFocus } from '../../../../shared/navigation/smartScrollReveal';
-import { createPreloadableLazy } from '../../../../shared/navigation/preloadableLazy';
+import { mobileStorefrontCatalogLazy } from './mobileStorefrontChunks';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 import { StorefrontSkeletonGate } from '../../../../shared/theme/StorefrontSkeletonGate';
 import { SharedAboutTabSkeleton } from '../../../../shared/theme/SharedAboutTabSkeleton';
 import { MobileSplashGate } from './MobileSplashGate';
 
-const mobileStorefrontCatalogLazy = createPreloadableLazy(() =>
-  import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })),
-);
-export const preloadMobileStorefrontCatalogView = mobileStorefrontCatalogLazy.preload;
 const MobileStorefrontCatalogView = mobileStorefrontCatalogLazy.Component;
 const MobileMerchantAdminShell = React.lazy(() => import('./MobileMerchantAdminShell').then((m) => ({ default: m.MobileMerchantAdminShell })));
 
@@ -201,21 +197,18 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
   // Latch morph header visual for 260ms when deferred top stack glides upward off-screen,
   // preventing a 1-frame flash of Brand Header during upward exit animation.
   const [isExitingDeferredMorph, setIsExitingDeferredMorph] = React.useState(false);
-  const prevMorphActiveRef = React.useRef(isMorphingCatalogHeaderActive);
-  React.useEffect(() => {
-    const wasMorph = prevMorphActiveRef.current;
-    prevMorphActiveRef.current = isMorphingCatalogHeaderActive;
-    if (isMorphingCatalogHeaderActive) {
-      setIsExitingDeferredMorph(false);
-      return;
-    }
-    if (wasMorph && isDeferredMobileTopHeader && !isDetailActive) {
-      setIsExitingDeferredMorph(true);
-      const timer = window.setTimeout(() => setIsExitingDeferredMorph(false), 260);
-      return () => window.clearTimeout(timer);
-    }
+  const [wasMorphActive, setWasMorphActive] = React.useState(isMorphingCatalogHeaderActive);
+  if (wasMorphActive !== isMorphingCatalogHeaderActive) {
+    setWasMorphActive(isMorphingCatalogHeaderActive);
+    setIsExitingDeferredMorph(wasMorphActive && isDeferredMobileTopHeader && !isDetailActive);
+  } else if (isExitingDeferredMorph && (!isDeferredMobileTopHeader || isDetailActive)) {
     setIsExitingDeferredMorph(false);
-  }, [isMorphingCatalogHeaderActive, isDeferredMobileTopHeader, isDetailActive]);
+  }
+  React.useEffect(() => {
+    if (!isExitingDeferredMorph) return;
+    const timer = window.setTimeout(() => setIsExitingDeferredMorph(false), 260);
+    return () => window.clearTimeout(timer);
+  }, [isExitingDeferredMorph]);
 
   const handleCatalogFilterPassedChange = React.useCallback((passed: boolean) => {
     setHasScrolledPastCatalogFilter(passed);
@@ -233,7 +226,8 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     } else if (wasTypingInHeader) {
       headerSearchInputRef.current?.blur();
     }
-    setIsHeaderSearchExpanded(false);
+    const frame = window.requestAnimationFrame(() => setIsHeaderSearchExpanded(false));
+    return () => window.cancelAnimationFrame(frame);
   }, [isHeaderSearchExpanded, hasScrolledPastCatalogFilter, hasCatalogFilterBarInDom, isDetailActive]);
 
   React.useEffect(() => {

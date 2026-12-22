@@ -59,6 +59,11 @@ func openHandlerHardeningDB(t *testing.T) *gorm.DB {
 
 func doHardeningReq(t *testing.T, app *fiber.App, method, target, body string, headers map[string]string) (*http.Response, string) {
 	t.Helper()
+	return doHardeningReqWithin(t, app, 5*time.Second, method, target, body, headers)
+}
+
+func doHardeningReqWithin(t *testing.T, app *fiber.App, timeout time.Duration, method, target, body string, headers map[string]string) (*http.Response, string) {
+	t.Helper()
 	var rdr io.Reader
 	if body != "" {
 		rdr = strings.NewReader(body)
@@ -70,7 +75,7 @@ func doHardeningReq(t *testing.T, app *fiber.App, method, target, body string, h
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := app.Test(req, 5000)
+	resp, err := app.Test(req, int(timeout.Milliseconds()))
 	if err != nil {
 		t.Fatalf("%s %s failed: %v", method, target, err)
 	}

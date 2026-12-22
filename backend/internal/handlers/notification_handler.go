@@ -586,9 +586,7 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 		Where(whereSQL, whereArgs...).
 		Where("notification_reads.dismissed_at IS NULL").
 		Where("notification_reads.read_at IS NULL OR notification_reads.read_at >= ?", thirtyDaysAgo)
-	if isPlatformStaff && !h.staffCanReadFinancialPlatformNotifications(user) {
-		baseQuery = baseQuery.Where("NOT (notifications.target_type IN ? AND UPPER(COALESCE(notifications.category, '')) = 'KEUANGAN')", []string{"superadmin", "platform_role", "role"})
-	}
+	baseQuery = h.filterFinancialNotifications(baseQuery, user)
 
 	orderSQL := "notifications.created_at DESC"
 	if storeID == 0 {
@@ -842,12 +840,8 @@ func (h *NotificationHandler) GetNotificationByID(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Sesi tidak valid."})
 	}
 
-	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user != nil && models.IsPlatformStaffRole(user.PlatformRole)) {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Notifikasi tidak ditemukan"})
-	}
-
 	var notif models.Notification
-	if err := h.DB.Where("id = ?", notifID).First(&notif).Error; err != nil {
+	if err := h.visibleNotificationQuery(storeID, userID, storePlan, storeCreatedAt, notifID, user).First(&notif).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Notifikasi tidak ditemukan"})
 	}
 	notif = *notif.SanitizedForRecipient()
@@ -881,19 +875,13 @@ func (h *NotificationHandler) GetNotificationByID(c *fiber.Ctx) error {
 
 // notificationVisibleTo memeriksa apakah notifikasi aktif, terbit, tidak dicabut, dan benar-benar ditujukan
 // untuk konteks toko/pengguna pemanggil (mencegah IDOR serta kebocoran spesifik/plan).
-func (h *NotificationHandler) notificationVisibleTo(storeID, userID uint, storePlan string, storeCreatedAt time.Time, notifID string, isPlatformStaff ...bool) bool {
+func (h *NotificationHandler) notificationVisibleTo(storeID, userID uint, storePlan string, storeCreatedAt time.Time, notifID string, user *models.User) bool {
 	if h == nil || h.DB == nil || (storeID == 0 && userID == 0) {
 		return false
 	}
 
-	now := time.Now().UTC()
-	thirtyDaysAgo := now.Add(-30 * 24 * time.Hour)
-	whereSQL, whereArgs := h.visiblePredicateAndArgs(storeID, userID, storePlan, storeCreatedAt, now, thirtyDaysAgo, isPlatformStaff...)
-
 	var count int64
-	err := h.DB.Model(&models.Notification{}).
-		Where("notifications.id = ?", notifID).
-		Where(whereSQL, whereArgs...).
+	err := h.visibleNotificationQuery(storeID, userID, storePlan, storeCreatedAt, notifID, user).
 		Count(&count).Error
 	if err != nil {
 		log.Error().Err(err).Str("notification_id", notifID).Msg("gagal memeriksa visibilitas notifikasi")
@@ -1057,7 +1045,7 @@ func (h *NotificationHandler) MarkAsRead(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Sesi tidak valid."})
 	}
 
-	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user != nil && models.IsPlatformStaffRole(user.PlatformRole)) {
+	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Notifikasi tidak ditemukan"})
 	}
 
@@ -1094,7 +1082,7 @@ func (h *NotificationHandler) TrackClick(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Sesi tidak valid."})
 	}
 
-	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user != nil && models.IsPlatformStaffRole(user.PlatformRole)) {
+	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Notifikasi tidak ditemukan"})
 	}
 
@@ -1108,6 +1096,23 @@ func (h *NotificationHandler) TrackClick(c *fiber.Ctx) error {
 		"success": true,
 		"message": "Interaksi notifikasi tercatat",
 	})
+}
+
+func (h *NotificationHandler) visibleNotificationQuery(storeID, userID uint, storePlan string, storeCreatedAt time.Time, notifID string, user *models.User) *gorm.DB {
+	now := time.Now().UTC()
+	thirtyDaysAgo := now.Add(-30 * 24 * time.Hour)
+	whereSQL, whereArgs := h.visiblePredicateAndArgs(storeID, userID, storePlan, storeCreatedAt, now, thirtyDaysAgo, user != nil && models.IsPlatformStaffRole(user.PlatformRole))
+
+	return h.filterFinancialNotifications(h.DB.Model(&models.Notification{}), user).
+		Where("notifications.id = ?", notifID).
+		Where(whereSQL, whereArgs...)
+}
+
+func (h *NotificationHandler) filterFinancialNotifications(query *gorm.DB, user *models.User) *gorm.DB {
+	if user != nil && models.IsPlatformStaffRole(user.PlatformRole) && !h.staffCanReadFinancialPlatformNotifications(user) {
+		return query.Where("NOT (notifications.target_type IN ? AND UPPER(TRIM(COALESCE(notifications.category, ''))) = 'KEUANGAN')", []string{"superadmin", "platform_role", "role"})
+	}
+	return query
 }
 
 func (h *NotificationHandler) staffCanReadFinancialPlatformNotifications(user *models.User) bool {
@@ -1156,9 +1161,7 @@ func (h *NotificationHandler) MarkAllAsRead(c *fiber.Ctx) error {
 		query = query.Joins("LEFT JOIN notification_reads ON notification_reads.notification_id = notifications.id AND ((notification_reads.store_id IS NULL AND notification_reads.user_id = ?) OR notification_reads.store_id IN (SELECT id FROM stores WHERE user_id = ?))", userID, userID)
 	}
 
-	if isPlatformStaff && !h.staffCanReadFinancialPlatformNotifications(user) {
-		query = query.Where("NOT (notifications.target_type IN ? AND UPPER(COALESCE(notifications.category, '')) = 'KEUANGAN')", []string{"superadmin", "platform_role", "role"})
-	}
+	query = h.filterFinancialNotifications(query, user)
 	err := query.
 		Where(whereSQL, whereArgs...).
 		Where("notification_reads.id IS NULL").
@@ -1209,7 +1212,7 @@ func (h *NotificationHandler) Dismiss(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Sesi tidak valid."})
 	}
 
-	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user != nil && models.IsPlatformStaffRole(user.PlatformRole)) {
+	if !h.notificationVisibleTo(storeID, userID, storePlan, storeCreatedAt, notifID, user) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Notifikasi tidak ditemukan"})
 	}
 
@@ -1248,6 +1251,10 @@ func (h *NotificationHandler) ClearReadNotifications(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Identitas pengguna atau toko tidak valid"})
 	}
 
+	if user != nil && models.IsPlatformStaffRole(user.PlatformRole) {
+		allowed := h.filterFinancialNotifications(h.DB.Model(&models.Notification{}), user)
+		query = query.Where("notification_id IN (?)", allowed.Select("notifications.id"))
+	}
 	res := query.Update("dismissed_at", now)
 	if res.Error != nil {
 		log.Error().Err(res.Error).Msg("Failed to clear read notifications")

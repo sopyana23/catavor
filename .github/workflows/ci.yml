@@ -1,17 +1,18 @@
 name: CI
 
 on:
+  workflow_call:
   push:
-    branches: [ main, dev, 'agent-*' ]
+    branches: [ main, dev, staging, 'agent-*' ]
   pull_request:
-    branches: [ main, dev, 'agent-*' ]
+    branches: [ main, dev, staging, 'agent-*' ]
 
 permissions:
   contents: read
 
 # Batalkan run lama bila ada push baru di ref yang sama.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,10 +37,12 @@ jobs:
         working-directory: backend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -133,7 +136,7 @@ jobs:
           PY
 
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-coverage
           path: backend/coverage.out
@@ -151,10 +154,12 @@ jobs:
         working-directory: frontend/${{ matrix.app }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -197,7 +202,7 @@ jobs:
         run: npm run build
 
       - name: Upload SPA bundle artifact untuk job E2E
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: spa-dist-${{ matrix.app }}
           path: public/${{ matrix.app }}
@@ -209,21 +214,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Validasi sintaks skrip operasional deploy/
+      - name: Validasi skrip, pemulihan, pemantauan dan kontrol rilis
         run: |
           set -euo pipefail
-          for s in deploy/*.sh; do
+          for s in deploy/*.sh deploy/pitr/*.sh; do
             bash -n "$s"
           done
+          python3 -I -B deploy/test_release_controls.py -v
+          python3 -I -B deploy/pitr/test_pitr_r2.py -v
+          python3 -I -B deploy/monitoring/test_alert_relay.py -v
+          python3 -I -B deploy/monitoring/test_healthcheck.py -v
           DRY_RUN=1 bash deploy/generate-prod-secrets.sh
           TMP_ENV="$(mktemp)"
           trap 'rm -f "$TMP_ENV"' EXIT
@@ -231,8 +241,33 @@ jobs:
           SKIP_LIVE_PROBES=1 ENV_FILE="$TMP_ENV" bash deploy/preflight-check.sh
           DRY_RUN=1 ADMIN_SSH_CIDR="203.0.113.10/32" bash deploy/setup-ufw-cloudflare.sh >/dev/null
 
+      - name: Uji aturan alarm Prometheus (PITR dan Cloudflare)
+        run: |
+          set -euo pipefail
+          run_promtool() {
+            docker run --rm --network none --read-only --cap-drop ALL --user 65534:65534 \
+              --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 \
+              --security-opt no-new-privileges -v "$PWD/deploy/monitoring:/rules:ro" -w /rules \
+              --entrypoint /bin/promtool prom/prometheus:v2.45.3@sha256:1534519c0a215a47840bfa09991b6262fb302989b734fc1073b2844445b04313 \
+              "$@"
+          }
+          run_promtool check rules catavor_alerts.yml
+          run_promtool test rules pitr.test.yml cloudflare.test.yml
+
+      - name: Validate the native and container Caddy configurations offline
+        run: |
+          set -euo pipefail
+          for config in Caddyfile Caddyfile.docker; do
+            docker run --rm --network none --read-only --cap-drop ALL --user 65534:65534 \
+              --tmpfs /tmp:rw,nosuid,nodev,size=32m,mode=1777 \
+              --tmpfs /var/log/caddy:rw,nosuid,nodev,size=8m,mode=0700,uid=65534 \
+              -v "$PWD/deploy:/etc/caddy:ro" -e HOME=/tmp -e XDG_DATA_HOME=/tmp/data -e XDG_CONFIG_HOME=/tmp/config \
+              --entrypoint caddy caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 \
+              validate --adapter caddyfile --config "/etc/caddy/$config"
+          done
+
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -240,25 +275,25 @@ jobs:
       - name: Govulncheck
         working-directory: backend
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
           govulncheck ./...
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
 
       - name: npm audit (desktop)
         working-directory: frontend/desktop
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=high
 
       - name: npm audit (tablet)
         working-directory: frontend/tablet
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=high
 
       - name: npm audit (mobile)
         working-directory: frontend/mobile
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=high
 
   e2e:
     name: E2E (Playwright, desktop + tablet + mobile)
@@ -305,28 +340,30 @@ jobs:
       CATAVOR_ADMIN_PASSWORD: 'E2eTest!2026'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Download built SPA bundles (desktop, tablet, mobile)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: spa-dist-desktop
           path: public/desktop
 
       - name: Download built SPA bundle (tablet)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: spa-dist-tablet
           path: public/tablet
 
       - name: Download built SPA bundle (mobile)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: spa-dist-mobile
           path: public/mobile
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -360,7 +397,7 @@ jobs:
           go run ./cmd/seed_adidas
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -391,7 +428,7 @@ jobs:
 
       - name: Upload artefak E2E
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report
           path: |

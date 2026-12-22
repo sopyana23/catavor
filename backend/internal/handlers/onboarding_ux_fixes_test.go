@@ -20,9 +20,7 @@ func TestCheckSlug_TautanTerminologyAndGuards(t *testing.T) {
 		Email:        "qassotes@example.com",
 		PlatformRole: "merchant",
 	}
-	if err := owner.SetPassword("StrongPass!123"); err != nil {
-		t.Fatalf("set password: %v", err)
-	}
+	owner.Password = fixturePasswordHash(t, "StrongPass!123")
 	if err := db.Create(&owner).Error; err != nil {
 		t.Fatalf("create owner: %v", err)
 	}
@@ -65,9 +63,7 @@ func TestUpdateProfile_ReturnsStoreAndRoleMetadata(t *testing.T) {
 		HasCustomPassword: false,
 		IsPasswordChanged: true,
 	}
-	if err := user.SetPassword("SeedHash!123"); err != nil {
-		t.Fatalf("set password: %v", err)
-	}
+	user.Password = fixturePasswordHash(t, "SeedHash!123")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -146,9 +142,7 @@ func TestUpdateProfile_MigratesSelfSSEWithoutSessionRevoked(t *testing.T) {
 		HasCustomPassword: false,
 		IsPasswordChanged: true,
 	}
-	if err := user.SetPassword("SeedHash!123"); err != nil {
-		t.Fatalf("set password: %v", err)
-	}
+	user.Password = fixturePasswordHash(t, "SeedHash!123")
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatalf("create user: %v", err)
 	}

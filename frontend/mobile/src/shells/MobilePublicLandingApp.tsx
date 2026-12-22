@@ -14,7 +14,7 @@ import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
 import type { PolicyKey } from '../components/MobilePoliciesView';
-import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { initGoogleAnalytics } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
 
 const MobileLandingHomeView = lazyWithRetry(() =>
@@ -54,7 +54,6 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
 
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
-    trackPageView(window.location.pathname + window.location.search);
   }, []);
 
   const {

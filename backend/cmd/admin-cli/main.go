@@ -42,6 +42,7 @@ type cliOptions struct {
 	TicketID                     string
 	ApprovedBy                   string
 	ApproverTOTP                 string
+	ApproverTOTPStdin            bool
 	AppEnv                       string
 	MFAKeyMaterial               string
 	EmergencySingleAdminOverride bool
@@ -70,10 +71,15 @@ func parseCLIFlags(args []string, getenv func(string) string, errOut io.Writer) 
 	fs.StringVar(&opts.PasswordFlag, "password", "", "DEPRECATED (dilarang di production/staging): Kata sandi via argumen CLI; gunakan -password-stdin atau ADMIN_CLI_PASSWORD")
 	fs.StringVar(&opts.TicketID, "ticket", "", "Nomor tiket insiden keamanan untuk audit Break-Glass MFA (contoh: INC-2026-001)")
 	fs.StringVar(&opts.ApprovedBy, "approved-by", "", "Email Superadmin kedua penyetuju pemulihan Break-Glass MFA (Dual-Control)")
-	fs.StringVar(&opts.ApproverTOTP, "approver-totp", "", "Kode TOTP 6 digit aktif milik Superadmin kedua (-approved-by) untuk otorisasi Dual-Control")
+	fs.BoolVar(&opts.ApproverTOTPStdin, "approver-totp-stdin", false, "Baca kode TOTP penyetuju dari satu baris STDIN tanpa memasukkannya ke argumen proses")
 	fs.BoolVar(&opts.EmergencySingleAdminOverride, "emergency-single-admin-override", false, "Override darurat hanya bila jumlah Superadmin aktif ber-MFA di sistem < 2")
 
 	if err := fs.Parse(args); err != nil {
+		return opts, err
+	}
+	if opts.ApproverTOTPStdin && (!opts.ResetMFA || opts.EmergencySingleAdminOverride || opts.List || opts.Migrate || opts.BootstrapSchema || opts.CheckGoLive || opts.PasswordStdin || opts.PasswordFlag != "") {
+		err := errors.New("-approver-totp-stdin khusus untuk -reset-mfa dengan persetujuan kedua")
+		fmt.Fprintln(fs.Output(), err)
 		return opts, err
 	}
 	if getenv != nil {
@@ -83,7 +89,8 @@ func parseCLIFlags(args []string, getenv func(string) string, errOut io.Writer) 
 }
 
 func shouldInitRedisForCLI(opts cliOptions) bool {
-	return opts.ResetMFA || (strings.TrimSpace(opts.Email) != "" && !opts.List && !opts.CheckGoLive && !opts.Migrate && !opts.BootstrapSchema)
+	// Combining -list and -email still provisions an account after listing.
+	return opts.ResetMFA || (strings.TrimSpace(opts.Email) != "" && !opts.CheckGoLive && !opts.Migrate && !opts.BootstrapSchema)
 }
 
 func main() {
@@ -96,6 +103,11 @@ func main() {
 	opts.AppEnv = cfg.AppEnv
 	opts.MFAKeyMaterial = cfg.MFAEncryptionKey
 	services.ConfigureAuditHMACKey(os.Getenv("AUDIT_HMAC_KEY"), cfg.JWTSecret)
+	// Redis can terminate startup on a failed ping. Check it before opening PostgreSQL.
+	if shouldInitRedisForCLI(opts) {
+		database.InitRedis()
+	}
+
 	db, err := gorm.Open(postgres.Open(cfg.GetPostgresDSN()), &gorm.Config{
 		Logger:  logger.Default.LogMode(logger.Silent),
 		NowFunc: func() time.Time { return time.Now().UTC() },
@@ -105,13 +117,19 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Hubungkan Redis untuk pencabutan sesi instan (JTI blacklist) pada operasi mutasi akun/MFA.
-	if shouldInitRedisForCLI(opts) {
-		database.InitRedis()
-	}
+	os.Exit(runAdminProcess(db, opts))
+}
 
-	code := runAdminCLI(db, opts, os.Stdin, os.Stdout, os.Stderr)
-	os.Exit(code)
+// Only the standalone CLI owns the pool. Close it before os.Exit skips defers.
+func runAdminProcess(db *gorm.DB, opts cliOptions) int {
+	pool, err := db.DB()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "[GAGAL] Pool koneksi database tidak tersedia.")
+		return 1
+	}
+	defer pool.Close()
+
+	return runAdminCLI(db, opts, os.Stdin, os.Stdout, os.Stderr)
 }
 
 func runAdminCLI(db *gorm.DB, opts cliOptions, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -129,6 +147,14 @@ func runAdminCLI(db *gorm.DB, opts cliOptions, stdin io.Reader, stdout, stderr i
 		return executeCheckGoLive(db, opts, stdout, stderr)
 	}
 	if opts.ResetMFA {
+		if opts.ApproverTOTPStdin {
+			code, err := readApproverTOTP(stdin)
+			if err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			opts.ApproverTOTP = code
+		}
 		return executeBreakGlassMFAReset(db, opts, stdout, stderr)
 	}
 
@@ -492,6 +518,22 @@ func executeProvisionSuperadmin(db *gorm.DB, opts cliOptions, stdin io.Reader, s
 	return 0
 }
 
+func readApproverTOTP(stdin io.Reader) (string, error) {
+	invalid := errors.New("masukkan enam digit TOTP penyetuju melalui STDIN")
+	if stdin == nil {
+		return "", invalid
+	}
+	line, err := bufio.NewReader(io.LimitReader(stdin, 9)).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", invalid
+	}
+	code := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+	if len(code) != 6 || strings.Trim(code, "0123456789") != "" {
+		return "", invalid
+	}
+	return code, nil
+}
+
 func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.Writer) int {
 	targetEmail, err := normalizeValidEmail(opts.Email)
 	if err != nil {
@@ -526,12 +568,12 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	now := time.Now().UTC()
 
 	// SECURITY (AUDIT-MED-04): pada mode Dual-Control, wajibkan pembuktian kepemilikan TOTP aktif
-	// dari Superadmin kedua (-approver-totp) sebelum transaksi reset dibuka, agar kegagalan brute-force
+	// dari Superadmin kedua (-approver-totp-stdin) sebelum transaksi reset dibuka, agar kegagalan brute-force
 	// tercatat secara durable pada tabel lockout dan tidak ter-rollback.
 	if !opts.EmergencySingleAdminOverride {
 		approverTOTP := strings.TrimSpace(opts.ApproverTOTP)
 		if approverTOTP == "" {
-			fmt.Fprintln(stderr, "[GAGAL] Mode Dual-Control mewajibkan -approver-totp (kode TOTP 6 digit aktif milik Superadmin penyetuju).")
+			fmt.Fprintln(stderr, "[GAGAL] Mode Dual-Control mewajibkan -approver-totp-stdin (kode TOTP 6 digit aktif milik Superadmin penyetuju).")
 			return 1
 		}
 		keyMaterial := strings.TrimSpace(opts.MFAKeyMaterial)
@@ -566,6 +608,7 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	}
 
 	var resetTargetID uint
+	var enrollmentMessage string
 
 	txErr := db.Transaction(func(tx *gorm.DB) error {
 		var target models.User
@@ -630,6 +673,10 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 		}
 
 		enforcedAfterReset := target.IsPlatformStaff() || target.TwoFactorEnforced
+		enrollmentMessage = "Pendaftaran ulang MFA bersifat opsional."
+		if enforcedAfterReset {
+			enrollmentMessage = "Pengguna wajib mendaftarkan MFA baru saat login berikutnya."
+		}
 		if err := tx.Model(&models.User{}).Where("id = ?", target.ID).Updates(map[string]interface{}{
 			"two_factor_enabled":           false,
 			"two_factor_enforced":          enforcedAfterReset,
@@ -696,8 +743,8 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 			auditActorID = &target.ID
 		}
 		if err := writeCLIAuditLog(tx, auditActorID, actorEmail, actorName, "SECURITY_BREAK_GLASS_MFA_RESET",
-			fmt.Sprintf("Break-Glass MFA reset dieksekusi untuk '%s' berdasarkan tiket '%s' (disetujui oleh: '%s', override: %t). Seluruh sesi dicabut dan pendaftaran ulang MFA diwajibkan.",
-				target.Email, ticketID, actorEmail, overrideMode),
+			fmt.Sprintf("Break-Glass MFA reset dieksekusi untuk '%s' berdasarkan tiket '%s' (disetujui oleh: '%s', override: %t). Seluruh sesi dicabut. %s",
+				target.Email, ticketID, actorEmail, overrideMode, enrollmentMessage),
 			map[string]interface{}{
 				"target_user_id":         target.ID,
 				"target_email":           target.Email,
@@ -724,8 +771,8 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	_ = services.RevokeAllSessionsForUser(db, resetTargetID)
 	database.ResetLoginFailures(targetEmail)
 
-	fmt.Fprintf(stdout, "[BERHASIL] Faktor MFA untuk '%s' telah direset secara teraudit (Tiket: %s). Seluruh sesi aktif telah dicabut dan pengguna wajib mendaftarkan MFA baru saat login berikutnya.\n",
-		targetEmail, ticketID)
+	fmt.Fprintf(stdout, "[BERHASIL] Faktor MFA untuk '%s' telah direset secara teraudit (Tiket: %s). Seluruh sesi aktif telah dicabut. %s\n",
+		targetEmail, ticketID, enrollmentMessage)
 	return 0
 }
 

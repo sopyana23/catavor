@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -47,6 +48,9 @@ func TestSanitizedErrorHandler_HidesInternal500AndPreserves4xx(t *testing.T) {
 
 	// 2. Raw Go error must return sanitized JSON 500 without leaking dial/db string.
 	reqRaw := httptest.NewRequest(http.MethodGet, "/raw-err", nil)
+	// A valid request ID may contain the same digits as the database port.
+	const traceID = "trace-5432"
+	reqRaw.Header.Set("X-Request-ID", traceID)
 	respRaw, err := app.Test(reqRaw, 5000)
 	if err != nil {
 		t.Fatalf("raw-err request failed: %v", err)
@@ -56,8 +60,13 @@ func TestSanitizedErrorHandler_HidesInternal500AndPreserves4xx(t *testing.T) {
 	if respRaw.StatusCode != http.StatusInternalServerError {
 		t.Fatalf("raw-err status=%d, want 500", respRaw.StatusCode)
 	}
-	if strings.Contains(string(rawBody), "5432") || strings.Contains(string(rawBody), "secret connection") {
-		t.Fatalf("raw-err leaked internal details: %s", string(rawBody))
+	var payload map[string]any
+	if err := json.Unmarshal(rawBody, &payload); err != nil {
+		t.Fatalf("invalid JSON error response: %v", err)
+	}
+	if len(payload) != 3 || payload["success"] != false || payload["request_id"] != traceID ||
+		payload["message"] != "Terjadi kesalahan internal pada server." {
+		t.Fatalf("unexpected raw-err response: %s", string(rawBody))
 	}
 
 	// 3. 4xx Fiber error must preserve status and client-safe message.
@@ -70,5 +79,38 @@ func TestSanitizedErrorHandler_HidesInternal500AndPreserves4xx(t *testing.T) {
 	_ = resp400.Body.Close()
 	if resp400.StatusCode != http.StatusBadRequest || !strings.Contains(string(body400), "Parameter halaman tidak valid.") {
 		t.Fatalf("400 response mismatch: status=%d body=%s", resp400.StatusCode, string(body400))
+	}
+}
+
+func TestMonitoringRejectionDoesNotNotifyItself(t *testing.T) {
+	old := RuntimeErrorNotifyHook
+	t.Cleanup(func() { RuntimeErrorNotifyHook = old })
+	calls := 0
+	RuntimeErrorNotifyHook = func(source, detail string) { calls++ }
+	app := fiber.New()
+	SetupSecurityMiddlewares(app, &config.Config{AppEnv: "production", Port: "8000"})
+	app.Post("/internal/ops/monitoring-alert", func(c *fiber.Ctx) error {
+		if c.Query("fail") == "true" {
+			return c.SendStatus(500)
+		}
+		return c.Status(503).JSON(fiber.Map{"accepted": false})
+	})
+	app.Post("/other", func(c *fiber.Ctx) error { return c.SendStatus(503) })
+	for _, tc := range []struct {
+		path         string
+		status, want int
+	}{
+		{"/internal/ops/monitoring-alert", 503, 0},
+		{"/internal/ops/monitoring-alert?fail=true", 500, 1},
+		{"/other", 503, 2},
+	} {
+		res, err := app.Test(httptest.NewRequest("POST", tc.path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != tc.status || calls != tc.want {
+			t.Fatalf("%s: HTTP %d, notifications %d", tc.path, res.StatusCode, calls)
+		}
 	}
 }

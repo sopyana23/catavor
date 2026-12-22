@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, ExternalLink, Moon, Share2, Sun } from 'lucide-react';
+import { Eye, Moon, Share2, Sun } from 'lucide-react';
 
 export interface MerchantSidebarUtilityDockProps {
   /** Compact vertical orientation when sidebar/rail is collapsed */

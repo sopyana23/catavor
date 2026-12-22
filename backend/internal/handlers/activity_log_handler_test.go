@@ -586,3 +586,31 @@ func TestPostgres_AuditTrailAppendOnlyAndStoreDeletionPreservation(t *testing.T)
 		t.Fatalf("expected aged row archived to archived_activity_logs, got %d", archivedCnt)
 	}
 }
+
+func TestPostgres_ArchivedPriceChangesCountDistinctStoresAcrossCycles(t *testing.T) {
+	db := openDisposablePostgres(t)
+	owner := &models.User{Name: "History", Email: "history@example.com", PlatformRole: "merchant"}
+	if err := db.Create(owner).Error; err != nil {
+		t.Fatal(err)
+	}
+	store := &models.Store{Slug: "history", StoreTitle: "History", UserID: owner.ID, Plan: "free", DormancyStatus: "active"}
+	if err := db.Create(store).Error; err != nil {
+		t.Fatal(err)
+	}
+	day := time.Now().UTC().AddDate(0, 0, -380).Truncate(24 * time.Hour).Add(12 * time.Hour)
+	for i := 1; i <= 2; i++ {
+		if err := db.Exec("INSERT INTO activity_logs (store_id, actor_role, actor_name, actor_email, action, category, description, created_at) VALUES (?, 'system', 'Test', 'test@example.com', 'product.price_change', 'catalog', 'price', ?)", store.ID, day).Error; err != nil {
+			t.Fatal(err)
+		}
+		if _, err := services.CleanOldActivityLogs(db); err != nil {
+			t.Fatal(err)
+		}
+		var stats struct{ Views, UniqueVisitors, TotalActions int }
+		if err := db.Table("store_daily_audience_metrics").Where("dimension_type = ? AND date = ?", "hist_price_chg", day.Format("2006-01-02")).Take(&stats).Error; err != nil {
+			t.Fatal(err)
+		}
+		if stats.Views != i || stats.TotalActions != i || stats.UniqueVisitors != 1 {
+			t.Fatalf("cycle %d: %+v", i, stats)
+		}
+	}
+}

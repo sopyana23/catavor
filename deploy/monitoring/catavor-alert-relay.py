@@ -260,8 +260,10 @@ def send_telegram_message(
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read(2048).decode("utf-8", errors="replace")
-            return resp.status, redact_secret(raw, bot_token)
+            reply = json.loads(resp.read(65536))
+            if not isinstance(reply, dict) or reply.get("ok") is not True:
+                return 0, "telegram_not_accepted"
+            return resp.status, "telegram_accepted"
     except urllib.error.HTTPError as exc:
         err_body = ""
         try:

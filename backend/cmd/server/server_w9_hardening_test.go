@@ -249,7 +249,14 @@ func TestW9_ListenTargetWorkersAndGracefulShutdown(t *testing.T) {
 	services.InitSearchTelemetryService(db)
 
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	pool, err := db.DB()
+	if err != nil || pool.Ping() != nil {
+		t.Fatal("expected an available database pool before shutdown")
+	}
 	gracefulShutdownServer(app, workerCancel, db)
+	if err := pool.Ping(); err == nil {
+		t.Fatal("database pool still accepts connections after shutdown")
+	}
 	if workerCtx.Err() == nil {
 		t.Fatal("expected workerCtx cancelled during gracefulShutdownServer")
 	}

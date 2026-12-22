@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyPhoneInputWithCaret,
   extractReusableStoreWhatsApp,
   formatPhoneInputText,
   formatWhatsAppPreview,
@@ -81,4 +82,31 @@ test('extractReusableStoreWhatsApp prefers active store and supports JSON array 
   const fromFallback = extractReusableStoreWhatsApp([], null, '08199887766');
   assert.ok(fromFallback);
   assert.equal(fromFallback?.cleanDigits, '628199887766');
+});
+
+test('phone edits format the value and position the caret before committing', () => {
+  for (const [raw, start, strip62Prefix, display, caret] of [
+    ['081234567890', 12, false, '0812 3456 7890', 14],
+    ['+6281234567890', 14, false, '+62 812 3456 7890', 17],
+    ['08129 3456 7890', 5, false, '0812 9345 6789 0', 6],
+    ['+6281234567890', 6, true, '812 3456 7890', 3],
+    ['+62081234567890', 15, true, '812 3456 7890', 13],
+    ['', 0, false, '', 0],
+  ] as const) {
+    const input = {
+      value: raw,
+      selectionStart: start,
+      setSelectionRange(from: number, to: number) {
+        assert.equal(from, to);
+        this.selectionStart = from;
+      },
+    } as HTMLInputElement;
+    const commits: string[] = [];
+    applyPhoneInputWithCaret(input, raw, value => {
+      assert.equal(input.value, display);
+      assert.equal(input.selectionStart, caret);
+      commits.push(value);
+    }, { strip62Prefix });
+    assert.deepEqual(commits, [display]);
+  }
 });

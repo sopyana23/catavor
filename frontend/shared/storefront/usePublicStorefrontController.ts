@@ -395,9 +395,9 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         if (!active || !data) return;
         setPlatformSettings((prev) => ({ ...prev, ...data }));
         seedPlatformBrandingCache(data);
-        if (data.ga_measurement_id && onSyncAnalytics) {
+        if (onSyncAnalytics) {
           const isGaEnabled = data.ga_enabled === '1' || data.ga_enabled === 'true';
-          onSyncAnalytics(data.ga_measurement_id, isGaEnabled);
+          onSyncAnalytics(data.ga_measurement_id || '', isGaEnabled);
         }
       })
       .catch(() => {});
@@ -758,7 +758,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         }
       }
     },
-    [apiBase, storeSlug, trackAnalytics],
+    [apiBase, storeSlug, trackAnalytics, showToast],
   );
 
   // Hydrate initial ?item=<id> deep-link on boot

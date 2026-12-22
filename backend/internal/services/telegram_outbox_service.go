@@ -3,6 +3,7 @@ package services
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -760,6 +761,8 @@ type ExternalMonitoringAlertResult struct {
 	Reason           string `json:"reason,omitempty"`
 }
 
+var monitoringDedupLocks [32]sync.Mutex
+
 // IngestExternalMonitoringAlert persists an external VPS monitoring alert (Prometheus / healthcheck)
 // intact into telegram_outbox_logs (bypassing 20s Smart Digest truncation while keeping 3.5s/group pacing).
 // Returns Accepted=false whenever zero usable routes exist, the worker is shutting down, or DB persistence fails,
@@ -834,6 +837,16 @@ func IngestExternalMonitoringAlert(in ExternalMonitoringAlertInput) ExternalMoni
 		dedupKey = ""
 	}
 	dedupSec := in.DedupWindowSec
+	// Alertmanager may retry a POST after a slow response. Keep firing and resolved distinct.
+	if in.Source == "prometheus_alertmanager" && dedupKey == "" && dedupSec == 0 {
+		sum := sha256.Sum256([]byte(resolvedCat + "\x00" + eventKey + "\x00" + sev + "\x00" + in.MessageText))
+		dedupKey = fmt.Sprintf("alertmanager:%x", sum)
+		dedupSec = 300
+		// Keep the lookup and enqueue together for identical concurrent requests in this process.
+		lock := &monitoringDedupLocks[int(sum[0])%len(monitoringDedupLocks)]
+		lock.Lock()
+		defer lock.Unlock()
+	}
 	if dedupSec < 0 {
 		dedupSec = 0
 	}

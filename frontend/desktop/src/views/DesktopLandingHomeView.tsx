@@ -1,3 +1,4 @@
+import { CookiePreferences } from '../../../shared/monetization/CookiePreferences';
 import { TransactionGuide } from '../../../shared/landing/TransactionGuide';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
@@ -832,6 +833,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                       </a>
                     </React.Fragment>
                   ))}
+                  <CookiePreferences />
                 </nav>
               </div>
             </footer>

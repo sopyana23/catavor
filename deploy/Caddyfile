@@ -10,7 +10,8 @@
 		ask http://127.0.0.1:8000/internal/tls-ask?secret={$CUSTOM_DOMAIN_TLS_ASK_SECRET:}
 	}
 	servers {
-		import cloudflare-ips.caddy
+		import cloudflare-ips.caddy trusted_proxies static
+		client_ip_headers CF-Connecting-IP
 		protocols h1 h2 h3
 		timeouts {
 			read_body 30s
@@ -31,7 +32,7 @@ catavor.com, www.catavor.com {
 
 	# Anti-WAF bypass: saat UFW port 80/443 dibuka publik untuk Custom Domain Multi-Tenant (:443),
 	# koneksi langsung non-Cloudflare ke hostname utama catavor.com tetap ditolak di layer Caddy.
-	@direct_origin_bypass not remote_ip 127.0.0.1 ::1 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 104.16.0.0/13 104.24.0.0/14 108.162.192.0/18 131.0.72.0/22 141.101.64.0/18 162.158.0.0/15 172.64.0.0/13 173.245.48.0/20 188.114.96.0/20 190.93.240.0/20 197.234.240.0/22 198.41.128.0/17 2400:cb00::/32 2405:8100::/32 2405:b500::/32 2606:4700::/32 2803:f800::/32 2a06:98c0::/29 2c0f:f248::/32
+	import cloudflare-ips.caddy @direct_origin_bypass not remote_ip 127.0.0.1 ::1
 	handle @direct_origin_bypass {
 		abort
 	}
@@ -166,7 +167,7 @@ staging.catavor.com {
 	#     protocols tls1.2 tls1.3
 	# }
 
-	@staging_direct_origin_bypass not remote_ip 127.0.0.1 ::1 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 104.16.0.0/13 104.24.0.0/14 108.162.192.0/18 131.0.72.0/22 141.101.64.0/18 162.158.0.0/15 172.64.0.0/13 173.245.48.0/20 188.114.96.0/20 190.93.240.0/20 197.234.240.0/22 198.41.128.0/17 2400:cb00::/32 2405:8100::/32 2405:b500::/32 2606:4700::/32 2803:f800::/32 2a06:98c0::/29 2c0f:f248::/32
+	import cloudflare-ips.caddy @staging_direct_origin_bypass not remote_ip 127.0.0.1 ::1
 	handle @staging_direct_origin_bypass {
 		abort
 	}

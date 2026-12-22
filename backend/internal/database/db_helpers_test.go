@@ -167,10 +167,21 @@ func TestVerifyProductionSchema_DetectsMissingDriftAndPassesClean(t *testing.T) 
 		t.Fatalf("expected 2 issues (1 drift + 1 unapplied), got %v", issuesDrift)
 	}
 
+	for _, env := range []string{"staging", "production", "prod"} {
+		if err := verifyRuntimeSchema(cleanDB, env); err == nil {
+			t.Fatalf("%s accepted drift with migrations disabled", env)
+		}
+	}
+	if err := verifyRuntimeSchema(emptyDB, "local"); err != nil {
+		t.Fatalf("local opt-out failed: %v", err)
+	}
 	// Repair checksum and apply final migration -> expect 0 issues
 	_ = cleanDB.Model(&schemaMigration{}).Where("version = ?", files[0].version).Update("checksum", files[0].checksum).Error
 	_ = cleanDB.Create(&schemaMigration{Version: files[len(files)-1].version, Checksum: files[len(files)-1].checksum}).Error
 
+	if err := verifyRuntimeSchema(cleanDB, "production"); err != nil {
+		t.Fatalf("verified production schema rejected: %v", err)
+	}
 	issuesClean, err := VerifyProductionSchema(cleanDB)
 	if err != nil {
 		t.Fatalf("VerifyProductionSchema clean err=%v", err)

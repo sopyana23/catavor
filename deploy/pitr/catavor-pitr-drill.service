@@ -1,5 +1,5 @@
 [Unit]
-Description=Catavor PG17 Weekly Non-Destructive Offsite R2 PITR Restore Drill
+Description=Catavor PG17 Weekly R2 PITR Restore Drill with Temporary Markers
 After=network-online.target postgresql.service
 Wants=network-online.target
 

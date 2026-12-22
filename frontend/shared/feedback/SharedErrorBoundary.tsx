@@ -23,6 +23,7 @@ export interface SharedErrorBoundaryProps {
 }
 
 interface SharedErrorBoundaryState {
+  sectionName?: string;
   hasError: boolean;
   error: Error | null;
   errorCode: string;
@@ -55,6 +56,7 @@ export class SharedErrorBoundary extends Component<SharedErrorBoundaryProps, Sha
   private popstateBound = false;
 
   public state: SharedErrorBoundaryState = {
+    sectionName: this.props.sectionName,
     hasError: false,
     error: null,
     errorCode: '',
@@ -84,13 +86,17 @@ export class SharedErrorBoundary extends Component<SharedErrorBoundaryProps, Sha
     this.scheduleRecoveryHistoryGuard();
   }
 
-  public componentDidUpdate(prevProps: SharedErrorBoundaryProps) {
-    if (this.state.hasError && prevProps.sectionName !== this.props.sectionName) {
+  public static getDerivedStateFromProps(props: SharedErrorBoundaryProps, state: SharedErrorBoundaryState) {
+    if (props.sectionName === state.sectionName) return null;
+    return { sectionName: props.sectionName, hasError: false, error: null, errorCode: '' };
+  }
+
+  public componentDidUpdate(prevProps: SharedErrorBoundaryProps, prevState: SharedErrorBoundaryState) {
+    if (prevState.hasError && !this.state.hasError && prevProps.sectionName !== this.props.sectionName) {
       this.clearTimers();
       this.detachPopStateListener();
       this.pushedRecoveryEntry = false;
       forceUnlockDocumentScroll();
-      this.setState({ hasError: false, error: null, errorCode: '' });
     }
   }
 

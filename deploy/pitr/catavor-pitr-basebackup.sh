@@ -118,15 +118,17 @@ mv -f "$ENC_TMP" "$ENC_FINAL"
 ENC_TMP=""
 
 "$PITR_R2_BIN" upload-basebackup "$ENC_FINAL"
-"$PITR_R2_BIN" prune-remote --retention-days "$RETENTION_DAYS"
+prune_result="$("$PITR_R2_BIN" prune-remote --retention-days "$RETENTION_DAYS")"
+printf '%s\n' "$prune_result"
 
 # Prune old local encrypted basebackups > LOCAL_RETAIN_DAYS while always keeping newest 2
-mapfile -t LOCAL_BASES < <(find "$BASE_DIR" -maxdepth 1 -type f -name 'pitr-base-*.tar.gpg' -printf '%T@ %p\n' | sort -nr | cut -d' ' -f2-)
-if [ "${#LOCAL_BASES[@]}" -gt 2 ]; then
+mapfile -t LOCAL_BASES < <(find "$BASE_DIR" -maxdepth 1 -regextype posix-extended -type f -size +0c \
+  -regex '.*/pitr-base-[0-9]{8}-[0-9]{6}\.tar\.gpg' -printf '%T@ %p\n' | sort -nr | cut -d' ' -f2-)
+if [[ "$prune_result" == "R2_PRUNE_OK "* && "$LOCAL_RETAIN_DAYS" =~ ^[1-9][0-9]{0,3}$ && "${#LOCAL_BASES[@]}" -gt 2 ]]; then
   CUTOFF_EPOCH="$(( $(date +%s) - LOCAL_RETAIN_DAYS * 86400 ))"
   for (( i=2; i<${#LOCAL_BASES[@]}; i++ )); do
     f="${LOCAL_BASES[$i]}"
-    mtime="$(stat -c %Y "$f" 2>/dev/null || echo 0)"
+    mtime="$(stat -c %Y "$f" 2>/dev/null)" || continue
     if [ "$mtime" -lt "$CUTOFF_EPOCH" ]; then
       rm -f "$f"
     fi

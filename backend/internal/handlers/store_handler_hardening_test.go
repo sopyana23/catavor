@@ -698,9 +698,7 @@ func TestW5StoreHandler_DeleteStoreGuards(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	if err := owner.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	owner.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	mustCreate(t, db, owner)
 
 	other := &models.User{Name: "Other User", Email: "other-del@w5store.test", PlatformRole: "merchant"}
@@ -750,9 +748,7 @@ func TestW5StoreHandler_DeleteStoreGuards(t *testing.T) {
 		TwoFactorBackupCodesHash: &hashStr,
 	}
 	t.Cleanup(func() { database.ResetLoginFailures(mfaOwner.Email) })
-	if err := mfaOwner.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	mfaOwner.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	mustCreate(t, db, mfaOwner)
 
 	stOwner := &models.Store{UserID: owner.ID, Slug: "toko-del-owner", StoreTitle: "Toko Del Owner"}
@@ -860,9 +856,7 @@ func TestW5StoreHandler_DeleteStorePostgres(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	if err := owner.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	owner.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	mustCreate(t, pgDB, owner)
 
 	dom := "hapus.pgtest.id"

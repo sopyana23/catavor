@@ -149,9 +149,7 @@ func TestDeleteAccount_FullRetentionMFAConcurrency_DisposablePostgres(t *testing
 			PlatformRole:      "merchant",
 			HasCustomPassword: true,
 		}
-		if err := user.SetPassword("RahasiaSuper123!"); err != nil {
-			t.Fatal(err)
-		}
+		user.Password = fixturePasswordHash(t, "RahasiaSuper123!")
 		mustCreate(t, pgDB, user)
 		mfaSecret, _ := w5EnrollUserMFA(t, pgDB, cfg, user)
 

@@ -2,6 +2,7 @@ package database
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -61,6 +62,34 @@ func (gormZerologWriter) Printf(format string, args ...interface{}) {
 	log.Warn().Str("component", "gorm").Msg(msg)
 }
 
+// When a separate migrator owns DDL, the server must still reject drift before serving traffic.
+func verifyRuntimeSchema(db *gorm.DB, appEnv string) error {
+	switch appEnv {
+	case "production", "prod", "staging":
+		issues, err := VerifyProductionSchema(db)
+		if err != nil {
+			return fmt.Errorf("verifikasi skema runtime: %w", err)
+		}
+		if len(issues) != 0 {
+			return fmt.Errorf("skema runtime belum siap: %s", strings.Join(issues, " | "))
+		}
+	}
+	return nil
+}
+
+func configurePostgresPool(pool *sql.DB, appEnv string) {
+	maxOpen, maxIdle := 50, 10
+	if appEnv == "staging" {
+		// Staging shares PostgreSQL with production. Keep four of its 20 role slots free for operations.
+		maxOpen, maxIdle = 16, 4
+	}
+	pool.SetMaxOpenConns(maxOpen)
+	pool.SetMaxIdleConns(maxIdle)
+	pool.SetConnMaxLifetime(30 * time.Minute)
+	pool.SetConnMaxIdleTime(5 * time.Minute)
+	log.Info().Int("max_open", maxOpen).Int("max_idle", maxIdle).Msg("PostgreSQL pool configured")
+}
+
 func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("database configuration unavailable")
@@ -94,13 +123,13 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to get generic database object: %w", err)
 	}
 
-	// Industrial SaaS Connection Pool Configuration
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
-	sqlDB.SetConnMaxLifetime(30 * time.Minute)
-	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
+	configurePostgresPool(sqlDB, cfg.AppEnv)
 
 	if cfg.SkipDBMigrate || os.Getenv("SKIP_DB_MIGRATE") == "true" {
+		if err := verifyRuntimeSchema(db, cfg.AppEnv); err != nil {
+			_ = sqlDB.Close()
+			return nil, err
+		}
 		DB = db
 		log.Info().Msg("PostgreSQL connected successfully (DB migrations completely SKIPPED via SKIP_DB_MIGRATE)")
 		return db, nil

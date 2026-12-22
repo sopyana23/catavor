@@ -24,6 +24,11 @@ func NewCatalogExportHandler(cfg *config.Config, db *gorm.DB) *CatalogExportHand
 	return &CatalogExportHandler{cfg: cfg, db: db}
 }
 
+// Fiber reuses request buffers as soon as the handler returns.
+func snapshotCatalogExportRequest(c *fiber.Ctx, format string) (formatCopy, ip, userAgent string) {
+	return strings.Clone(format), strings.Clone(c.IP()), strings.Clone(c.Get("User-Agent"))
+}
+
 // resolveStore defensively resolves the active store from locals, headers, query params, or user ownership
 func (h *CatalogExportHandler) resolveStore(c *fiber.Ctx, user *models.User, store *models.Store) *models.Store {
 	if store != nil {
@@ -156,7 +161,9 @@ func (h *CatalogExportHandler) ExportProducts(c *fiber.Ctx) error {
 		if user.IsPlatformStaff() {
 			actorRole = string(user.PlatformRole)
 		}
-		sID, uID, uName, uEmail, role, fmtChoice, count, ip, ua := store.ID, user.ID, user.Name, user.Email, actorRole, format, len(products), c.IP(), c.Get("User-Agent")
+		sID, uID, count := store.ID, user.ID, len(products)
+		uName, uEmail, role := user.Name, user.Email, actorRole
+		fmtChoice, ip, ua := snapshotCatalogExportRequest(c, format)
 		services.SafeGo("export_products_audit", func() {
 			act := "catalog.export_products_csv"
 			if fmtChoice == "json" {
@@ -292,7 +299,9 @@ func (h *CatalogExportHandler) ExportCatalog(c *fiber.Ctx) error {
 		if user.IsPlatformStaff() {
 			actorRole = string(user.PlatformRole)
 		}
-		sID, uID, uName, uEmail, role, fmtChoice, count, ip, ua := store.ID, user.ID, user.Name, user.Email, actorRole, format, len(products), c.IP(), c.Get("User-Agent")
+		sID, uID, count := store.ID, user.ID, len(products)
+		uName, uEmail, role := user.Name, user.Email, actorRole
+		fmtChoice, ip, ua := snapshotCatalogExportRequest(c, format)
 		services.SafeGo("export_catalog_audit", func() {
 			act := "catalog.export_csv"
 			if fmtChoice == "json" {

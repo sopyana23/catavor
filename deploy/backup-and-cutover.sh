@@ -3,15 +3,16 @@
 # Catavor Zero-Surprise Production Backup & Cutover Orchestrator (VPS Linux)
 #
 # Urutan eksekusi disiplin produksi (Fail-Fast, bebas ketergantungan python3):
-#   1. Preflight check (.env.production, Redis PONG, PostgreSQL TLS, Proxy syntax)
-#   2. Backup wajib pg_dump format custom (-Fc) + verifikasi pg_restore --list + SHA-256
-#   3. Build bundel Tri-Frontend (desktop, tablet, mobile) & binary Go statis
-#   4. Penyiapan direktori storage publik (0750) & privat (0700)
-#   5. Eksekusi migrasi skema (catavor-admin-cli -migrate atau -bootstrap-schema)
-#   6. Restart systemd catavor.service + verifikasi /healthz & /readyz HTTP 200
-#   7. Audit kuorum Gate #5 (catavor-admin-cli -check-go-live)
+#   1. Preflight, skema aktif dan kuorum MFA
+#   2. Backup pra-upgrade atau konfirmasi database kosong
+#   3. Build tri-frontend dan biner kandidat
+#   4. Migrasi dan pemeriksaan kandidat sebelum mengganti berkas aktif
+#   5. Instalasi dan persiapan storage
+#   6. Restart dan readiness
+#   7. Verifikasi akhir
 # ==============================================================================
 set -euo pipefail
+umask 022
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -25,7 +26,7 @@ APP_USER="${APP_USER:-catavor}"
 APP_GROUP="${APP_GROUP:-catavor}"
 
 echo "=== [1/7] Menjalankan Preflight Check Produksi ==="
-ENV_FILE="$ENV_FILE" PROXY_TYPE="$PROXY_TYPE" bash "$SCRIPT_DIR/preflight-check.sh"
+SKIP_LIVE_PROBES=0 SKIP_PERM_CHECK=0 ENV_FILE="$ENV_FILE" PROXY_TYPE="$PROXY_TYPE" bash "$SCRIPT_DIR/preflight-check.sh"
 
 declare -A ENV_MAP=()
 while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
@@ -60,13 +61,93 @@ STORAGE_PRIV="${ENV_MAP[STORAGE_PRIVATE_ROOT]:-/var/lib/catavor/private_storage}
 VITE_G_ID="${ENV_MAP[VITE_GOOGLE_CLIENT_ID]:-}"
 PORT_VAL="${ENV_MAP[PORT]:-8000}"
 
-if [[ "$BOOTSTRAP_EMPTY_DB" != "1" ]]; then
+# Split-role releases consume a complete runtime environment. The temporary
+# migrator is issued and retired separately, before installing this release.
+if [[ "$DB_USER" == catavor_migrator ]]; then
+    echo "[HOLD] Kredensial migrator hanya untuk CLI migrasi terpisah." >&2
+    exit 2
+fi
+if [[ "$DB_USER" == catavor_runtime ]]; then
+    if [[ "${ENV_MAP[SKIP_DB_MIGRATE]:-}" != true || "${ENV_MAP[DB_AUTO_MIGRATE]:-}" != false || "$BOOTSTRAP_EMPTY_DB" != 0 ]]; then
+        echo "[HOLD] Runtime memerlukan SKIP_DB_MIGRATE=true, DB_AUTO_MIGRATE=false dan skema yang sudah siap." >&2
+        exit 2
+    fi
+fi
+
+run_cli_with_env() {
+    (
+        local cli="$1"
+        shift
+        local -a runner=()
+        # Never run an installed, potentially service-owned CLI with root privileges.
+        if [[ "$1" == "-check-go-live" && "$EUID" == 0 ]]; then
+            runner=(runuser -u "$APP_USER" --)
+        fi
+        for k in "${!ENV_MAP[@]}"; do
+            export "$k=${ENV_MAP[$k]}"
+        done
+        export SKIP_DOTENV=true
+        if [[ "$1" == "-check-go-live" ]]; then
+            export PGOPTIONS="-c default_transaction_read_only=on"
+        fi
+        exec "${runner[@]}" "$cli" "$@"
+    )
+}
+
+check_go_live() {
+    run_cli_with_env "$1" -check-go-live -require-mfa-enrolled
+}
+
+# Keep release files separate from mutable data and the build tree.
+mkdir -p "$INSTALL_ROOT/bin" "$INSTALL_ROOT/public"
+exec 9<"$INSTALL_ROOT"
+flock -n 9 || { echo "[HOLD] Cutover lain masih berjalan." >&2; exit 2; }
+if [[ "$(realpath "$INSTALL_ROOT/public")" == "$(realpath -m "$REPO_ROOT/public")" ]]; then
+    echo "[HOLD] Pisahkan direktori build dari artefak aktif." >&2
+    exit 2
+fi
+paths=(bin/catavor-server bin/catavor-admin-cli public/desktop public/tablet public/mobile)
+for dir in "$INSTALL_ROOT" "$INSTALL_ROOT/bin" "$INSTALL_ROOT/public"; do
+    [[ ! -L "$dir" && -O "$dir" && -z "$(find "$dir" -maxdepth 0 -perm /022 -print)" ]] || {
+        echo "[HOLD] Direktori instalasi harus dimiliki dan hanya dapat ditulis operator rilis." >&2
+        exit 2
+    }
+done
+
+verify_release_tree() (
+    cd "$1"
+    unsafe="$(find "${paths[@]}" \( ! -uid "$EUID" -o -perm /022 -o ! \( -type f -o -type d \) \) -print -quit)"
+    [[ -z "$unsafe" && -f bin/catavor-server && -f bin/catavor-admin-cli ]] || {
+        echo "[HOLD] Berkas rilis tidak lolos pemeriksaan kepemilikan atau jenis berkas." >&2
+        exit 2
+    }
+    for spa in desktop tablet mobile; do
+        [[ -s "public/$spa/index.html" && -f "public/$spa/index.html" ]] || exit 2
+    done
+)
+
+if [[ "$BOOTSTRAP_EMPTY_DB" == "0" ]]; then
+    verify_release_tree "$INSTALL_ROOT"
+    echo "=== [1/7] Memeriksa skema aktif, kuorum dan MFA sebelum perubahan ==="
+    check_go_live "$INSTALL_ROOT/bin/catavor-admin-cli" || {
+        echo "[ABORT] Pemeriksaan awal gagal. Tidak ada migrasi atau pergantian berkas." >&2
+        exit 2
+    }
+    # Snapshot only the verified release tree, never storage or credentials.
     echo "=== [2/7] Membuat Snapshot Backup PostgreSQL Pra-Cutover ==="
+    PREVIOUS_UMASK="$(umask)"
     umask 077
     mkdir -p "$BACKUP_DIR"
+    [[ ! -L "$BACKUP_DIR" && -O "$BACKUP_DIR" ]] || exit 2
     chmod 0700 "$BACKUP_DIR"
     TS_UTC="$(date -u +%Y%m%dT%H%M%SZ)"
-    DUMP_FILE="$BACKUP_DIR/${DB_NAME}_pre_cutover_${TS_UTC}.dump"
+    SNAPSHOT="$(mktemp -d "$BACKUP_DIR/pre_cutover_${TS_UTC}.XXXXXXXX")"
+    DUMP_FILE="$SNAPSHOT/database.dump"
+    RELEASE_FILE="$SNAPSHOT/release.tar"
+    tar -cf "$RELEASE_FILE" -C "$INSTALL_ROOT" "${paths[@]}"
+    tar -tf "$RELEASE_FILE" >/dev/null
+    sha256sum "$RELEASE_FILE" > "$RELEASE_FILE.sha256"
+    sha256sum --check --status "$RELEASE_FILE.sha256"
 
     PGPASSWORD="$DB_PASS" PGSSLMODE="$DB_SSL" pg_dump \
         -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
@@ -79,9 +160,27 @@ if [[ "$BOOTSTRAP_EMPTY_DB" != "1" ]]; then
     pg_restore --list "$DUMP_FILE" >/dev/null
     sha256sum "$DUMP_FILE" > "${DUMP_FILE}.sha256"
     chmod 0600 "$DUMP_FILE" "${DUMP_FILE}.sha256"
+    sha256sum --check --status "${DUMP_FILE}.sha256"
+    umask "$PREVIOUS_UMASK"
     echo "[OK] Backup terverifikasi: $DUMP_FILE"
-else
+elif [[ "$BOOTSTRAP_EMPTY_DB" == "1" ]]; then
+    EMPTY_DB="$(PGPASSWORD="$DB_PASS" PGSSLMODE="$DB_SSL" psql -X -Atq -v ON_ERROR_STOP=1 \
+        -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+        -c "SELECT NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind IN ('r','p','v','m','f','S'))")"
+    for path in "${paths[@]}"; do
+        if [[ -e "$INSTALL_ROOT/$path" || -L "$INSTALL_ROOT/$path" ]]; then
+            echo "[HOLD] Ditemukan artefak instalasi lama." >&2
+            exit 2
+        fi
+    done
+    if [[ "$EMPTY_DB" != t ]] || ! STATE="$(systemctl show --value -p ActiveState "$SERVICE_NAME")" || [[ "$STATE" != inactive ]]; then
+        echo "[ABORT] Bootstrap hanya untuk instalasi baru yang kosong dan tidak aktif." >&2
+        exit 2
+    fi
     echo "=== [2/7] Mode BOOTSTRAP_EMPTY_DB=1 aktif (instalasi perdana DB kosong) ==="
+else
+    echo "[ABORT] BOOTSTRAP_EMPTY_DB hanya menerima 0 atau 1." >&2
+    exit 2
 fi
 
 echo "=== [3/7] Mengompilasi Tri-Frontend & Binary Backend Go ==="
@@ -94,9 +193,70 @@ for spa in desktop tablet mobile; do
     )
 done
 
-STAGE_BIN="$(mktemp -d)"
+STAGE_BIN="$(mktemp -d "$INSTALL_ROOT/.cutover.XXXXXXXX")"
+SWITCH_STARTED=0
+
+check_ready() {
+    local endpoint status
+    for endpoint in healthz readyz; do
+        status="$(curl -q --noproxy '*' -sS -m 2 -o /dev/null -w '%{http_code}' \
+            "http://127.0.0.1:${PORT_VAL}/$endpoint")" || return 1
+        [[ "$status" == 200 ]] || return 1
+    done
+}
+
+wait_ready() {
+    local i
+    for (( i=0; i<30; i++ )); do
+        if check_ready; then return 0; fi
+        sleep 1
+    done
+    return 1
+}
+
+switch_files() {
+    local source="$1" displaced="$2" spa
+    mkdir "$displaced"
+    for spa in desktop tablet mobile; do
+        if [[ -d "$INSTALL_ROOT/public/$spa" ]]; then
+            mv -T "$INSTALL_ROOT/public/$spa" "$displaced/$spa"
+        fi
+        mv -T "$source/public/$spa" "$INSTALL_ROOT/public/$spa"
+    done
+    mv -fT "$source/bin/catavor-server" "$INSTALL_ROOT/bin/catavor-server"
+    mv -fT "$source/bin/catavor-admin-cli" "$INSTALL_ROOT/bin/catavor-admin-cli"
+}
+
+restore_release() {
+    local recovery="$STAGE_BIN/recovery"
+    sha256sum --check --status "$RELEASE_FILE.sha256"
+    mkdir -m 0755 "$recovery"
+    tar -xf "$RELEASE_FILE" -C "$recovery"
+    verify_release_tree "$recovery"
+    check_go_live "$recovery/bin/catavor-admin-cli"
+    switch_files "$recovery" "$STAGE_BIN/rejected"
+    systemctl restart "$SERVICE_NAME"
+    wait_ready
+    check_go_live "$INSTALL_ROOT/bin/catavor-admin-cli"
+}
+
 cleanup_stage() {
-    rm -rf "$STAGE_BIN"
+    local rc=$?
+    trap - EXIT
+    if (( rc != 0 && SWITCH_STARTED == 1 )); then
+        echo "[HOLD] Pertahankan isolasi trafik. Snapshot tersimpan di $SNAPSHOT." >&2
+        if [[ "${ROLLBACK_COMPATIBLE:-0}" == 1 ]]; then
+            set +e
+            (set -e; restore_release)
+            if (( $? == 0 )); then
+                echo "[HOLD] Artefak lama pulih dan lolos pemeriksaan. Periksa insiden sebelum membuka trafik." >&2
+            else
+                echo "[HOLD] Pemulihan belum terverifikasi. Pertahankan isolasi dan periksa skema." >&2
+            fi
+        fi
+    fi
+    rm -rf -- "$STAGE_BIN"
+    exit "$rc"
 }
 trap cleanup_stage EXIT
 
@@ -106,71 +266,66 @@ trap cleanup_stage EXIT
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$STAGE_BIN/catavor-admin-cli" ./cmd/admin-cli
 )
 
-mkdir -p "$INSTALL_ROOT/bin" "$INSTALL_ROOT/public"
-install -m 0755 "$STAGE_BIN/catavor-server" "$INSTALL_ROOT/bin/catavor-server"
-install -m 0755 "$STAGE_BIN/catavor-admin-cli" "$INSTALL_ROOT/bin/catavor-admin-cli"
-
+mkdir -p "$STAGE_BIN/bin" "$STAGE_BIN/public"
+install -m 0755 "$STAGE_BIN/catavor-server" "$STAGE_BIN/catavor-admin-cli" "$STAGE_BIN/bin/"
 for spa in desktop tablet mobile; do
-    rm -rf "$INSTALL_ROOT/public/${spa}.next"
-    cp -a "$REPO_ROOT/public/$spa" "$INSTALL_ROOT/public/${spa}.next"
-    rm -rf "$INSTALL_ROOT/public/${spa}.old"
-    if [[ -d "$INSTALL_ROOT/public/$spa" ]]; then
-        mv "$INSTALL_ROOT/public/$spa" "$INSTALL_ROOT/public/${spa}.old"
-    fi
-    mv "$INSTALL_ROOT/public/${spa}.next" "$INSTALL_ROOT/public/$spa"
-    rm -rf "$INSTALL_ROOT/public/${spa}.old"
+    test -s "$REPO_ROOT/public/$spa/index.html"
+    cp -R "$REPO_ROOT/public/$spa" "$STAGE_BIN/public/$spa"
 done
+verify_release_tree "$STAGE_BIN"
 
-echo "=== [4/7] Menyiapkan Direktori Storage Terisolasi ==="
+echo "=== [4/7] Memastikan skema kandidat siap sebelum instalasi ==="
+CANDIDATE_CLI="$STAGE_BIN/bin/catavor-admin-cli"
+if [[ "$BOOTSTRAP_EMPTY_DB" == "1" ]]; then
+    run_cli_with_env "$CANDIDATE_CLI" -bootstrap-schema
+else
+    if (( EUID == 0 )); then
+        chgrp "$APP_GROUP" "$STAGE_BIN" "$CANDIDATE_CLI"
+        chmod 0750 "$STAGE_BIN" "$CANDIDATE_CLI"
+    fi
+    if [[ "$DB_USER" == catavor_runtime ]]; then
+        echo "[INFO] Pemeriksaan runtime hanya-baca. Terapkan migrasi tertunda melalui prosedur DBA terpisah."
+    else
+        run_cli_with_env "$CANDIDATE_CLI" -migrate
+    fi
+    check_go_live "$CANDIDATE_CLI" || {
+        echo "[HOLD] Periksa skema pascamigrasi. Berkas aktif dan layanan belum diganti." >&2
+        exit 2
+    }
+fi
+
+if [[ "$BOOTSTRAP_EMPTY_DB" == 0 ]]; then
+    sha256sum --check --status "$RELEASE_FILE.sha256"
+    SWITCH_STARTED=1
+fi
+switch_files "$STAGE_BIN" "$STAGE_BIN/previous"
+
+echo "=== [5/7] Menyiapkan Direktori Storage Terisolasi ==="
 mkdir -p "$STORAGE_PUB" "$STORAGE_PRIV"
 chmod 0750 "$STORAGE_PUB"
 chmod 0700 "$STORAGE_PRIV"
 if id "$APP_USER" >/dev/null 2>&1; then
-    chown -R "$APP_USER:$APP_GROUP" "$STORAGE_PUB" "$STORAGE_PRIV" "$INSTALL_ROOT/public"
+    chown "$APP_USER:$APP_GROUP" "$STORAGE_PUB" "$STORAGE_PRIV"
 fi
 
-echo "=== [5/7] Menjalankan Migrasi Database Produksi ==="
-run_cli_with_env() {
-    (
-        export SKIP_DOTENV="true"
-        for k in "${!ENV_MAP[@]}"; do
-            export "$k=${ENV_MAP[$k]}"
-        done
-        exec "$INSTALL_ROOT/bin/catavor-admin-cli" "$@"
-    )
-}
-
 if [[ "$BOOTSTRAP_EMPTY_DB" == "1" ]]; then
-    run_cli_with_env -bootstrap-schema
-else
-    run_cli_with_env -migrate
+    echo "[HOLD] Skema baru siap. Lakukan onboarding secara privat sebelum membuka trafik."
+    exit 2
 fi
 
 echo "=== [6/7] Merestart Layanan $SERVICE_NAME & Memeriksa Probe Kesehatan ==="
 systemctl daemon-reload
 systemctl restart "$SERVICE_NAME"
 
-READY_OK=0
-for i in $(seq 1 30); do
-    if curl -fsS -m 2 "http://127.0.0.1:${PORT_VAL}/healthz" >/dev/null 2>&1 && \
-       curl -fsS -m 2 "http://127.0.0.1:${PORT_VAL}/readyz" >/dev/null 2>&1; then
-        echo "[OK] Layanan sehat (/healthz & /readyz HTTP 200 dalam ${i} detik)."
-        READY_OK=1
-        break
-    fi
-    sleep 1
-done
-
-if [[ "$READY_OK" != "1" ]]; then
-    echo "[GAGAL] Layanan tidak merespons siap pada port ${PORT_VAL} dalam 30 detik!" >&2
-    journalctl -u "$SERVICE_NAME" -n 50 --no-pager >&2 || true
-    exit 1
-fi
-
-echo "=== [7/7] Memeriksa Gate #5 (Kuorum >= 2 Superadmin & Penegakan MFA Staf) ==="
-if ! run_cli_with_env -check-go-live; then
-    echo "[PERHATIAN] Layanan telah aktif, namun kuorum >= 2 Superadmin belum lengkap. Segera jalankan onboarding Superadmin sesuai GO_LIVE_RUNBOOK.md!" >&2
+if ! wait_ready; then
+    echo "[HOLD] Probe healthz dan readyz belum sama-sama mengembalikan HTTP 200." >&2
     exit 2
 fi
 
-echo "[SELESAI] Cutover Produksi Catavor tuntas dan seluruh gerbang kesiapan terverifikasi."
+echo "=== [7/7] Memeriksa Gate #5 (Kuorum >= 2 Superadmin & Penegakan MFA Staf) ==="
+if ! check_go_live "$INSTALL_ROOT/bin/catavor-admin-cli"; then
+    echo "[HOLD] Pemeriksaan akhir gagal. Hentikan promosi dan ikuti prosedur insiden." >&2
+    exit 2
+fi
+
+echo "[SELESAI] Pemeriksaan cutover selesai. Konfirmasikan bukti gerbang operasional sebelum promosi."

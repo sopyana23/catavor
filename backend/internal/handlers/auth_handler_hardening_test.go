@@ -379,9 +379,7 @@ func TestW5AuthHandler_UpdateProfileSecurityAndMFAMatrix(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	if err := uMain.SetPassword("RahasiaLama123!"); err != nil {
-		t.Fatal(err)
-	}
+	uMain.Password = fixturePasswordHash(t, "RahasiaLama123!")
 	mustCreate(t, db, uMain)
 	mustCreate(t, db, &models.Store{UserID: uMain.ID, Slug: "toko-prof-main", StoreTitle: "Toko Prof"})
 
@@ -395,7 +393,7 @@ func TestW5AuthHandler_UpdateProfileSecurityAndMFAMatrix(t *testing.T) {
 		HasCustomPassword: true,
 		TwoFactorEnabled:  false,
 	}
-	_ = uStaffNoMFA.SetPassword("RahasiaLama123!")
+	uStaffNoMFA.Password = fixturePasswordHash(t, "RahasiaLama123!")
 	mustCreate(t, db, uStaffNoMFA)
 
 	uMFA := &models.User{
@@ -404,7 +402,7 @@ func TestW5AuthHandler_UpdateProfileSecurityAndMFAMatrix(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	_ = uMFA.SetPassword("RahasiaLama123!")
+	uMFA.Password = fixturePasswordHash(t, "RahasiaLama123!")
 	mustCreate(t, db, uMFA)
 	mfaSecret, _ := w5EnrollUserMFA(t, db, cfg, uMFA)
 
@@ -554,7 +552,7 @@ func TestW5AuthHandler_DeleteAccountGuards(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	_ = merchant.SetPassword("RahasiaKuat123!")
+	merchant.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	mustCreate(t, db, merchant)
 
 	oauthUser := &models.User{
@@ -584,7 +582,7 @@ func TestW5AuthHandler_DeleteAccountGuards(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	_ = mfaUser.SetPassword("RahasiaKuat123!")
+	mfaUser.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	mustCreate(t, db, mfaUser)
 	w5EnrollUserMFA(t, db, cfg, mfaUser)
 
@@ -658,9 +656,7 @@ func TestW5AuthHandler_DeleteAccountPostgres(t *testing.T) {
 		PlatformRole:      "merchant",
 		HasCustomPassword: true,
 	}
-	if err := user.SetPassword("RahasiaKuat123!"); err != nil {
-		t.Fatal(err)
-	}
+	user.Password = fixturePasswordHash(t, "RahasiaKuat123!")
 	mustCreate(t, pgDB, user)
 	mfaSecret, _ := w5EnrollUserMFA(t, pgDB, cfg, user)
 

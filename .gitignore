@@ -116,3 +116,4 @@ backend/coverage.out
 # on every rebuild.
 graphify-out/
 .graphify_root
+/.catavor-frontend.sha256

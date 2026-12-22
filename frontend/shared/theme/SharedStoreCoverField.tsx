@@ -1,4 +1,5 @@
 import React from 'react';
+import './storeCoverPreview.css';
 import {
   AlignVerticalJustifyCenter,
   AlignVerticalJustifyEnd,
@@ -148,24 +149,13 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
             </span>
           </div>
 
-          {/* Mini Overlap Avatar + Title Row on solid --bg-card */}
-          <div
-            style={{
-              padding: '0 0.9rem 0.85rem 0.9rem',
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: '0.75rem',
-              flexWrap: 'wrap',
-              backgroundColor: 'var(--bg-card)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+          <div className="cover-preview-footer">
+            <div className="cover-preview-identity">
               <div
+                className="cover-preview-logo"
                 style={{
                   width: '44px',
                   height: '44px',
-                  marginTop: '-22px',
                   position: 'relative',
                   zIndex: 2,
                   borderRadius: '0.65rem',
@@ -192,7 +182,7 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
                   initials
                 )}
               </div>
-              <div style={{ minWidth: 0, paddingTop: '0.35rem' }}>
+              <div className="cover-preview-copy" title={displayTitle}>
                 <div
                   style={{
                     fontSize: '0.82rem',
@@ -205,7 +195,7 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
                 >
                   {displayTitle}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                <div className="cover-preview-note" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
                   Teks etalase tetap di area solid agar kontras terjaga
                 </div>
               </div>
@@ -215,9 +205,10 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
               type="button"
               onClick={onRemove}
               data-cover-remove-btn="true"
+              aria-label="Hapus Sampul"
+              title="Hapus Sampul"
               style={{
                 minHeight: isTouch ? '44px' : '36px',
-                padding: '0.35rem 0.72rem',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 borderRadius: '0.45rem',
@@ -231,7 +222,7 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
                 flexShrink: 0,
               }}
             >
-              <Trash2 size={13} strokeWidth={1.75} />
+              <Trash2 size={13} strokeWidth={1.75} aria-hidden />
               <span>Hapus Sampul</span>
             </button>
           </div>

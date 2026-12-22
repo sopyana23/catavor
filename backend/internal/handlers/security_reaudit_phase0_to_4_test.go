@@ -271,9 +271,7 @@ func TestPhase0To4SecurityReauditRegressions(t *testing.T) {
 			PlatformRole: "superadmin",
 			TokenVersion: 1,
 		}
-		if err := staff.SetPassword("SandiKuat#2026!"); err != nil {
-			t.Fatal(err)
-		}
+		staff.Password = fixturePasswordHash(t, "SandiKuat#2026!")
 		db.Create(&staff)
 
 		_, loginBody, _ := doJSONReq(t, app, "POST", "/api/login", "", map[string]interface{}{

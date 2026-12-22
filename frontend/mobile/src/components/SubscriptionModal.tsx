@@ -1,3 +1,4 @@
+import { useCheckoutProof } from '../../../shared/subscription/useCheckoutProof';
 import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -324,10 +325,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   const [senderPhone] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
+  const { beginProofUpload, clearProof, paymentProofUrl, proofPreview, isUploadingProof } = useCheckoutProof(
+    activeStoreSlug, selectedTargetPlan?.code, selectedTargetPlan ? resolvePlanPricing(selectedTargetPlan).effectivePrice : 0,
+    Number(effectiveQuota?.remaining_credit_amount || 0), appliedCoupon,
+  );
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [paymentProofUrl, setPaymentProofUrl] = useState('');
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
-  const [isUploadingProof, setIsUploadingProof] = useState(false);
 
   // Lock body scroll when overlay/modal is open
   useEffect(() => {
@@ -728,8 +730,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponMsg(null);
-    setPaymentProofUrl('');
-    setProofPreview(null);
+    clearProof();
     setActionSuccess(null);
     setActionError(null);
     changeView('checkout', targetPlan, type, replaceEntry);
@@ -839,6 +840,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -851,15 +853,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setProofPreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-
-    setIsUploadingProof(true);
+    const finishUpload = beginProofUpload(file);
     setActionError(null);
-    setPaymentProofUrl('');
     try {
       const formData = new FormData();
       formData.append('image', file);
@@ -875,20 +870,19 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       const data = await res.json();
       const uploadedUrl = data.url || data.storage_key || data.key || (data.data && (data.data.url || data.data.storage_key || data.data.key));
       if (res.ok && data.success && uploadedUrl) {
-        setPaymentProofUrl(uploadedUrl);
+        finishUpload(uploadedUrl);
       } else {
-        setPaymentProofUrl('');
+        if (!finishUpload()) return;
         setActionError(data.message || 'Gagal mengunggah bukti pembayaran ke server. Silakan coba lagi.');
       }
     } catch {
-      setPaymentProofUrl('');
+      if (!finishUpload()) return;
       setActionError('Gagal mengunggah bukti pembayaran ke server. Periksa koneksi lalu coba ulang.');
-    } finally {
-      setIsUploadingProof(false);
     }
   };
 
   const handleApplyCoupon = async () => {
+    setActionError(null);
     const cleanCode = couponInput.trim().toUpperCase();
     if (!cleanCode) {
       setCouponMsg({ type: 'error', text: 'Masukkan kode kupon terlebih dahulu.' });
@@ -941,7 +935,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     const prorationCredit =
       checkoutType === 'upgrade' &&
       getPlanLevel(selectedTargetPlan.code) > getPlanLevel(effectiveQuota?.plan?.code || 'free')
-        ? Math.min(originalPrice, Number((effectiveQuota as any)?.remaining_credit_amount || 0))
+        ? Math.min(originalPrice, Number(effectiveQuota?.remaining_credit_amount || 0))
         : 0;
     const netBeforeCoupon = Math.max(0, originalPrice - prorationCredit);
     let discountAmount = 0;
@@ -976,24 +970,27 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     }
 
     setActionError(null);
-    setInternalLoading(true);
 
     const activeFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
-    const { finalPrice } = calculateFinalCheckoutPrice();
+    const { finalPrice, discountAmount } = calculateFinalCheckoutPrice();
     const isGateway = finalPrice > 0 && activeFamily === 'gateway_aulaa';
 
+    if (isUploadingProof) return;
+    if (couponInput.trim() && !appliedCoupon) {
+      setActionError('Terapkan kupon terlebih dahulu atau kosongkan kode untuk melanjutkan tanpa kupon.');
+      return;
+    }
     if (finalPrice > 0 && !isGateway && !paymentProofUrl) {
       setActionError('Mohon unggah bukti transfer pembayaran hingga selesai terlebih dahulu.');
-      setInternalLoading(false);
       return;
     }
 
     if (finalPrice > 0 && !isGateway && !senderAccountName.trim()) {
       setActionError('Mohon isi nama akun pengirim untuk verifikasi mutasi.');
-      setInternalLoading(false);
       return;
     }
 
+    setInternalLoading(true);
     if (isGateway) {
       setGatewayDisruption(null);
       setGatewayRedirectUrl(null);
@@ -1019,6 +1016,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         body: JSON.stringify({
           plan_code: selectedTargetPlan.code,
           expected_unit_price: resolvePlanPricing(selectedTargetPlan).effectivePrice,
+          expected_discount_amount: discountAmount,
+          expected_final_amount: finalPrice,
           order_type: checkoutType,
           type: checkoutType,
           duration_months: durationMonths,
@@ -1034,6 +1033,19 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       });
 
       const data = await res.json();
+      if (res.status === 409 && data?.code === 'PLAN_PRICE_CHANGED') {
+        setGatewayPhase('idle');
+        setGatewayDisruption(null);
+        setGatewayRedirectUrl(null);
+        clearProof();
+        setAppliedCoupon(null);
+        const notice = appliedCoupon
+          ? 'Harga berubah. Terapkan ulang kupon dan periksa total terbaru. Jika sudah membayar, hubungi bantuan sebelum membayar lagi.'
+          : 'Harga atau kredit berubah. Muat ulang halaman dan periksa tagihan terbaru sebelum melanjutkan.';
+        setCouponMsg(appliedCoupon ? { type: 'error', text: notice } : null);
+        setActionError(notice);
+        return;
+      }
       if (!res.ok || !data.success) {
         if (isGateway && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
           const copy = buildGatewayIssueCopy(effectiveSettings, 'disruption', {

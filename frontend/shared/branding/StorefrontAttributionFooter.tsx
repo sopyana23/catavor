@@ -1,3 +1,4 @@
+import { CookiePreferences } from '../monetization/CookiePreferences';
 import React from 'react';
 import { isOnActiveCustomDomain } from '../custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from './storefrontBrandingTier';
@@ -62,6 +63,7 @@ export const StorefrontAttributionFooter: React.FC<StorefrontAttributionFooterPr
           gap: '0.65rem',
         }}
       >
+        <CookiePreferences />
         {policy.showFooterPlatformAttribution && policy.footerAttributionPrefix && (
           <a
             href="/"

@@ -349,7 +349,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     return () => {
       active = false;
     };
-  }, []);
+  }, [activePublicTab]);
   const [serverPagination, setServerPagination] = useState<{
     currentPage: number;
     totalPages: number;
@@ -579,7 +579,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   }, []);
 
   // 1. Fetch Store Profile & Catalog via SWR (Parity with Desktop apiClient)
-  const loadStoreData = useCallback(async () => {
+  // Tab changes can reuse the current store profile.
+  const loadStoreData = React.useEffectEvent(async () => {
     if (!slug) return;
     setLoading(true);
     setError(null);
@@ -670,7 +671,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [slug, isPreviewMode, onStoreInfoLoaded]);
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -680,7 +681,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [loadStoreData]);
+  }, [slug, isPreviewMode]);
 
   // Fetch Server-Side Catalog (Parity with Desktop & Mobile + AbortController + sequence guard)
   const fetchServerCatalog = useCallback(async (page: number = 1) => {
@@ -775,7 +776,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         setHasInitialCatalogSettled(true);
       }
     }
-  }, [slug, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
+  }, [slug, isPreviewMode, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
 
   // Trigger server-side fetch on filter or search change
   useEffect(() => {
@@ -927,7 +928,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   }, [canShowStickyFilterBar, syncTabletStickyVisibility]);
 
   useLayoutEffect(() => {
-    syncTabletStickyVisibility();
+    const frame = window.requestAnimationFrame(syncTabletStickyVisibility);
+    return () => window.cancelAnimationFrame(frame);
   }, [syncTabletStickyVisibility, serverCatalogItems.length, isCatalogLoading, totalItemsCount]);
 
   useLayoutEffect(() => {
@@ -1085,7 +1087,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         handleCloseDetail();
       }
     }
-  }, [serverCatalogItems, slug, handleCloseDetail]);
+  }, [isPreviewMode, serverCatalogItems, slug, handleCloseDetail]);
 
   useLayoutEffect(() => {
     fetchDetailsRef.current = fetchDetails;

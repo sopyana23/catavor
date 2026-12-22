@@ -3,6 +3,7 @@ import json
 import pathlib
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MOD_PATH = pathlib.Path(__file__).with_name("catavor-alert-relay.py")
@@ -21,6 +22,15 @@ def _start_mock_server(handler_cls):
 
 
 class TestCatavorAlertRelay(unittest.TestCase):
+    def test_http_200_without_telegram_acceptance_fails(self):
+        for payload in (b'{"ok":false}', b'{"ok":"true"}', b'{}', b'not json'):
+            with self.subTest(payload=payload), patch.object(relay.urllib.request, "urlopen") as urlopen:
+                response = urlopen.return_value.__enter__.return_value
+                response.status = 200
+                response.read.return_value = payload
+                status, _ = relay.send_telegram_message("dummy", "1", "test")
+                self.assertFalse(200 <= status < 300)
+
     def test_redact_secret_scrubs_bot_url_and_raw_token(self) -> None:
         tok = "123456:ABC-DEF_secret_token_999"
         err = f"Post https://api.telegram.org/bot{tok}/sendMessage failed (token={tok})"

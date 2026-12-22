@@ -1,8 +1,8 @@
+import { useCheckoutProof } from '../../../shared/subscription/useCheckoutProof';
 import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
-import { revokePendingBlobUrl } from '../../../shared/upload/deferredImageUpload';
 import { normalizeQuickWANumber, applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { 
   Check, 
@@ -229,21 +229,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const [senderPhone, setSenderPhone] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
+  const { beginProofUpload, clearProof, paymentProofUrl, proofPreview, isUploadingProof } = useCheckoutProof(
+    activeStoreSlug, selectedTargetPlan?.code, selectedTargetPlan ? resolvePlanPricing(selectedTargetPlan).effectivePrice : 0,
+    Number(effectiveQuota?.remaining_credit_amount || 0), appliedCoupon,
+  );
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [paymentProofUrl, setPaymentProofUrl] = useState('');
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
-  const prevProofPreviewRef = useRef<string | null>(null);
-  useEffect(() => {
-    const prev = prevProofPreviewRef.current;
-    if (prev && prev !== proofPreview) {
-      revokePendingBlobUrl(prev);
-    }
-    prevProofPreviewRef.current = proofPreview;
-  }, [proofPreview]);
-  useEffect(() => () => {
-    revokePendingBlobUrl(prevProofPreviewRef.current);
-  }, []);
-  const [isUploadingProof, setIsUploadingProof] = useState(false);
 
   // Invoices / Orders State
   const [orders, setOrders] = useState<any[]>(() => initialOrders || []);
@@ -402,8 +392,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       setAppliedCoupon(null);
       setCouponInput('');
       setCouponMsg(null);
-      setPaymentProofUrl('');
-      setProofPreview(null);
+      clearProof();
       setSenderAccountName('');
       setSenderPhone('');
       setAulaaChannel('qris');
@@ -518,8 +507,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponMsg(null);
-    setPaymentProofUrl('');
-    setProofPreview(null);
+    clearProof();
     setModalView('checkout');
     setGatewayPhase('idle');
     setGatewayDisruption(null);
@@ -710,6 +698,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   }, [modalView]);
 
   const handleApplyCoupon = async () => {
+    setActionError(null);
     if (!couponInput.trim()) return;
     setCouponMsg(null);
     try {
@@ -751,6 +740,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -758,7 +748,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       return;
     }
 
-    setIsUploadingProof(true);
+    const finishUpload = beginProofUpload(file);
     setActionError(null);
 
     try {
@@ -777,15 +767,13 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       const data = await res.json();
       const uploadedUrl = data.url || data.storage_key || data.key || (data.data && (data.data.url || data.data.storage_key || data.data.key));
       if (res.ok && data.success && uploadedUrl) {
-        setPaymentProofUrl(uploadedUrl);
-        setProofPreview(URL.createObjectURL(file));
+        finishUpload(uploadedUrl);
       } else {
         throw new Error(data.message || 'Gagal mengupload bukti pembayaran.');
       }
     } catch (err: any) {
+      if (!finishUpload()) return;
       setActionError(err.message || 'Gagal mengupload gambar bukti transfer.');
-    } finally {
-      setIsUploadingProof(false);
     }
   };
 
@@ -838,10 +826,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
 
     const activeFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
-    const { finalPrice } = calculateFinalCheckoutPrice();
+    const { finalPrice, discountAmount } = calculateFinalCheckoutPrice();
     const isGateway = finalPrice > 0 && activeFamily === 'gateway_aulaa';
 
     // For manual methods, proof is mandatory
+    if (isUploadingProof) return;
+    if (couponInput.trim() && !appliedCoupon) {
+      setActionError('Terapkan kupon terlebih dahulu atau kosongkan kode untuk melanjutkan tanpa kupon.');
+      return;
+    }
     if (finalPrice > 0 && !isGateway && !paymentProofUrl) {
       setActionError('Harap unggah bukti transfer / pembayaran sebelum mengirim pesanan.');
       return;
@@ -891,15 +884,30 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           payment_mode: orderPaymentMode,
           sender_account_name: senderAccountName.trim(),
           sender_phone: normalizeQuickWANumber(senderPhone),
-          payment_proof_url: paymentProofUrl,
+          payment_proof_url: finalPrice === 0 || isGateway ? '' : paymentProofUrl,
           redirect_url: window.location.href,
           coupon_code: appliedCoupon?.code || undefined,
           expected_unit_price: resolvePlanPricing(selectedTargetPlan).effectivePrice,
+          expected_discount_amount: discountAmount,
+          expected_final_amount: finalPrice,
           notes: `Checkout ${checkoutType} ke ${selectedTargetPlan.name} (${billingCycle}) via Web Dashboard`
         })
       });
 
       const data = await res.json();
+      if (res.status === 409 && data?.code === 'PLAN_PRICE_CHANGED') {
+        setGatewayPhase('idle');
+        setGatewayDisruption(null);
+        setGatewayRedirectUrl(null);
+        clearProof();
+        setAppliedCoupon(null);
+        const notice = appliedCoupon
+          ? 'Harga berubah. Terapkan ulang kupon dan periksa total terbaru. Jika sudah membayar, hubungi bantuan sebelum membayar lagi.'
+          : 'Harga atau kredit berubah. Muat ulang halaman dan periksa tagihan terbaru sebelum melanjutkan.';
+        setCouponMsg(appliedCoupon ? { type: 'error', text: notice } : null);
+        setActionError(notice);
+        return;
+      }
       if (!res.ok || !data.success) {
         if (isGateway && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
           const copy = buildGatewayIssueCopy(effectiveSettings, 'disruption', {
@@ -3950,10 +3958,10 @@ export const QuotaDashboardWidget: React.FC<{
             </span>
             <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: '3px' }}>
               <strong style={{ color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 800 }}>
-                {quota.active_items_count.toLocaleString('id-ID')}
+                {quota.active_items_count?.toLocaleString('id-ID') ?? '—'}
               </strong>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem', fontWeight: 600 }}>
-                / {isUnlimited ? '∞' : `${quota.max_items.toLocaleString('id-ID')} Item`}
+                / {isUnlimited ? '∞' : `${quota.max_items?.toLocaleString('id-ID') ?? '—'} Item`}
               </span>
             </div>
           </div>
@@ -3969,7 +3977,7 @@ export const QuotaDashboardWidget: React.FC<{
             ) : (
               <div style={{
                 height: '100%',
-                width: `${Math.min(quota.items_usage_percent, 100)}%`,
+                width: `${Math.min(quota.items_usage_percent ?? 0, 100)}%`,
                 background: quota.is_items_over_limit ? '#ef4444' : quota.items_usage_percent > 80 ? '#f59e0b' : 'var(--primary)',
                 borderRadius: '3px',
                 transition: 'width 0.3s ease'

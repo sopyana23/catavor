@@ -284,7 +284,13 @@ def classify_healthcheck_alert(subject: str, body: str) -> dict[str, Any]:
         category = "database_backup"
         event_key = "healthcheck.pitr_failed"
         severity = "critical"
-        dedup_key = "backup_alert:pitr_basebackup:failed"
+        if "WAL SHIPPER" in upper:
+            event_key = "healthcheck.pitr_wal_failed"
+            dedup_key = "backup_alert:pitr_wal:failed"
+        elif "BASEBACKUP" in upper:
+            dedup_key = "backup_alert:pitr_basebackup:failed"
+        else:
+            dedup_key = "backup_alert:pitr:failed"
         dedup_window_sec = 90
     elif "[CATAVOR BACKUP]" in upper:
         category = "database_backup"
@@ -412,10 +418,10 @@ def deliver_telegram_dual_path(
             method="POST",
         )
         with urllib.request.urlopen(tg_req, timeout=telegram_timeout) as resp:
-            raw = resp.read(1024).decode("utf-8", errors="replace")
-            return True, "direct_telegram_fallback", redact_secret(
-                f"outbox_fallback_reason={outbox_detail}; status={resp.status} {raw}", tg_token
-            )
+            reply = json.loads(resp.read(65536))
+            if not isinstance(reply, dict) or reply.get("ok") is not True:
+                return False, "direct_telegram_fallback", "telegram_not_accepted"
+            return 200 <= resp.status < 300, "direct_telegram_fallback", f"status={resp.status}"
     except Exception as exc:
         return False, "direct_telegram_fallback", redact_secret(str(exc), tg_token)
 
@@ -427,13 +433,15 @@ def _syslog(msg: str) -> None:
         pass
 
 
-def notify_if_configured(subject: str, body: str, env: dict[str, str], alert_cfg: dict[str, str]) -> None:
+def notify_if_configured(subject: str, body: str, env: dict[str, str], alert_cfg: dict[str, str]) -> list[str]:
+    accepted = []
     to_addr = alert_cfg.get("ALERT_EMAIL_TO", "").strip()
     webhook = alert_cfg.get("ALERT_WEBHOOK_URL", "").strip()
 
     tg_ok, tg_path, tg_detail = deliver_telegram_dual_path(subject, body, env, alert_cfg)
     if tg_ok:
-        _syslog(f"telegram alert delivered via {tg_path}")
+        accepted.append(tg_path)
+        _syslog(f"telegram alert accepted via {tg_path}")
     elif tg_path != "unconfigured":
         _syslog(f"telegram notify failed ({tg_path}): {tg_detail}")
 
@@ -441,18 +449,19 @@ def notify_if_configured(subject: str, body: str, env: dict[str, str], alert_cfg
         try:
             data = json.dumps({"title": subject, "text": body}).encode("utf-8")
             req = urllib.request.Request(webhook, data=data, headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=10):
-                pass
+            with urllib.request.urlopen(req, timeout=10) as response:
+                if 200 <= response.status < 300:
+                    accepted.append("webhook")
         except Exception as exc:
             _syslog(f"webhook notify failed: {exc}")
 
     smtp_host = (env.get("SMTP_HOST") or env.get("MAIL_HOST") or "").strip()
-    smtp_port = int((env.get("SMTP_PORT") or env.get("MAIL_PORT") or "587").strip() or 587)
     smtp_user = (env.get("SMTP_USER") or env.get("MAIL_USERNAME") or "").strip()
     smtp_pass = (env.get("SMTP_PASSWORD") or env.get("MAIL_PASSWORD") or "").strip()
     smtp_from = (env.get("SMTP_FROM") or env.get("MAIL_FROM_ADDRESS") or smtp_user).strip()
     if to_addr and smtp_host and smtp_from:
         try:
+            smtp_port = int((env.get("SMTP_PORT") or env.get("MAIL_PORT") or "587").strip() or 587)
             msg = EmailMessage()
             msg["Subject"] = subject
             msg["From"] = smtp_from
@@ -462,31 +471,28 @@ def notify_if_configured(subject: str, body: str, env: dict[str, str], alert_cfg
                 srv.starttls()
                 if smtp_user and smtp_pass:
                     srv.login(smtp_user, smtp_pass)
-                srv.send_message(msg)
+                if not srv.send_message(msg):
+                    accepted.append("smtp")
         except Exception as exc:
             _syslog(f"smtp notify failed: {exc}")
+    return accepted
 
 
 def main() -> None:
-    if len(sys.argv) > 1 and sys.argv[1] == "--test-alert":
-        env = load_env(ENV_PATH)
-        alert_cfg = load_env(ALERT_CFG_PATH)
-        notify_if_configured(
-            "[Catavor Monitor] TEST ALERT",
-            "Uji koneksi dual-path alert Catavor VPS (dynamic outbox + direct fallback) berhasil.",
-            env,
-            alert_cfg,
-        )
-        print("TEST_ALERT_SENT")
-        return
-
-    if len(sys.argv) > 1 and sys.argv[1] == "--send-alert":
-        subj = sys.argv[2] if len(sys.argv) > 2 else "[Catavor Monitor] ALERT"
-        body = sys.argv[3] if len(sys.argv) > 3 else "Terjadi kegagalan job di VPS."
-        env = load_env(ENV_PATH)
-        alert_cfg = load_env(ALERT_CFG_PATH)
-        notify_if_configured(subj, body, env, alert_cfg)
-        print("ALERT_SENT")
+    if len(sys.argv) > 1 and sys.argv[1] in ("--test-alert", "--send-alert"):
+        testing = sys.argv[1] == "--test-alert"
+        if testing:
+            subj = "[Catavor Monitor] TEST ALERT"
+            body = "Uji pengiriman alarm Catavor VPS. Konfirmasi penerimaan di kanal tujuan."
+        else:
+            subj = sys.argv[2] if len(sys.argv) > 2 else "[Catavor Monitor] ALERT"
+            body = sys.argv[3] if len(sys.argv) > 3 else "Terjadi kegagalan job di VPS."
+        accepted = notify_if_configured(subj, body, load_env(ENV_PATH), load_env(ALERT_CFG_PATH))
+        label = "TEST_ALERT" if testing else "ALERT"
+        if not accepted:
+            print(f"{label}_FAILED", file=sys.stderr)
+            sys.exit(1)
+        print(f"{label}_ACCEPTED via={','.join(accepted)}")
         return
 
     svc_info, a1 = check_services()

@@ -204,7 +204,7 @@ func TestCloudflareAudit_ProfileEmailChangeRequiresOTP(t *testing.T) {
 		Name:  "Akun Asli",
 		Email: "asli@catavor.test",
 	}
-	user.SetPassword("rahasia123")
+	user.Password = fixturePasswordHash(t, "rahasia123")
 	user.HasCustomPassword = true
 	db.Create(&user)
 

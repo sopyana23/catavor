@@ -1,3 +1,4 @@
+import { CookiePreferences } from '../../../../shared/monetization/CookiePreferences';
 import { TransactionGuide } from '../../../../shared/landing/TransactionGuide';
 import { normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { CATALOG_TYPES_INFO, LANDING_FAQS } from '../../constants/landingConstants';
@@ -116,6 +117,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
               </a>
             </React.Fragment>
           ))}
+          <CookiePreferences />
         </nav>
 
         {/* Copyright & Company Identity notice */}

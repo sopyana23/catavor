@@ -1,4 +1,3 @@
-import { stageDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { CATALOG_TYPE_OPTIONS } from '../utils/tabletMerchantAdminHelpers';
 import { validateProfileNameField } from '../../../shared/validation/commonFormValidation';
@@ -695,7 +694,7 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
 }
 
 export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: any) {
-  const { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token } = ctx;
+  const { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token } = ctx;
 
     const onChooserPath = typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname);
     if (
@@ -722,6 +721,7 @@ export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: a
       return;
     }
 
+    let navigating = false;
     setSwitchingSlug(targetStore.slug);
     try {
       const performSwitch = () => window.fetch('/api/user/stores/switch', {
@@ -786,8 +786,9 @@ export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: a
           slug: targetStore.slug,
           token: COOKIE_SESSION_MARKER
         });
-        setShowStoreChooserModal(false);
-        window.location.href = appendViewParam(`/${targetStore.slug}/admin`);
+        // Replace the chooser history entry. Closing it first triggers history.back() and cancels the pending navigation.
+        window.location.replace(appendViewParam(`/${targetStore.slug}/admin`));
+        navigating = true;
       } else if (res.status === 401) {
         onUnauthorized?.(swData?.message || 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
       } else {
@@ -796,7 +797,7 @@ export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: a
     } catch {
       showToast('Terjadi kesalahan koneksi saat beralih profil katalog.', 'error');
     } finally {
-      setSwitchingSlug(null);
+      if (!navigating) setSwitchingSlug(null);
     }
   
 }

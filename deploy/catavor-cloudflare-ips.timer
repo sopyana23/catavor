@@ -1,8 +1,7 @@
 # ==============================================================================
 # Catavor Weekly Cloudflare Edge CIDR Sync — Systemd Timer
 # Instalasi:
-#   sudo cp deploy/catavor-cloudflare-ips.{service,timer} /etc/systemd/system/
-#   sudo systemctl daemon-reload && sudo systemctl enable --now catavor-cloudflare-ips.timer
+#   Ikuti Gate 4 GO_LIVE_RUNBOOK.md. Persistent=true dapat memicu job yang terlewat.
 # ==============================================================================
 
 [Unit]

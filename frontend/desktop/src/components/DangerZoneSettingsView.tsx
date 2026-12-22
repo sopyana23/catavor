@@ -122,6 +122,9 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   };
 
   // Smart Back Interceptors for Modals
+  if (!showStoreDeleteModal && storeGoogleReauthToken) setStoreGoogleReauthToken('');
+  if (!showAccountDeleteModal && accountGoogleReauthToken) setAccountGoogleReauthToken('');
+
   useEffect(() => {
     if (showStoreDeleteModal) {
       return setupModalBackInterceptor(() => {
@@ -133,8 +136,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setStoreMfaCode('');
         setStoreDeleteError(null);
       });
-    } else {
-      setStoreGoogleReauthToken('');
     }
   }, [showStoreDeleteModal]);
 
@@ -149,8 +150,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setAccountMfaCode('');
         setAccountDeleteError(null);
       });
-    } else {
-      setAccountGoogleReauthToken('');
     }
   }, [showAccountDeleteModal]);
 

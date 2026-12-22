@@ -16,6 +16,38 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+func TestApprovalCodeStdinOnly(t *testing.T) {
+	var out bytes.Buffer
+	for _, args := range [][]string{
+		{"-reset-mfa", "-approver-totp", "654321"},
+		{"-reset-mfa", "-approver-totp=654321"},
+		{"-approver-totp-stdin"},
+		{"-reset-mfa", "-approver-totp-stdin", "-password-stdin"},
+		{"-reset-mfa", "-approver-totp-stdin", "-emergency-single-admin-override"},
+	} {
+		if _, err := parseCLIFlags(args, nil, &out); err == nil || strings.Contains(out.String(), "654321") {
+			t.Fatal("invalid approval mode accepted or code printed")
+		}
+	}
+	opts, err := parseCLIFlags([]string{"-reset-mfa", "-approver-totp-stdin"}, nil, &out)
+	if err != nil || !opts.ApproverTOTPStdin {
+		t.Fatal("valid stdin option rejected")
+	}
+	for _, input := range []string{"007123", "007123\r\n", "007123\n"} {
+		if code, err := readApproverTOTP(strings.NewReader(input)); err != nil || code != "007123" {
+			t.Fatal("valid approval code rejected")
+		}
+	}
+	for _, input := range []string{"", "12345", "1234567", "12345a", "123456  ", "123456\r\r\n"} {
+		if _, err := readApproverTOTP(strings.NewReader(input)); err == nil {
+			t.Fatal("invalid approval code accepted")
+		}
+	}
+	if _, err := readApproverTOTP(failingReader{}); err == nil {
+		t.Fatal("approval read failure ignored")
+	}
+}
+
 type failingReader struct{}
 
 func (failingReader) Read([]byte) (int, error) {

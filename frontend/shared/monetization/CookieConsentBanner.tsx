@@ -48,6 +48,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   onChoiceSaved,
 }) => {
   const [choice, setChoice] = useState<CookieConsentChoice | null>(() => getStoredConsent());
+  const [saveFailed, setSaveFailed] = useState(false);
   const [bannerHeight, setBannerHeight] = useState<number>(152);
   const [stickyFooterTop, setStickyFooterTop] = useState<number | null>(null);
   const [domSurface, setDomSurface] = useState<string | null>(() =>
@@ -105,7 +106,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     });
 
   const restrictedRoute = typeof window !== 'undefined' && isRestrictedAdRoute(window.location.pathname);
-  const shouldRender = Boolean((adsAllowedHere || gaOn) && choice === null && !isAdminView && !restrictedRoute);
+  const shouldRender = Boolean((adsAllowedHere || gaOn) && (choice === null || saveFailed) && !isAdminView && !restrictedRoute);
 
   const measureBannerAndViewport = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -196,9 +197,9 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   }
 
   const handleChoose = (next: CookieConsentChoice) => {
-    setStoredConsent(next);
-    setChoice(next);
-    if (onChoiceSaved) onChoiceSaved(next);
+    const saved = setStoredConsent(next);
+    setSaveFailed(!saved);
+    if (saved) onChoiceSaved?.(next);
   };
 
   const resolvedCustomDomain =
@@ -279,7 +280,9 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             {copy.title}
           </div>
           <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.45, color: surfaceTokens.textSecondary }}>
-            {copy.body}
+            {saveFailed ? (
+              <span role="alert">Pilihan tidak dapat disimpan. Analitik dinonaktifkan di halaman ini. Periksa pengaturan penyimpanan browser sebelum berkunjung lagi.</span>
+            ) : copy.body}
           </p>
         </div>
       </div>
@@ -287,7 +290,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end' }}>
         <button
           type="button"
-          onClick={() => handleChoose('essential_only')}
+          onClick={() => saveFailed ? setSaveFailed(false) : handleChoose('essential_only')}
           style={{
             minHeight: '44px',
             padding: layout.isCompactMobile ? '0.45rem 0.65rem' : '0.5rem 0.85rem',
@@ -302,10 +305,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             flex: layout.isCompactMobile ? '1 1 auto' : undefined,
           }}
         >
-          {copy.essentialButtonLabel}
+          {saveFailed ? 'Tutup' : copy.essentialButtonLabel}
         </button>
         <button
           type="button"
+          hidden={saveFailed}
           onClick={() => handleChoose('accepted')}
           style={{
             minHeight: '44px',

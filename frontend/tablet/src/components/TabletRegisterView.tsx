@@ -1,3 +1,4 @@
+import { RegistrationPolicies } from '../../../shared/auth/RegistrationPolicies';
 import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
@@ -59,7 +60,6 @@ export interface TabletRegisterViewProps {
   onLoginClick: (email?: string) => void;
   onSuccess: (userData: any) => void;
   onGoogleSSO?: () => void;
-  onOpenPolicy?: (type: 'terms' | 'privacy') => void;
 }
 
 export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
@@ -71,7 +71,6 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   onLoginClick,
   onSuccess,
   onGoogleSSO,
-  onOpenPolicy
 }) => {
   const [registerStep, setRegisterStep] = useState<1 | 2 | 3>(initialStep);
   const [registerPlan, setRegisterPlan] = useState<'free' | 'pro_starter' | 'pro_business'>(() => {
@@ -969,6 +968,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 )}
               </button>
 
+              <RegistrationPolicies interceptBack={setupModalBackInterceptor} loadReader={loadPolicyReader} />
               <button
                 type="button"
                 onClick={() => {
@@ -1471,6 +1471,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               }}>
                 <input
                   type="checkbox"
+                  aria-label="Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi Catavor"
                   id="tablet-register-agree"
                   checked={agreeTerms}
                   onChange={(e) => {
@@ -1479,9 +1480,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   }}
                   style={{ marginTop: '0.15rem', accentColor: '#2563eb', cursor: 'pointer', flexShrink: 0, width: '18px', height: '18px' }}
                 />
-                <label htmlFor="tablet-register-agree" style={{ cursor: 'pointer', userSelect: 'none' }}>
-                  Saya menyetujui <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onOpenPolicy) { onOpenPolicy('terms'); } else { window.location.href = '/terms'; } }}>Syarat &amp; Ketentuan</span> serta <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onOpenPolicy) { onOpenPolicy('privacy'); } else { window.location.href = '/privacy'; } }}>Kebijakan Privasi</span> platform Catavor.
-                </label>
+                <RegistrationPolicies interceptBack={setupModalBackInterceptor} loadReader={loadPolicyReader} agreementFor="tablet-register-agree" />
               </div>
 
               {agreeTermsError && !agreeTerms && (
@@ -1612,3 +1611,5 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   );
 };
 
+
+const loadPolicyReader = () => import('../utils/policyShared');

@@ -326,8 +326,16 @@ func gracefulShutdownServer(app *fiber.App, workerCancel context.CancelFunc, db 
 	_ = services.GetAdTelemetryService().FlushToDatabase(db)
 	_, _ = services.FlushProductViewDeltas(shutdownCtx, db)
 	services.ShutdownTelegramNotifier(shutdownCtx)
-	// 4. Close Redis last after all subscribers and flushers are stopped
+	// 4. Close both connection pools after flushing queued work.
 	database.CloseRedis()
+	if db != nil {
+		pool, err := db.DB()
+		if err != nil {
+			log.Warn().Err(err).Msg("Could not access database pool during shutdown")
+		} else if err := pool.Close(); err != nil {
+			log.Warn().Err(err).Msg("Could not close database pool during shutdown")
+		}
+	}
 	log.Info().Msg("Server stopped.")
 }
 
@@ -404,11 +412,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		if strings.Contains(rel, "..") || filepath.IsAbs(rel) || strings.Contains(rel, ":") {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 		}
-		for _, seg := range strings.Split(rel, "/") {
-			switch seg {
-			case "private", "support", "billing", "ad_proofs":
-				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
-			}
+		if storage.HasPrivateSegment(rel) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 		}
 		return c.Next()
 	})
@@ -433,11 +438,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 			if strings.Contains(lowerKey, "..") || filepath.IsAbs(lowerKey) || strings.Contains(lowerKey, ":") {
 				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 			}
-			for _, seg := range strings.Split(lowerKey, "/") {
-				switch seg {
-				case "private", "support", "billing", "ad_proofs":
-					return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
-				}
+			if storage.HasPrivateSegment(lowerKey) {
+				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan."})
 			}
 
 			// 1. Coba ambil dari Cloud Storage (R2 / S3)
