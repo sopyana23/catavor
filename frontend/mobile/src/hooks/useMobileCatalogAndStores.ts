@@ -33,6 +33,8 @@ import {
   syncCatalogFilterToBrowserUrl,
   type CatalogSortOption,
 } from '../../../shared/storefront/catalogFilterUrl';
+import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
+import { hasActiveModalOverlay } from '../utils/navigation';
 import { isPublicQueryAbortError, publicQueryFetch } from '../../../shared/storefront/publicQueryCache';
 
 export function useMobileCatalogAndStores(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
@@ -1299,9 +1301,15 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         setStoreChooserComplianceAlert(null);
       }
     };
+    const onPopStateRouteSync = (event: PopStateEvent) => {
+      if (shouldDeferCatalogPopstateToModal(event.state, hasActiveModalOverlay())) {
+        return;
+      }
+      handleRouteSync();
+    };
     handleRouteSync();
-    window.addEventListener('popstate', handleRouteSync);
-    return () => window.removeEventListener('popstate', handleRouteSync);
+    window.addEventListener('popstate', onPopStateRouteSync);
+    return () => window.removeEventListener('popstate', onPopStateRouteSync);
   }, [token]);
 
   const openStoreChooserModal = () => {

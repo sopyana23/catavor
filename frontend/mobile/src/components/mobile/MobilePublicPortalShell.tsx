@@ -771,11 +771,45 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
           switchingSlug={switchingStoreSlug}
           isFirstTimeLogin={isFirstTimeLogin}
           activeTheme={merchantAdminDataTheme}
+          isCreateStoreOpen={showCreateStoreModal}
+          createStoreLoading={createStoreLoading}
+          createStoreTitleId="mobile-portal-create-store-title"
+          onCancelCreateStore={() => {
+            if (!createStoreLoading) setShowCreateStoreModal(false);
+          }}
+          createStoreContent={
+            <MobileCreateStoreSheet
+              embedded
+              titleId="mobile-portal-create-store-title"
+              formId="create-store-portal-form"
+              idPrefix="mobile-portal-create-store"
+              merchantAdminDataTheme={merchantAdminDataTheme}
+              isSheetDragging={isSheetDragging}
+              sheetDragY={sheetDragY}
+              handleSheetDragStart={handleSheetDragStart}
+              handleSheetDragMove={handleSheetDragMove}
+              handleSheetDragEnd={handleSheetDragEnd}
+              onRequestClose={() => {
+                if (!createStoreLoading) setShowCreateStoreModal(false);
+              }}
+              createStoreForm={createStoreForm}
+              setCreateStoreForm={setCreateStoreForm}
+              createStoreFieldErrors={createStoreFieldErrors}
+              setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+              createStoreError={createStoreError}
+              createStoreLoading={createStoreLoading}
+              createStoreSlugChecking={createStoreSlugChecking}
+              createStoreSlugStatus={createStoreSlugStatus}
+              checkCreateStoreSlug={checkCreateStoreSlug}
+              handleCreateStoreSubmit={handleCreateStoreSubmit}
+              reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
+            />
+          }
         /></React.Suspense>
         )}
 
-        {/* CREATE NEW STORE BOTTOM SHEET (MOBILE STANDARD WITH DRAG) */}
-        {showCreateStoreModal && (
+        {/* CREATE NEW STORE BOTTOM SHEET (STANDALONE FALLBACK WHEN CHOOSER IS CLOSED) */}
+        {showCreateStoreModal && !(Boolean(token) && showStoreSwitcherModal) && (
           <MobileCreateStoreSheet
             titleId="mobile-portal-create-store-title"
             formId="create-store-portal-form"

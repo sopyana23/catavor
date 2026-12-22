@@ -64,6 +64,12 @@ interface StoreChooserSheetProps {
   switchingSlug?: string | null;
   isFirstTimeLogin?: boolean;
   activeTheme?: string;
+  /** In-sheet drill-down: show create store form as Pane 1 inside the same bottom sheet. */
+  isCreateStoreOpen?: boolean;
+  createStoreContent?: React.ReactNode;
+  onCancelCreateStore?: () => void;
+  createStoreLoading?: boolean;
+  createStoreTitleId?: string;
 }
 
 const RESERVED_SLUGS = [
@@ -92,28 +98,113 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   switchingSlug,
   isFirstTimeLogin = false,
   activeTheme,
+  isCreateStoreOpen = false,
+  createStoreContent,
+  onCancelCreateStore,
+  createStoreLoading = false,
+  createStoreTitleId,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBannedStore, setSelectedBannedStore] = useState<BannedStoreSummary | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevCreateOpen, setPrevCreateOpen] = useState(isCreateStoreOpen);
+  const [isCreatePaneVisible, setIsCreatePaneVisible] = useState(false);
+  const [isExitingCreate, setIsExitingCreate] = useState(false);
+  const [chooserHeightPx, setChooserHeightPx] = useState<number | null>(null);
+  const [animatedSheetHeight, setAnimatedSheetHeight] = useState<number | null>(null);
 
   if (prevIsOpen !== isOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
       setIsDragging(false);
       setDragOffset(0);
+      if (!isCreateStoreOpen) {
+        setIsCreatePaneVisible(false);
+        setIsExitingCreate(false);
+        setAnimatedSheetHeight(null);
+      }
+    } else {
+      setIsCreatePaneVisible(false);
+      setIsExitingCreate(false);
+      setAnimatedSheetHeight(null);
+      setChooserHeightPx(null);
     }
   }
 
+  if (prevCreateOpen !== isCreateStoreOpen) {
+    setPrevCreateOpen(isCreateStoreOpen);
+    if (isCreateStoreOpen) {
+      setIsExitingCreate(false);
+    } else if (isOpen && isCreatePaneVisible) {
+      setIsExitingCreate(true);
+      setIsCreatePaneVisible(false);
+      if (chooserHeightPx !== null) {
+        setAnimatedSheetHeight(chooserHeightPx);
+      }
+    }
+  }
+
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const isDraggingRef = useRef(false);
   const startYRef = useRef(0);
   const dragOffsetRef = useRef(0);
   const closingRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
+  const createExitTimerRef = useRef<number | null>(null);
+  const createEnterRafRef = useRef<number | null>(null);
+  const createEnterRaf2Ref = useRef<number | null>(null);
 
   const { adminDataTheme } = useMerchantAdminTheme(false);
+
+  useEffect(() => {
+    if (createEnterRafRef.current !== null) {
+      window.cancelAnimationFrame(createEnterRafRef.current);
+      createEnterRafRef.current = null;
+    }
+    if (createEnterRaf2Ref.current !== null) {
+      window.cancelAnimationFrame(createEnterRaf2Ref.current);
+      createEnterRaf2Ref.current = null;
+    }
+    if (createExitTimerRef.current !== null) {
+      window.clearTimeout(createExitTimerRef.current);
+      createExitTimerRef.current = null;
+    }
+
+    if (isOpen && isCreateStoreOpen) {
+      const targetCreateH = Math.round(Math.min(window.innerHeight * 0.9, 740));
+      createEnterRafRef.current = window.requestAnimationFrame(() => {
+        createEnterRafRef.current = null;
+        createEnterRaf2Ref.current = window.requestAnimationFrame(() => {
+          createEnterRaf2Ref.current = null;
+          setIsCreatePaneVisible(true);
+          setAnimatedSheetHeight(targetCreateH);
+        });
+      });
+    } else if (isExitingCreate) {
+      createExitTimerRef.current = window.setTimeout(() => {
+        setIsExitingCreate(false);
+        setAnimatedSheetHeight(null);
+        createExitTimerRef.current = null;
+      }, 310);
+    }
+
+    return () => {
+      if (createEnterRafRef.current !== null) {
+        window.cancelAnimationFrame(createEnterRafRef.current);
+        createEnterRafRef.current = null;
+      }
+      if (createEnterRaf2Ref.current !== null) {
+        window.cancelAnimationFrame(createEnterRaf2Ref.current);
+        createEnterRaf2Ref.current = null;
+      }
+      if (createExitTimerRef.current !== null) {
+        window.clearTimeout(createExitTimerRef.current);
+        createExitTimerRef.current = null;
+      }
+    };
+  }, [isOpen, isCreateStoreOpen, isExitingCreate]);
 
   useEffect(() => {
     if (isOpen) {
@@ -138,6 +229,8 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   const isFreshLogin = Boolean(isFirstTimeLogin || complianceAlert || !activeSlug);
   const effectiveActiveSlug = isFreshLogin ? null : activeSlug;
   const canDismiss = typeof canDismissProp === 'boolean' ? canDismissProp : Boolean(effectiveActiveSlug && onClose);
+  const shouldRenderCreatePane = Boolean(createStoreContent && (isCreateStoreOpen || isExitingCreate));
+  const isShowingCreatePane = Boolean(createStoreContent && isCreateStoreOpen && isCreatePaneVisible);
 
   // Always lock Store Chooser Sheet to Merchant Admin Light/Dark default (never public storefront themes).
   const resolvedAdminInput =
@@ -164,7 +257,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   };
 
   const handleDragStart = (clientY: number) => {
-    if (closingRef.current) return;
+    if (closingRef.current || (isCreateStoreOpen && createStoreLoading)) return;
     startYRef.current = clientY;
     isDraggingRef.current = true;
     setIsDragging(true);
@@ -172,6 +265,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
 
   const handleDragMove = (clientY: number) => {
     if (!isDraggingRef.current || closingRef.current) return;
+    if (isCreateStoreOpen && createStoreLoading) return;
     const delta = clientY - startYRef.current;
     const nextOffset = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
     dragOffsetRef.current = nextOffset;
@@ -182,6 +276,17 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
     setIsDragging(false);
+    if (isCreateStoreOpen) {
+      if (!createStoreLoading && dragOffsetRef.current >= 70 && onCancelCreateStore) {
+        dragOffsetRef.current = 0;
+        setDragOffset(0);
+        onCancelCreateStore();
+        return;
+      }
+      dragOffsetRef.current = 0;
+      setDragOffset(0);
+      return;
+    }
     if (dragOffsetRef.current >= 70 && canDismiss) {
       triggerDismiss();
       return;
@@ -243,6 +348,10 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
       data-store-chooser-theme={theme.themeId}
       data-theme={theme.themeId}
       onClick={() => {
+        if (isCreateStoreOpen) {
+          if (!createStoreLoading && onCancelCreateStore) onCancelCreateStore();
+          return;
+        }
         if (canDismiss) triggerDismiss();
       }}
       onTouchMove={(e) => {
@@ -267,14 +376,20 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
       }}
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="mobile-store-chooser-title"
+        aria-labelledby={isShowingCreatePane && createStoreTitleId ? createStoreTitleId : 'mobile-store-chooser-title'}
         data-bottom-sheet="true"
         onClick={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
           width: '100%',
+          height: animatedSheetHeight !== null
+            ? `${animatedSheetHeight}px`
+            : shouldRenderCreatePane
+              ? 'min(90dvh, 740px)'
+              : undefined,
           maxHeight: '90dvh',
           borderTopLeftRadius: '1.5rem',
           borderTopRightRadius: '1.5rem',
@@ -284,7 +399,9 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           display: 'flex',
           flexDirection: 'column',
           transform: `translate3d(0, ${dragOffset}px, 0)`,
-          transition: isDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: isDragging
+            ? 'none'
+            : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
         {/* Solid Overdrag Apron */}
@@ -302,7 +419,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           }}
         />
 
-        {/* Drag Handle + Clean Mobile Sheet Header (zero buttons in top 96px) */}
+        {/* Single Top Drag Handle Bar shared across both drill-down panes */}
         <div
           onTouchStart={(e) => { if (e.touches[0]) handleDragStart(e.touches[0].clientY); }}
           onTouchMove={(e) => { if (e.touches[0]) handleDragMove(e.touches[0].clientY); }}
@@ -312,34 +429,78 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           onMouseUp={handleDragEnd}
           style={{
             touchAction: 'none',
+            cursor: 'grab',
             borderTopLeftRadius: '1.5rem',
             borderTopRightRadius: '1.5rem',
-            padding: '0.55rem 1.15rem 0.9rem',
-            borderBottom: `1px solid ${theme.borderLight}`,
             backgroundColor: theme.headerBg,
-            boxShadow: theme.isLight ? '0 1px 6px rgba(0, 0, 0, 0.04)' : 'none',
+            display: 'flex',
+            justifyContent: 'center',
+            padding: '0.6rem 1.15rem 0.45rem',
             flexShrink: 0,
           }}
         >
           <div
             style={{
-              touchAction: 'none',
+              width: '40px',
+              height: '4px',
+              borderRadius: '999px',
+              backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(241, 245, 249, 0.28)',
+            }}
+          />
+        </div>
+
+        {/* Single-Sheet Horizontal Drill-Down Track (Pane 0: Chooser, Pane 1: Create Store) */}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            width: '100%',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <div
+            style={{
               display: 'flex',
-              justifyContent: 'center',
-              padding: '0.15rem 0 0.65rem',
+              alignItems: 'stretch',
+              width: '200%',
+              flex: 1,
+              minHeight: 0,
+              transform: isShowingCreatePane ? 'translateX(-50%)' : 'translateX(0%)',
+              transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
+            {/* Pane 0: Store Chooser */}
             <div
+              aria-hidden={isShowingCreatePane}
+              {...(isShowingCreatePane ? ({ inert: '' } as any) : {})}
               style={{
-                width: '40px',
-                height: '4px',
-                borderRadius: '999px',
-                backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(241, 245, 249, 0.28)',
+                width: '50%',
+                flex: '0 0 50%',
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
               }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', touchAction: 'none' }}>
+            >
+              {/* Clean Mobile Sheet Header (zero buttons in top 96px) */}
+              <div
+                onTouchStart={(e) => { if (e.touches[0]) handleDragStart(e.touches[0].clientY); }}
+                onTouchMove={(e) => { if (e.touches[0]) handleDragMove(e.touches[0].clientY); }}
+                onTouchEnd={handleDragEnd}
+                onMouseDown={(e) => handleDragStart(e.clientY)}
+                onMouseMove={(e) => handleDragMove(e.clientY)}
+                onMouseUp={handleDragEnd}
+                style={{
+                  touchAction: 'none',
+                  padding: '0.25rem 1.15rem 0.9rem',
+                  borderBottom: `1px solid ${theme.borderLight}`,
+                  backgroundColor: theme.headerBg,
+                  boxShadow: theme.isLight ? '0 1px 6px rgba(0, 0, 0, 0.04)' : 'none',
+                  flexShrink: 0,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', touchAction: 'none' }}>
             <div
               style={{
                 width: '38px',
@@ -964,7 +1125,15 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
             type="button"
             disabled={!effectiveCanCreateStore}
             onClick={() => {
-              if (effectiveCanCreateStore) onCreateNewStore();
+              if (!effectiveCanCreateStore) return;
+              if (sheetRef.current) {
+                const currentH = Math.round(sheetRef.current.getBoundingClientRect().height);
+                if (currentH > 0) {
+                  setChooserHeightPx(currentH);
+                  setAnimatedSheetHeight(currentH);
+                }
+              }
+              onCreateNewStore();
             }}
             style={{
               width: '100%',
@@ -1017,6 +1186,24 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
               <span>Kembali ke Dashboard</span>
             </button>
           )}
+        </div>
+            </div>
+
+            {/* Pane 1: Embedded Create Store Form (zero stacked modal/backdrop) */}
+            <div
+              aria-hidden={!isShowingCreatePane}
+              {...(!isShowingCreatePane ? ({ inert: '' } as any) : {})}
+              style={{
+                width: '50%',
+                flex: '0 0 50%',
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              {shouldRenderCreatePane ? createStoreContent : null}
+            </div>
+          </div>
         </div>
       </div>
       <MerchantBannedExplanationModal

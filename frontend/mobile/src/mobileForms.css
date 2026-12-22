@@ -147,3 +147,17 @@
 .rich-wysiwyg-editor:empty::before {
   font: inherit;
 }
+
+/* Single clean focus ring inside Create Store sheet (beats :is(...):not(...):focus-visible specificity (0,4,1)). */
+html body [data-create-store-pane="true"] :is(.form-group, [data-field-key]) input:not([type="checkbox"], [type="radio"]):focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+@media (forced-colors: active) {
+  html body [data-create-store-pane="true"] :is(.form-group, [data-field-key]) input:not([type="checkbox"], [type="radio"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

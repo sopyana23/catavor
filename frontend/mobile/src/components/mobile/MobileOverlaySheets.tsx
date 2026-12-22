@@ -2655,10 +2655,44 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
         switchingSlug={switchingStoreSlug}
         isFirstTimeLogin={isFirstTimeLogin}
         activeTheme={merchantAdminDataTheme}
+        isCreateStoreOpen={showCreateStoreModal}
+        createStoreLoading={createStoreLoading}
+        createStoreTitleId="mobile-create-store-title"
+        onCancelCreateStore={() => {
+          if (!createStoreLoading) setShowCreateStoreModal(false);
+        }}
+        createStoreContent={
+          <MobileCreateStoreSheet
+            embedded
+            titleId="mobile-create-store-title"
+            formId="create-store-mobile-form"
+            idPrefix="mobile-overlay-create-store"
+            merchantAdminDataTheme={merchantAdminDataTheme}
+            isSheetDragging={isSheetDragging}
+            sheetDragY={sheetDragY}
+            handleSheetDragStart={handleSheetDragStart}
+            handleSheetDragMove={handleSheetDragMove}
+            handleSheetDragEnd={handleSheetDragEnd}
+            onRequestClose={() => {
+              if (!createStoreLoading) setShowCreateStoreModal(false);
+            }}
+            createStoreForm={createStoreForm}
+            setCreateStoreForm={setCreateStoreForm}
+            createStoreFieldErrors={createStoreFieldErrors}
+            setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+            createStoreError={createStoreError}
+            createStoreLoading={createStoreLoading}
+            createStoreSlugChecking={createStoreSlugChecking}
+            createStoreSlugStatus={createStoreSlugStatus}
+            checkCreateStoreSlug={checkCreateStoreSlug}
+            handleCreateStoreSubmit={handleCreateStoreSubmit}
+            reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
+          />
+        }
       /></React.Suspense>
 )}
 
-{showCreateStoreModal && (
+{showCreateStoreModal && !(Boolean(token) && showStoreSwitcherModal) && (
         <MobileCreateStoreSheet
           titleId="mobile-create-store-title"
           formId="create-store-mobile-form"
