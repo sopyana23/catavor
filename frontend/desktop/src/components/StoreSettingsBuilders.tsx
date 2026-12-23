@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Calendar, CheckCircle2, Clock, Lock, Plus, Smartphone, Trash2 } from 'lucide-react';
 import {
   DEFAULT_OPERATIONAL_HOURS,

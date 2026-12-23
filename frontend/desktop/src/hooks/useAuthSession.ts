@@ -990,6 +990,7 @@ export function useAuthSession(ctx: {
               try {
                 const u = JSON.parse(rawUser);
                 if (String(u?.id) === String(event.userId)) {
+                  const latestCtx = authLatestRef.current.ctx;
                   apiClient.invalidate();
                   invalidateStoreProfileCache();
                   desktopLastLoadedSlugRef.current = '';
@@ -1001,18 +1002,18 @@ export function useAuthSession(ctx: {
                     sessionStorage.removeItem('catavor_active_desktop_notification_data');
                   } catch {}
                   setAdminUser(u);
-                  setFaunas?.([]);
+                  latestCtx.setFaunas?.([]);
                   fwdRef.current?.setServerAdminItems?.([]);
                   fwdRef.current?.setServerCatalogItems?.([]);
-                  ctx.setSelectedFauna?.(null);
-                  ctx.setIsDetailActive?.(false);
-                  setStoreQuota?.(null);
-                  setCatalogMetrics?.(null);
-                  setPendingStoreLogo?.(null);
-                  setPendingStoreCover?.(null);
-                  setSettingsFieldErrors?.({});
-                  setSettingsSuccess?.(null);
-                  setShowSlugConfirmModal?.(false);
+                  latestCtx.setSelectedFauna?.(null);
+                  latestCtx.setIsDetailActive?.(false);
+                  latestCtx.setStoreQuota?.(null);
+                  latestCtx.setCatalogMetrics?.(null);
+                  latestCtx.setPendingStoreLogo?.(null);
+                  latestCtx.setPendingStoreCover?.(null);
+                  latestCtx.setSettingsFieldErrors?.({});
+                  latestCtx.setSettingsSuccess?.(null);
+                  latestCtx.setShowSlugConfirmModal?.(false);
                   setStoreSlug(event.slug);
                   loadDataRef.current(event.slug);
                   showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
@@ -1024,7 +1025,7 @@ export function useAuthSession(ctx: {
       });
   
       return () => unsubscribe();
-    }, [token, storeSlug, portalTab]);
+    }, [token, storeSlug, portalTab, desktopLastLoadedSlugRef, fwdRef]);
   const isInvalidRoute = () => {
       const path = window.location.pathname.toLowerCase();
       if (isCatalogChooserRoute(path)) return false;

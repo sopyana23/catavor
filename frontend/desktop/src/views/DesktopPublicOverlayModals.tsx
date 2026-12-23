@@ -408,10 +408,6 @@ Terima kasih.`;
           ...(selectedFauna.detailed_info?.custom_shop_url ? [{ platform: selectedFauna.detailed_info.custom_shop_name || 'Marketplace', url: selectedFauna.detailed_info.custom_shop_url }] : [])
         ].filter(link => link.platform && link.url);
 
-        const isItemWARekberEnabled = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
-          ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
-          : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : true);
-
         const isItemWADirectEnabled = selectedFauna.detailed_info?.enable_wa_direct !== undefined
           ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
           : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);

@@ -2,7 +2,7 @@ import React from 'react';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { TabletCreateStoreModal } from '../../components/TabletCreateStoreModal';
-import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info, Plus, Save, Trash2, X } from 'lucide-react';
+import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info, Save, Trash2, X } from 'lucide-react';
 
 const GatewayActivationSuccessModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayActivationSuccessModal })));
 const GatewayOrderTerminalModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })));

@@ -1040,7 +1040,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     });
 
     return () => unsubscribe();
-  }, [token, storeSlug, portalTab]);
+  }, [token, storeSlug, portalTab, mobileLastLoadedSlugRef]);
 
   const isInvalidRoute = () => {
     const path = window.location.pathname.toLowerCase();

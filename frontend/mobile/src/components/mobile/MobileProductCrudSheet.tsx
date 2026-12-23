@@ -2,7 +2,7 @@ import './MobileMerchantHeader.css';
 import './MobileProductCrudSheet.css';
 import { getItemTypeFormConfig, getAvailabilityStatusOptions, formatPhoneNumber } from '../../utils/mobileAppConstants';
 import { smartBack } from '../../utils/navigation';
-import { ArrowLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Crosshair, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive, Car, Gauge, Fuel, Settings2, FileCheck2 } from 'lucide-react';
+import { ArrowLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Crosshair, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive, Car, Fuel, Settings2, FileCheck2 } from 'lucide-react';
 import {
   AUTOMOTIVE_BPKB_OPTIONS,
   AUTOMOTIVE_CONDITION_OPTIONS,

@@ -672,8 +672,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         const q = params.toString();
         window.history.replaceState({ ...window.history.state, subView: null }, '', `${window.location.pathname}${q ? '?' + q : ''}`);
       }
-      setModalView('plans');
-      if (onViewChange) onViewChange('plans');
+      const timer = window.setTimeout(() => {
+        setModalView('plans');
+        if (onViewChange) onViewChange('plans');
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
   }, [modalView, selectedTargetPlan, plans, hasActivePendingOrder, onViewChange]);
   const pendingTargetPlanCode = String(activePendingOrder?.plan_code || '').toLowerCase();
