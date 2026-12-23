@@ -23,7 +23,7 @@
 }
 
 .portal-mobile-header--policy + .portal-mobile-header-spacer {
-  height: 61px;
+  height: calc(55px + env(safe-area-inset-top));
 }
 
 @keyframes portalNavBackdropFadeIn {
@@ -273,33 +273,74 @@
   background: #ffffff;
 }
 
+/* Match Mobile Merchant Admin sub-page header (.merchant-title-bar / .merchant-page-header) */
 .portal-mobile-header--policy {
-  padding: 0.5rem 1.25rem !important;
+  padding: env(safe-area-inset-top) 6px 0 !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
 }
 
-.btn-back-circle--policy {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  max-width: 44px !important;
-  max-height: 44px !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1) !important;
-  position: relative !important;
+.portal-mobile-subpage-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  min-height: 54px;
+  width: 100%;
+  color: #0f172a;
 }
 
-.btn-back-circle--policy::before {
-  content: '' !important;
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  width: 44px !important;
-  height: 44px !important;
-  transform: translate(-50%, -50%) !important;
-  border-radius: 50% !important;
+.portal-mobile-subpage-bar h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #0f172a;
+  font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
 }
 
-.btn-back-circle--policy svg {
-  width: 18px !important;
-  height: 18px !important;
+.portal-mobile-subpage-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0f172a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.portal-mobile-subpage-back:active {
+  background: #f1f5f9;
+}
+
+.portal-mobile-subpage-back:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.portal-mobile-subpage-back svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+  flex-shrink: 0;
+}
+
+@media (max-width: 379px) {
+  .portal-mobile-subpage-bar h2 {
+    font-size: 0.9375rem;
+  }
 }

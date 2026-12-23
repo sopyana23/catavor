@@ -2,7 +2,7 @@ import { PasswordInput } from '../../../../shared/auth/PasswordInput';
 import { type UserStoreSummary, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { CookieConsentBanner } from '../../../../shared/monetization/CookieConsentBanner';
 import { SwipeableToast } from '../SwipeableToast';
-import { MessageCircle, X, ChevronLeft, Store, ShieldCheck, Layers, ArrowRight, Menu, Loader2, Lock, AlertCircle, Home, AlertTriangle, Trash2 } from 'lucide-react';
+import { MessageCircle, X, ArrowLeft, Store, ShieldCheck, Layers, ArrowRight, Menu, Loader2, Lock, AlertCircle, Home, AlertTriangle, Trash2 } from 'lucide-react';
 import type { PolicyKey } from '../MobilePoliciesView';
 import { isPlatformAdmin } from '../../utils/rbac';
 import React from 'react';
@@ -186,12 +186,17 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
             >
               <div className="container">
                 {(portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
-                  <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <button type="button" onClick={handlePolicyBack} className="btn-back-circle btn-back-circle--policy" aria-label="Kembali" title="Kembali" style={{ minWidth: '44px', minHeight: '44px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a' }}>
-                      <ChevronLeft size={20} />
+                  <div className="portal-mobile-subpage-bar">
+                    <button
+                      type="button"
+                      onClick={handlePolicyBack}
+                      className="portal-mobile-subpage-back"
+                      aria-label="Kembali"
+                      title="Kembali"
+                    >
+                      <ArrowLeft size={20} strokeWidth={1.75} />
                     </button>
-                    <span style={{ color: '#cbd5e1' }}>|</span>
-                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                    <h2>
                       {portalTab === 'help'
                         ? 'Pusat Bantuan'
                         : portalTab === 'about'
@@ -199,7 +204,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                           : portalTab === 'contact'
                             ? 'Kontak Resmi'
                             : (POLICY_TAB_LABELS[portalTab as PolicyKey] || 'Kebijakan Platform')}
-                    </span>
+                    </h2>
                   </div>
                 ) : (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>

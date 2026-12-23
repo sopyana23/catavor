@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Menu, X } from 'lucide-react';
+import { ArrowLeft, Menu, X } from 'lucide-react';
 import '../styles/publicLanding.css';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { MobileLandingNavOverlay } from '../components/mobile/MobileLandingNavOverlay';
@@ -217,25 +217,17 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
         >
           <div className="container">
             {isInfoOrPolicyTab ? (
-              <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div className="portal-mobile-subpage-bar">
                 <button
                   type="button"
                   onClick={handlePolicyBack}
-                  className="btn-back-circle btn-back-circle--policy"
+                  className="portal-mobile-subpage-back"
+                  aria-label="Kembali"
                   title="Kembali"
-                  style={{ border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a' }}
                 >
-                  <ChevronLeft size={20} />
+                  <ArrowLeft size={20} strokeWidth={1.75} />
                 </button>
-                <span style={{ color: '#cbd5e1' }}>|</span>
-                <span
-                  style={{
-                    fontSize: '0.92rem',
-                    fontWeight: 800,
-                    color: '#0f172a',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
+                <h2>
                   {portalTab === 'help'
                     ? 'Pusat Bantuan'
                     : portalTab === 'about'
@@ -243,7 +235,7 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
                       : portalTab === 'contact'
                         ? 'Kontak Resmi'
                         : PUBLIC_LANDING_POLICY_LABELS[portalTab] || 'Kebijakan Platform'}
-                </span>
+                </h2>
               </div>
             ) : (
               <div
