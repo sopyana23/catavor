@@ -7,13 +7,16 @@
  */
 
 import {
+  formatEngineCcDisplay,
   formatFileSizeDisplay,
+  formatMileageDisplay,
   formatPhysicalDimensionsDisplay,
   formatPhysicalWeightDisplay,
   formatPropertyAreaDisplay,
   formatPropertyCountDisplay,
   formatPropertyElectricityDisplay,
   formatStorageTempDisplay,
+  formatYearDisplay,
   hydrateLegacyFaunaMeasurements,
   hydrateLegacyPlantSize,
   isMeaningfulSpecValue,
@@ -49,6 +52,8 @@ export function getCanonicalItemUnit(item: any): string {
     case 'digital':
       return 'Lisensi';
     case 'property':
+      return 'Unit';
+    case 'automotive':
       return 'Unit';
     case 'fauna':
       return 'Ekor';
@@ -189,6 +194,69 @@ export function buildProductSpecifications(item: any): BuiltProductSpecification
     pushRow(rows, 'location', 'Lokasi / Wilayah', location);
 
     return { sectionTitle: 'Spesifikasi Properti', highlights, rows };
+  }
+
+  if (pType === 'automotive') {
+    const vehicleType = String(attrs.vehicle_type || '').trim();
+    const txType = String(attrs.transaction_type || '').trim();
+    const condition = String(attrs.vehicle_condition || '').trim();
+    const brand = String(attrs.brand || '').trim();
+    const modelName = String(attrs.model_name || '').trim();
+    const variantTrim = String(attrs.variant_trim || '').trim();
+    const yearDisplay = formatYearDisplay(attrs.year);
+    const color = String(attrs.color || '').trim();
+    const mileageDisplay = formatMileageDisplay(attrs.mileage_km);
+    const transmission = String(attrs.transmission || '').trim();
+    const fuelType = String(attrs.fuel_type || '').trim();
+    const engineCcDisplay = formatEngineCcDisplay(attrs.engine_cc);
+    const batteryKwh = String(attrs.battery_kwh || '').trim();
+    const stnkStatus = String(attrs.stnk_status || '').trim();
+    const taxExpiry = String(attrs.tax_expiry || '').trim();
+    const bpkbStatus = String(attrs.bpkb_status || '').trim();
+    const plateCode = String(attrs.plate_code || '').trim();
+    const ownershipHistory = String(attrs.ownership_history || '').trim();
+    const vehicleLocation = String(attrs.vehicle_location || '').trim();
+    const warrantyInfo = String(attrs.warranty_info || detailed.warranty_info || '').trim();
+    const creditInfo = String(attrs.credit_info || '').trim();
+    const facilities = String(attrs.facilities || '').trim();
+
+    // Only meaningful values are pushed; empty optional fields stay completely hidden.
+    pushHighlight(highlights, 'year', 'Tahun', yearDisplay, true);
+    pushHighlight(highlights, 'mileage_km', 'Kilometer', mileageDisplay, false);
+    pushHighlight(highlights, 'transmission', 'Transmisi', transmission.split(' (')[0], false);
+    if (fuelType) {
+      pushHighlight(highlights, 'fuel_type', 'Bahan Bakar', fuelType.split(' (')[0], false);
+    } else if (batteryKwh) {
+      pushHighlight(highlights, 'battery_kwh', 'Baterai', batteryKwh, false);
+    }
+    if (highlights.length < 4) {
+      pushHighlight(highlights, 'vehicle_condition', 'Kondisi', condition.split(' (')[0], false);
+    }
+
+    pushRow(rows, 'vehicle_type', 'Jenis Kendaraan / Unit', vehicleType, true);
+    pushRow(rows, 'transaction_type', 'Tipe Transaksi', txType);
+    pushRow(rows, 'vehicle_condition', 'Kondisi Unit', condition);
+    pushRow(rows, 'brand', 'Merek / Brand', brand);
+    pushRow(rows, 'model_name', 'Model / Seri', modelName);
+    pushRow(rows, 'variant_trim', 'Varian / Trim', variantTrim);
+    pushRow(rows, 'year', 'Tahun Produksi', yearDisplay);
+    pushRow(rows, 'color', 'Warna', color);
+    pushRow(rows, 'mileage_km', 'Kilometer / Odometer', mileageDisplay);
+    pushRow(rows, 'transmission', 'Transmisi', transmission);
+    pushRow(rows, 'fuel_type', 'Bahan Bakar / Penggerak', fuelType);
+    pushRow(rows, 'engine_cc', 'Kapasitas Mesin', engineCcDisplay);
+    pushRow(rows, 'battery_kwh', 'Kapasitas Baterai', batteryKwh);
+    pushRow(rows, 'stnk_status', 'Status STNK', stnkStatus);
+    pushRow(rows, 'tax_expiry', 'Masa Pajak', taxExpiry);
+    pushRow(rows, 'bpkb_status', 'Status BPKB', bpkbStatus);
+    pushRow(rows, 'plate_code', 'Wilayah Plat', plateCode);
+    pushRow(rows, 'ownership_history', 'Riwayat Pemakaian', ownershipHistory);
+    pushRow(rows, 'vehicle_location', 'Lokasi Unit / Showroom', vehicleLocation);
+    pushRow(rows, 'warranty_info', 'Garansi', warrantyInfo);
+    pushRow(rows, 'credit_info', 'Info Kredit / DP', creditInfo);
+    pushRow(rows, 'facilities', 'Kelengkapan / Fitur', facilities);
+
+    return { sectionTitle: 'Spesifikasi Otomotif', highlights, rows };
   }
 
   if (pType === 'plant') {

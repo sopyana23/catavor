@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
+  Car,
   Check,
   FileCode,
   Layers,
@@ -38,6 +39,8 @@ function renderCatalogTypeVectorIcon(typeKey: CatalogProductTypeKey, size = 14) 
       return <Sprout size={size} />;
     case 'property':
       return <Building2 size={size} />;
+    case 'automotive':
+      return <Car size={size} />;
   }
 }
 

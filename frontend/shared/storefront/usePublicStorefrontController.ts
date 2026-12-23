@@ -114,6 +114,8 @@ export function getPublicSubtypeLabel(prodType: string): string {
       return 'Semua Format / Lisensi';
     case 'property':
       return 'Semua Tipe Properti';
+    case 'automotive':
+      return 'Semua Status / Kondisi';
     default:
       return 'Semua Tipe / Variasi';
   }
@@ -153,6 +155,7 @@ export function buildPublicRekberMessage(
     plant: 'Tanaman',
     fauna: 'Hewan',
     property: 'Properti',
+    automotive: 'Otomotif',
   };
   const itemTypeLabel = typeLabels[pType] || 'Produk';
 
@@ -164,6 +167,7 @@ export function buildPublicRekberMessage(
     plant: 'rekber_template_plant',
     fauna: 'rekber_template_fauna',
     property: 'rekber_template_property',
+    automotive: 'rekber_template_automotive',
   };
   const customTpl = (pSettings?.[typeKeyMap[pType]] || pSettings?.rekber_template_general || '').trim();
   const defaultTemplate =

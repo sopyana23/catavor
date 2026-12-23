@@ -38,6 +38,7 @@ const SECTORS = [
   { id: 'service', label: 'Jasa' },
   { id: 'digital', label: 'Produk Digital' },
   { id: 'property', label: 'Properti' },
+  { id: 'automotive', label: 'Otomotif' },
 ] as const;
 
 export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({

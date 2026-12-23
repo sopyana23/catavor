@@ -5,10 +5,10 @@ import {
   countActiveCatalogFilters,
 } from './productTypePills.ts';
 
-test('CATALOG_PRODUCT_TYPE_DEFS lists all 7 platform catalog sectors cleanly', () => {
+test('CATALOG_PRODUCT_TYPE_DEFS lists all 8 platform catalog sectors cleanly', () => {
   assert.deepEqual(
     CATALOG_PRODUCT_TYPE_DEFS.map((d) => d.key),
-    ['physical', 'food', 'service', 'digital', 'fauna', 'plant', 'property']
+    ['physical', 'food', 'service', 'digital', 'fauna', 'plant', 'property', 'automotive']
   );
 });
 

@@ -131,3 +131,34 @@ test('validateCatalogItemForm validates property, service, plant, fauna, physica
   });
   assert.equal(validPlant.valid, true);
 });
+
+test('validateCatalogItemForm treats automotive specs as optional while validating filled formats', () => {
+  const minimalAuto = validateCatalogItemForm({
+    productType: 'automotive',
+    name: 'Yamaha NMAX Turbo 2025',
+    category: 'Motor Baru',
+    price: 38000000,
+    isFreePrice: false,
+    conservationStatus: 'Tersedia',
+    photoCount: 1,
+    description: 'Unit baru siap kirim.',
+    attributes: {},
+  });
+  assert.equal(minimalAuto.valid, true);
+
+  const badAuto = validateCatalogItemForm({
+    productType: 'automotive',
+    name: 'Mobil Uji',
+    category: 'Mobil Bekas',
+    price: 150000000,
+    isFreePrice: false,
+    conservationStatus: 'Tersedia',
+    photoCount: 1,
+    description: 'Deskripsi uji.',
+    attributes: { year: '22', mileage_km: '-5', engine_cc: 'abc' },
+  });
+  assert.equal(badAuto.valid, false);
+  assert.ok(badAuto.errors.attr_year);
+  assert.ok(badAuto.errors.attr_mileage_km);
+  assert.ok(badAuto.errors.attr_engine_cc);
+});

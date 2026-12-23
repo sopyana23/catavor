@@ -34,6 +34,7 @@ const VALID_PRODUCT_TYPES = new Set([
   'plant',
   'fauna',
   'property',
+  'automotive',
 ]);
 
 const VALID_SORT_OPTIONS = new Set<CatalogSortOption>([
@@ -52,6 +53,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
   plant: 'Tanaman & Botani',
   fauna: 'Fauna & Satwa',
   property: 'Properti & Ruang',
+  automotive: 'Otomotif & Kendaraan',
 };
 
 const SORT_LABELS: Record<CatalogSortOption, string> = {

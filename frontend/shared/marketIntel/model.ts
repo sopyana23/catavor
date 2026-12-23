@@ -620,6 +620,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
   plant: 'Tanaman & Flora',
   fauna: 'Hewan',
   property: 'Properti & Lahan',
+  automotive: 'Otomotif & Kendaraan',
 };
 
 export function formatProductTypeLabel(productType?: string): string {

@@ -5,7 +5,8 @@ export type PurchaseProductType =
   | 'digital'
   | 'fauna'
   | 'plant'
-  | 'property';
+  | 'property'
+  | 'automotive';
 
 export interface PurchaseActionCopy {
   type: PurchaseProductType;
@@ -84,6 +85,26 @@ export function buildPurchaseActionCopy(
       marketplaceSubmenuTitle: 'Pilih Portal Properti',
       marketplaceSubmenuSubtitle: (count: number) => `${count} portal tersedia`,
       marketplaceSubmenuIntro: 'Pilih portal properti tujuan Anda:',
+      rekberTitle,
+      rekberSubtitle,
+    };
+  }
+
+  if (pType === 'automotive') {
+    return {
+      type: 'automotive',
+      shortLabel: 'WA Penjual',
+      fullLabel: 'WA Langsung Penjual',
+      modalTitle: 'Pilih Jalur Transaksi',
+      modalSubtitle: 'Pilih jalur komunikasi resmi:',
+      badgeText: 'Listing Otomotif',
+      directActionTitle: 'WA Langsung Penjual',
+      directActionSubtitle: 'Tanya unit, cek langsung & negosiasi',
+      marketplaceTitle: '',
+      marketplaceSubtitle: () => '',
+      marketplaceSubmenuTitle: '',
+      marketplaceSubmenuSubtitle: () => '',
+      marketplaceSubmenuIntro: '',
       rekberTitle,
       rekberSubtitle,
     };

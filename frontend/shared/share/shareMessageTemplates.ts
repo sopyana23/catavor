@@ -93,6 +93,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
   plant: 'Tanaman',
   fauna: 'Fauna',
   property: 'Properti',
+  automotive: 'Otomotif',
 };
 
 function cleanSingleLine(raw?: string | null): string {

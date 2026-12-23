@@ -5,7 +5,8 @@ export type CatalogProductTypeKey =
   | 'digital'
   | 'fauna'
   | 'plant'
-  | 'property';
+  | 'property'
+  | 'automotive';
 
 export interface CatalogProductTypeDef {
   key: CatalogProductTypeKey;
@@ -20,6 +21,7 @@ export const CATALOG_PRODUCT_TYPE_DEFS: readonly CatalogProductTypeDef[] = [
   { key: 'fauna', label: 'Hewan' },
   { key: 'plant', label: 'Tanaman' },
   { key: 'property', label: 'Properti' },
+  { key: 'automotive', label: 'Otomotif' },
 ];
 
 export interface ActiveFilterInput {

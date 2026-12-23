@@ -1,8 +1,10 @@
 import {
   formatFileSizeDisplay,
+  formatMileageDisplay,
   formatPhysicalWeightDisplay,
   formatPropertyAreaDisplay,
   formatStorageTempDisplay,
+  formatYearDisplay,
   hydrateLegacyFaunaMeasurements,
   hydrateLegacyPlantSize,
 } from './measurementHelpers.ts';
@@ -86,6 +88,23 @@ export function formatCatalogCardSpecLine(item: CatalogCardItemLike | null | und
     if (lt) parts.push(`LT ${lt}`);
     if (lb) parts.push(`LB ${lb}`);
     return parts.filter(Boolean).join(' \u2022 ');
+  }
+
+  if (type === 'automotive') {
+    const parts: string[] = [];
+    const yr = formatYearDisplay(attrs.year);
+    const km = formatMileageDisplay(attrs.mileage_km);
+    const trans = String(attrs.transmission || '').split(' (')[0].trim();
+    const fuel = String(attrs.fuel_type || '').split(' (')[0].trim();
+    const cond = String(attrs.vehicle_condition || '').split(' (')[0].trim();
+    const tx = String(attrs.transaction_type || '').trim();
+    if (yr) parts.push(yr);
+    if (km) parts.push(km);
+    if (trans) parts.push(trans);
+    if (parts.length < 3 && fuel) parts.push(fuel);
+    if (parts.length < 3 && cond) parts.push(cond);
+    if (parts.length < 3 && tx) parts.push(tx);
+    return parts.filter(Boolean).slice(0, 3).join(' \u2022 ');
   }
 
   if (type === 'plant') {

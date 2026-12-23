@@ -159,7 +159,7 @@ export function validateCatalogItemForm(input: CatalogItemValidationInput): Cata
     setErr('compare_at_price', compareAtErr);
   }
 
-  if (pType !== 'service' && pType !== 'property') {
+  if (pType !== 'service' && pType !== 'property' && pType !== 'automotive') {
     const minOrd = parseInt(String(input.minOrder ?? ''), 10);
     if (!Number.isFinite(minOrd) || minOrd < 1) {
       setErr('min_order', 'Minimal pesanan wajib diisi minimal 1.');
@@ -223,6 +223,35 @@ export function validateCatalogItemForm(input: CatalogItemValidationInput): Cata
     if (!isNonEmptyText(attrs.property_location)) {
       setErr('attr_property_location', 'Lokasi atau wilayah properti wajib diisi.');
     }
+  } else if (pType === 'automotive') {
+    // All automotive specification fields are optional; validate format only when provided.
+    const rawYear = attrs.year;
+    if (rawYear !== undefined && rawYear !== null && String(rawYear).trim() !== '') {
+      const yearText = String(rawYear).trim();
+      const maxYear = new Date().getFullYear() + 1;
+      const yearNum = Number(yearText);
+      if (!/^\d{4}$/.test(yearText) || !Number.isInteger(yearNum) || yearNum < 1900 || yearNum > maxYear) {
+        setErr('attr_year', `Tahun produksi harus 4 digit antara 1900 dan ${maxYear}.`);
+      }
+    }
+    const rawMileage = attrs.mileage_km;
+    if (rawMileage !== undefined && rawMileage !== null && String(rawMileage).trim() !== '') {
+      const mText = String(rawMileage).trim();
+      const digits = mText.replace(/[.\s]/g, '');
+      const mileageNum = Number(digits);
+      if (mText.startsWith('-') || !/^\d+$/.test(digits) || !Number.isFinite(mileageNum) || mileageNum < 0) {
+        setErr('attr_mileage_km', 'Kilometer harus berupa angka 0 atau lebih.');
+      }
+    }
+    const rawCc = attrs.engine_cc;
+    if (rawCc !== undefined && rawCc !== null && String(rawCc).trim() !== '') {
+      const cText = String(rawCc).trim();
+      const digits = cText.replace(/[.\s]/g, '');
+      const ccNum = Number(digits);
+      if (cText.startsWith('-') || !/^\d+$/.test(digits) || !Number.isFinite(ccNum) || ccNum < 0) {
+        setErr('attr_engine_cc', 'Kapasitas mesin (cc) harus berupa angka 0 atau lebih.');
+      }
+    }
   } else if (pType === 'food') {
     if (!isNonEmptyText(attrs.halal_status)) {
       setErr('attr_halal_status', 'Status sertifikasi halal wajib dipilih.');
@@ -251,7 +280,7 @@ export function validateCatalogItemForm(input: CatalogItemValidationInput): Cata
     setErr('photos', `Maksimal hanya dapat mengunggah ${maxPhotos} foto item.`);
   }
 
-  if (Array.isArray(input.purchaseLinks)) {
+  if (pType !== 'automotive' && Array.isArray(input.purchaseLinks)) {
     input.purchaseLinks.forEach((link, idx) => {
       const plat = String(link?.platform ?? '').trim();
       const url = String(link?.url ?? '').trim();

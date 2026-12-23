@@ -94,6 +94,24 @@ describe('catalogCardHelpers', () => {
       }),
       '15 cm \u2022 250 gram \u2022 Air Tawar'
     );
+
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 8,
+        product_type: 'automotive',
+        attributes: { year: 2022, mileage_km: 28500, transmission: 'CVT', fuel_type: 'Bensin' },
+      }),
+      '2022 \u2022 28.500 km \u2022 CVT'
+    );
+
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 9,
+        product_type: 'automotive',
+        attributes: {},
+      }),
+      ''
+    );
   });
 
   it('maps operational status badge tones with >= 4.5:1 WCAG AA contrast against white text and omits Tersedia', () => {

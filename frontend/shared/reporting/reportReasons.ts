@@ -10,6 +10,7 @@ export type ReportingSectorKey =
   | 'food'
   | 'digital'
   | 'property'
+  | 'automotive'
   | 'fauna'
   | 'plant'
   | 'physical';
@@ -172,6 +173,32 @@ export function getCatalogReportReasons(
         title: 'Pelanggaran Lainnya pada Menu Kuliner',
         desc: 'Pelanggaran ketentuan kuliner lainnya yang tidak tercantum di atas',
       },
+    ];
+  }
+
+  if (pType === 'automotive') {
+    return [
+      {
+        id: 'disputed_ownership',
+        title: 'Dokumen / Kepemilikan Tidak Sah',
+        desc: 'Unit dalam sengketa, surat (STNK/BPKB) diduga tidak asli, atau asal-usul tidak jelas',
+      },
+      {
+        id: 'fictitious_listing',
+        title: 'Listing Fiktif / Foto Curian',
+        desc: 'Unit tidak tersedia, foto milik pihak lain, atau identitas penjual palsu',
+      },
+      {
+        id: 'spec_mismatch',
+        title: 'Tahun, Kilometer, atau Kondisi Dimanipulasi',
+        desc: 'Data odometer, tahun, atau kondisi kerusakan fatal disembunyikan',
+      },
+      {
+        id: 'deposit_scam',
+        title: 'Indikasi Penipuan DP / Booking Fee',
+        desc: 'Memaksa transfer DP sebelum pengecekan unit atau skema pembayaran mencurigakan',
+      },
+      SPAM_ABUSE_REASON,
     ];
   }
 
@@ -339,6 +366,8 @@ export function getReportingSectorMeta(
       return { key: 'digital', label: 'Produk Digital', color: '#8b5cf6' };
     case 'property':
       return { key: 'property', label: 'Properti & Real Estate', color: '#0d9488' };
+    case 'automotive':
+      return { key: 'automotive', label: 'Otomotif & Kendaraan', color: '#2563eb' };
     case 'fauna':
       return { key: 'fauna', label: 'Hewan', color: 'var(--primary)' };
     case 'plant':

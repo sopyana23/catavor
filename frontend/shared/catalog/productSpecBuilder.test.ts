@@ -138,4 +138,43 @@ describe('buildProductSpecifications', () => {
     assert.equal(plantMap.pot_size, 'Pot D17');
     assert.equal(plantMap.legality, 'Non-Dilindungi (Aman Diperjualbelikan)');
   });
+
+  it('omits empty optional automotive fields cleanly and formats filled vehicle specs', () => {
+    const minimal = buildProductSpecifications({
+      id: 90,
+      product_type: 'automotive',
+      name: 'Vespa Sprint S 150',
+      attributes: {},
+    });
+    assert.equal(minimal.sectionTitle, 'Spesifikasi Otomotif');
+    assert.deepEqual(minimal.highlights, []);
+    assert.deepEqual(minimal.rows, []);
+
+    const full = buildProductSpecifications({
+      id: 91,
+      product_type: 'automotive',
+      name: 'Toyota Avanza 1.5 G CVT',
+      attributes: {
+        vehicle_type: 'Mobil',
+        transaction_type: 'Jual & Kredit',
+        vehicle_condition: 'Bekas (Used)',
+        year: 2022,
+        mileage_km: 28500,
+        transmission: 'CVT',
+        fuel_type: 'Bensin',
+        engine_cc: 1496,
+        stnk_status: 'Hidup / Aktif',
+        bpkb_status: 'Tangan Pertama (Asli)',
+        plate_code: 'B',
+        vehicle_location: 'Bekasi Barat',
+      },
+    });
+    assert.equal(full.highlights.length, 4);
+    assert.equal(full.highlights[0].value, '2022');
+    assert.equal(full.highlights[1].value, '28.500 km');
+    assert.equal(full.highlights[2].value, 'CVT');
+    assert.equal(full.highlights[3].value, 'Bensin');
+    assert.ok(full.rows.some((r) => r.key === 'engine_cc' && r.value === '1.496 cc'));
+    assert.ok(!full.rows.some((r) => r.key === 'battery_kwh'));
+  });
 });

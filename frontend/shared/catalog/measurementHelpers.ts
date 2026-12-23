@@ -533,3 +533,44 @@ export function formatFileSizeDisplay(raw: unknown): string {
   if (!parsed.amount) return '';
   return finalizeMeasuredValue(`${parsed.amount} ${parsed.unit}`);
 }
+
+/**
+ * Formats automotive odometer/mileage cleanly (e.g. 28500 -> "28.500 km", "0" -> "0 km").
+ */
+export function formatMileageDisplay(raw: unknown): string {
+  if (raw === null || raw === undefined || raw === '') return '';
+  const str = String(raw).trim();
+  if (!str || EMPTY_SENTINELS.has(str.toLowerCase())) return '';
+  if (/[a-zA-Z]/.test(str.replace(/\bkm\b/gi, ''))) return str;
+  const digits = str.replace(/[^\d]/g, '');
+  if (!digits) return '';
+  const n = parseInt(digits, 10);
+  if (!Number.isFinite(n) || n < 0) return '';
+  return `${formatIndonesianDecimal(n, 0)} km`;
+}
+
+/**
+ * Formats automotive engine displacement cleanly (e.g. 1496 -> "1.496 cc").
+ */
+export function formatEngineCcDisplay(raw: unknown): string {
+  if (raw === null || raw === undefined || raw === '') return '';
+  const str = String(raw).trim();
+  if (!str || EMPTY_SENTINELS.has(str.toLowerCase())) return '';
+  if (/[a-zA-Z]/.test(str.replace(/\bcc\b/gi, ''))) return str;
+  const digits = str.replace(/[^\d]/g, '');
+  if (!digits) return '';
+  const n = parseInt(digits, 10);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return `${formatIndonesianDecimal(n, 0)} cc`;
+}
+
+/**
+ * Formats automotive production year cleanly (4-digit year string or empty).
+ */
+export function formatYearDisplay(raw: unknown): string {
+  if (raw === null || raw === undefined || raw === '') return '';
+  const str = String(raw).trim();
+  if (!str || EMPTY_SENTINELS.has(str.toLowerCase())) return '';
+  const match = str.match(/\b(19\d{2}|20\d{2}|21\d{2})\b/);
+  return match ? match[1] : str;
+}
