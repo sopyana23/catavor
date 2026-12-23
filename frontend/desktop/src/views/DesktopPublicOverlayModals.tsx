@@ -5,6 +5,8 @@ import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { MAX_REPORT_EMAIL_LENGTH, MAX_REPORT_NOTES_LENGTH, resolveLoggedInReporterEmail, submitPublicReport } from '../../../shared/reporting/submitReport';
 import { FormattedText } from '../components/FormattedText';
+import { formatPriceWithUnit } from '../../../shared/catalog/measurementHelpers';
+import { buildDirectWAMessageForItem, isItemRekberOptInEnabled } from '../../../shared/catalog/purchaseActionConfig';
 import { buildWALink, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
 import { formatMarketplacePlatformPreview, getItemActionConfig, getMarketplaceCardLabel } from '../utils/storefrontOrderHelpers';
@@ -135,7 +137,7 @@ export const DesktopPublicOverlayModals: React.FC<DesktopPublicOverlayModalsProp
     const pType = (product?.product_type || 'physical') as string;
     const storeTitle = shopSettings?.store_title || 'Catavor';
     const prodName = product?.name || 'Item';
-    const prodPrice = formatRupiah(product?.price || 0);
+    const prodPrice = formatPriceWithUnit(product?.price || 0, product?.attributes?.price_unit, formatRupiah);
     const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
     const rekberDomain = getCleanDomain(rekberUrl);
     const rekberWA = (pSettings?.rekber_wa_number || '62811220227').trim();
@@ -416,9 +418,7 @@ Terima kasih.`;
 
         const isProperty = selectedFauna.product_type === 'property';
         const isAutomotive = selectedFauna.product_type === 'automotive';
-        const effectiveItemWARekber = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
-          ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
-          : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : !isAutomotive);
+        const effectiveItemWARekber = isItemRekberOptInEnabled(selectedFauna);
         const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
         const hasPhone = Boolean(itemWA.cleanNumber);
         const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && effectiveItemWARekber && platformSettings.rekber_enabled !== '0';
@@ -466,7 +466,7 @@ Terima kasih.`;
                             {actionConfig.marketplaceSubmenuIntro}
                           </p>
                           <div className="catavor-purchase-marketplace-list" style={{ maxHeight: 'min(48vh, 360px)' }}>
-                            {normalizedLinks.map((link: any, index: number) => {
+                            {visiblePurchaseLinks.map((link: any, index: number) => {
                               const sec = checkUrlSecurity(link.url);
                               return (
                                 <a
@@ -542,7 +542,7 @@ Terima kasih.`;
                                     {selectedFauna.name}
                                   </div>
                                   <div style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginTop: '0.1rem' }}>
-                                    {formatRupiah(selectedFauna.price)}
+                                    {formatPriceWithUnit(selectedFauna.price, selectedFauna.attributes?.price_unit, formatRupiah)}
                                   </div>
                                 </div>
                               </div>
@@ -691,18 +691,13 @@ Terima kasih.`;
                             {showDirectOption && (
                               <a 
                                 className="catavor-public-modal-card"
-                                href={buildWALink(itemWA.cleanNumber, 
-                                  selectedFauna.product_type === 'property'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon informasi detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`
-                                    : selectedFauna.product_type === 'service'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik untuk berkonsultasi & memesan layanan jasa berikut:\n*${selectedFauna.name}* (Tarif: ${formatRupiah(selectedFauna.price)})\n\nBerikut ringkasan kebutuhan / kendala saya: [...]\nMohon info mengenai estimasi waktu dan ketersediaan jadwal pengerjaan. Terima kasih.`
-                                    : selectedFauna.product_type === 'food'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya ingin memesan menu kuliner berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)} / ${getCatalogItemUnit(selectedFauna)})\n\nJumlah Pesanan: [1] ${getCatalogItemUnit(selectedFauna)}\nCatatan / Level Pedas / Varian: [...]\nAlamat Pengiriman (jika pesan antar): [...]\nMohon info ketersediaan menu dan total estimasi pengiriman. Terima kasih.`
-                                    : selectedFauna.product_type === 'digital'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`
-                                    : selectedFauna.product_type === 'fauna'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik membeli / mengadopsi hewan berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`
-                                    : `Halo ${settings.store_title || 'Catavor'}, saya tertarik untuk membeli *${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)}) secara langsung.`
+                                href={buildWALink(itemWA.cleanNumber,
+                                  buildDirectWAMessageForItem({
+                                    item: selectedFauna,
+                                    storeTitle: settings.store_title || 'Catavor',
+                                    priceText: formatPriceWithUnit(selectedFauna.price, selectedFauna.attributes?.price_unit, formatRupiah),
+                                    unit: getCatalogItemUnit(selectedFauna),
+                                  })
                                 )}
                                 target="_blank"
                                 rel="noopener noreferrer"

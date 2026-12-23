@@ -1267,9 +1267,9 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
     const typeConfig = getItemTypeFormConfig(itemType);
     const minOrderVal = item.min_order ?? item.attributes?.min_order ?? 1;
     const maxOrderVal = (item.max_order !== null && item.max_order !== undefined) ? item.max_order : (item.attributes?.max_order ?? '');
-    const isRekberEnabled = item.detailed_info?.enable_wa_rekber !== undefined
+    const isRekberEnabled = (item.detailed_info?.enable_wa_rekber !== undefined && item.detailed_info?.enable_wa_rekber !== null)
       ? Boolean(item.detailed_info.enable_wa_rekber)
-      : (item.attributes?.enable_wa_rekber !== undefined ? Boolean(item.attributes.enable_wa_rekber) : itemType !== 'automotive');
+      : ((item.attributes?.enable_wa_rekber !== undefined && item.attributes?.enable_wa_rekber !== null) ? Boolean(item.attributes.enable_wa_rekber) : itemType !== 'automotive');
     const isDirectEnabled = item.detailed_info?.enable_wa_direct !== undefined
       ? Boolean(item.detailed_info.enable_wa_direct)
       : (item.attributes?.enable_wa_direct !== undefined ? Boolean(item.attributes.enable_wa_direct) : true);
@@ -1338,8 +1338,13 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
         file_size: item.attributes?.file_size ?? '',
         license_type: item.attributes?.license_type || 'Lisensi Personal',
         duration: item.attributes?.duration ?? '',
-        service_location: item.attributes?.service_location || 'Datang ke Toko',
-        service_area: item.attributes?.service_area ?? '',
+        service_location: item.attributes?.service_location ?? '',
+        service_area: item.attributes?.service_area ?? item.attributes?.service_coverage ?? '',
+        price_unit: item.attributes?.price_unit ?? '',
+        service_hours: item.attributes?.service_hours ?? '',
+        response_time: item.attributes?.response_time ?? '',
+        service_notes: item.attributes?.service_notes ?? '',
+        rental_scheme: item.attributes?.rental_scheme ?? '',
         transaction_type: (item.attributes?.transaction_type as any) || 'Dijual',
         certificate: item.attributes?.certificate || 'SHM (Sertifikat Hak Milik)',
         land_area: normalizePropertyAreaInput(item.attributes?.land_area),
@@ -1643,7 +1648,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
         ...(isDigital ? {
           file_size: finalizeMeasuredValue(crudForm.attributes.file_size || ''),
         } : {}),
-        enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+        enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? ((isAutomotive ? crudForm.enable_wa_rekber === true : crudForm.enable_wa_rekber !== false) && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
         enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
         whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
       };
@@ -1685,12 +1690,14 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
           height: isFauna ? faunaHeight : '',
           weight: isFauna ? (faunaWeight || buildFaunaLegacyWeightSummary(faunaLength, faunaWeight)) : '',
           shipping_terms: termsVal,
-          warranty_info: crudForm.product_type === 'service' ? '' : crudForm.warranty_info,
+          warranty_info: crudForm.product_type === 'service'
+            ? String(crudForm.attributes?.warranty_info || '').trim()
+            : crudForm.warranty_info,
           shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
           images: uploadedImages,
           image_focus: uploadedImageFocus,
           purchase_links: isAutomotive ? [] : crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
-          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? ((isAutomotive ? crudForm.enable_wa_rekber === true : crudForm.enable_wa_rekber !== false) && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
           enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
           whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
         }

@@ -4,6 +4,7 @@ import { buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname 
 import { canManageDetailItem } from '../../../shared/auth/storeOwnership';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
+import { formatPriceWithUnit } from '../../../shared/catalog/measurementHelpers';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
@@ -16,6 +17,9 @@ import { VideoPlayerEmbed } from '../components/VideoEmbed';
 import { buildWALink, isNonEmptyValue, type ItemCategoryType, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
 import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
+import { buildDirectWAMessageForItem, getMarketplaceCardLabel, resolvePurchaseChannelState } from '../../../shared/catalog/purchaseActionConfig';
+import { buildPublicRekberMessage } from '../../../shared/storefront/usePublicStorefrontController';
+import { checkUrlSecurity } from '../utils/urlSecurity';
 import { Archive, ArrowLeft, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, MessageCircle, Moon, MoreVertical, Share2, ShieldCheck, Sparkles, Star, Sun, Trash2, ZoomIn } from 'lucide-react';
 
 interface FlexibleSetter {
@@ -987,7 +991,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                     return (
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
                         <span style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', lineHeight: 1.15 }}>
-                          {formatRupiah(selectedFauna.price)}
+                          {formatPriceWithUnit(selectedFauna.price, selectedFauna.attributes?.price_unit, formatRupiah)}
                         </span>
                         {promo.hasDiscount && promo.compareAtPrice !== null && (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -1270,7 +1274,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                 const stickyPromo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
                 return (
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', letterSpacing: '-0.02em' }}>{formatRupiah(selectedFauna.price)}</span>
+                    <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', letterSpacing: '-0.02em' }}>{formatPriceWithUnit(selectedFauna.price, selectedFauna.attributes?.price_unit, formatRupiah)}</span>
                     {stickyPromo.hasDiscount && stickyPromo.compareAtPrice !== null && (
                       <>
                         <del style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
@@ -1465,99 +1469,95 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       <span>Edit Item</span>
                     </button>
                   )}
-                  {selectedFauna.product_type === 'automotive' ? (() => {
-                    const autoRekberRaw = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
-                      ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
-                      : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : false);
-                    const autoDirectRaw = selectedFauna.detailed_info?.enable_wa_direct !== undefined
-                      ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
-                      : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
+                  {(() => {
                     const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
                     const hasPhone = Boolean(itemWA.cleanNumber);
-                    const showDirect = hasPhone && settings.enable_wa_direct !== false && autoDirectRaw;
-                    const showRekber = hasPhone && settings.enable_wa_rekber !== false && autoRekberRaw && platformSettings.rekber_enabled !== '0';
-                    const openDirectAuto = () => {
-                      if (!itemWA.cleanNumber) {
-                        alert('Nomor WhatsApp penjual belum dikonfigurasi di pengaturan katalog.');
+                    const channelState = resolvePurchaseChannelState({
+                      item: selectedFauna,
+                      settings,
+                      platformSettings,
+                      hasPhone,
+                    });
+                    const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
+                    const singleKind = channelState.singleActionKind;
+                    const singleLink = singleKind === 'marketplace' ? channelState.visibleLinks[0] : null;
+                    const ctaLabel = singleKind === 'direct_wa'
+                      ? actionConfig.directActionTitle
+                      : singleKind === 'rekber'
+                        ? actionConfig.rekberTitle
+                        : singleKind === 'marketplace' && singleLink
+                          ? getMarketplaceCardLabel(singleLink.platform, selectedFauna.product_type)
+                          : actionConfig.fullLabel;
+                    const ActionIcon = singleKind === 'direct_wa'
+                      ? MessageCircle
+                      : singleKind === 'rekber'
+                        ? ShieldCheck
+                        : singleKind === 'marketplace'
+                          ? ExternalLink
+                          : actionConfig.Icon;
+                    const handlePrimaryCtaClick = () => {
+                      const priceText = formatPriceWithUnit(selectedFauna.price, selectedFauna.attributes?.price_unit, formatRupiah);
+                      if (singleKind === 'direct_wa') {
+                        if (!itemWA.cleanNumber) {
+                          showToast('Nomor WhatsApp penjual belum dikonfigurasi di pengaturan katalog.', 'error');
+                          return;
+                        }
+                        if (isPublicPreviewMode) {
+                          showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
+                        } else {
+                          trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                        }
+                        const msg = buildDirectWAMessageForItem({
+                          item: selectedFauna,
+                          storeTitle: settings.store_title || 'Catavor',
+                          priceText,
+                          unit: getCatalogItemUnit(selectedFauna),
+                        });
+                        window.open(buildWALink(itemWA.cleanNumber, msg), '_blank', 'noopener,noreferrer');
                         return;
                       }
-                      if (isPublicPreviewMode) {
-                        showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
-                      } else {
-                        trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                      if (singleKind === 'rekber') {
+                        if (!itemWA.cleanNumber) {
+                          showToast('Nomor WhatsApp penjual belum dikonfigurasi di pengaturan katalog.', 'error');
+                          return;
+                        }
+                        if (isPublicPreviewMode) {
+                          showToast('Mode Pratinjau: Membuka uji tautan Rekber (klik tidak dihitung ke analitik)', 'info');
+                        } else {
+                          trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                        }
+                        const rekberMsg = buildPublicRekberMessage(selectedFauna, settings, platformSettings || {});
+                        window.open(buildWALink(itemWA.cleanNumber, rekberMsg), '_blank', 'noopener,noreferrer');
+                        return;
                       }
-                      const a = selectedFauna.attributes || {};
-                      const infoParts = [
-                        a.year ? `Tahun ${a.year}` : '',
-                        a.transmission ? String(a.transmission) : '',
-                        a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== ''
-                          ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km`
-                          : '',
-                        a.vehicle_location ? String(a.vehicle_location) : '',
-                      ].filter(Boolean);
-                      const specLine = infoParts.length > 0 ? `\nInfo unit: ${infoParts.join(' \u2022 ')}` : '';
-                      const msg = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan unit otomotif berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})${specLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
-                      window.open(buildWALink(itemWA.cleanNumber, msg), '_blank', 'noopener,noreferrer');
-                    };
-                    const openRekberAuto = () => {
-                      setPurchaseQty(1);
-                      setShowMarketplacesSubMenu(false);
+                      if (singleKind === 'marketplace' && singleLink) {
+                        const sec = checkUrlSecurity(singleLink.url);
+                        if (!sec.isSafe) {
+                          showToast('Tautan toko online tidak valid atau diblokir.', 'error');
+                          return;
+                        }
+                        if (isPublicPreviewMode) {
+                          showToast('Mode Pratinjau: Membuka uji tautan toko online (klik tidak dihitung ke analitik)', 'info');
+                        } else {
+                          trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: singleLink.platform, product_name: selectedFauna.name });
+                        }
+                        window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
+                        return;
+                      }
+                      const minVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
+                      setPurchaseQty(minVal);
+                      if (!channelState.showDirectOption && !channelState.showRekberOption && channelState.visibleLinks.length > 0) {
+                        setShowMarketplacesSubMenu(true);
+                      } else {
+                        setShowMarketplacesSubMenu(false);
+                      }
                       setShowPurchaseOptions(true);
                     };
-                    if (showDirect && showRekber) {
-                      return (
-                        <>
-                          <button
-                            type="button"
-                            onClick={openRekberAuto}
-                            className="btn-secondary catavor-detail-cta-secondary"
-                            style={{
-                              height: '45px',
-                              padding: '0 1.4rem',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '0.9rem',
-                              fontWeight: 700,
-                              borderRadius: '0.5rem',
-                              gap: '0.5rem',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <ShieldCheck size={16} style={{ flexShrink: 0 }} />
-                            <span>Order via Rekber</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={openDirectAuto}
-                            className="btn-primary catavor-detail-cta-primary"
-                            style={{
-                              height: '45px',
-                              padding: '0 2rem',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              backgroundColor: 'var(--primary)',
-                              borderColor: 'var(--primary)',
-                              color: 'var(--on-primary, #ffffff)',
-                              fontSize: '0.9rem',
-                              fontWeight: 700,
-                              borderRadius: '0.5rem',
-                              gap: '0.5rem',
-                              cursor: 'pointer',
-                              boxShadow: '0 4px 14px var(--primary-glow)'
-                            }}
-                          >
-                            <MessageCircle size={16} style={{ flexShrink: 0 }} />
-                            <span>WA Langsung Penjual</span>
-                          </button>
-                        </>
-                      );
-                    }
+
                     return (
                       <button
                         type="button"
-                        onClick={showRekber ? openRekberAuto : openDirectAuto}
+                        onClick={handlePrimaryCtaClick}
                         className="btn-primary catavor-detail-cta-primary"
                         style={{
                           height: '45px',
@@ -1576,68 +1576,11 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           boxShadow: '0 4px 14px var(--primary-glow)'
                         }}
                       >
-                        {showRekber ? <ShieldCheck size={16} style={{ flexShrink: 0 }} /> : <MessageCircle size={16} style={{ flexShrink: 0 }} />}
-                        <span>{showRekber ? 'Order via Rekber' : 'WA Langsung Penjual'}</span>
+                        <ActionIcon size={16} style={{ flexShrink: 0 }} />
+                        <span>{ctaLabel}</span>
                       </button>
                     );
-                  })() : (
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      if (selectedFauna.product_type === 'property') {
-                        const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
-                        if (itemWA.cleanNumber) {
-                          if (isPublicPreviewMode) {
-                            showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
-                          } else {
-                            trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
-                          }
-                          const message = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon informasi detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;
-                          window.open(buildWALink(itemWA.cleanNumber, message), '_blank', 'noopener,noreferrer');
-                        } else {
-                          alert('Nomor WhatsApp admin/agen belum dikonfigurasi di pengaturan katalog.');
-                        }
-                        return;
-                      }
-                      const minVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                      setPurchaseQty(minVal);
-                      if (!settings.enable_wa_direct && !settings.enable_wa_rekber) {
-                        setShowMarketplacesSubMenu(true);
-                      } else {
-                        setShowMarketplacesSubMenu(false);
-                      }
-                      setShowPurchaseOptions(true);
-                    }}
-                    className="btn-primary catavor-detail-cta-primary"
-                    style={{
-                      height: '45px',
-                      padding: '0 2.5rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: 'var(--primary)',
-                      borderColor: 'var(--primary)',
-                      color: 'var(--on-primary, #ffffff)',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      borderRadius: '0.5rem',
-                      gap: '0.5rem',
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 14px var(--primary-glow)'
-                    }}
-                  >
-                    {(() => {
-                      const actionConfig = getItemActionConfig(selectedFauna);
-                      const ActionIcon = actionConfig.Icon;
-                      return (
-                        <>
-                          <ActionIcon size={16} style={{ flexShrink: 0 }} />
-                          <span>{actionConfig.fullLabel}</span>
-                        </>
-                      );
-                    })()}
-                  </button>
-                  )}
+                  })()}
                   <button 
                     type="button"
                     onClick={() => handleShareItem(selectedFauna)}
