@@ -21,7 +21,7 @@ import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
-import { Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, LogIn, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sprout, Utensils, Wrench, X } from 'lucide-react';
+import { Building2, Car, Clock, FileCode, Flag, Globe, Info, Layers, Loader, LogIn, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
 const DesktopStorefrontAboutTab = desktopStorefrontAboutLazy.Component;
 const ResponsiveImageLightbox = React.lazy(() => import('../../../shared/media/ResponsiveImageLightbox').then(m => ({ default: m.ResponsiveImageLightbox })))
@@ -606,6 +606,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                         ...(availableProductTypes.includes('fauna') ? [{ id: 'fauna', label: 'Hewan', count: productTypeCounts.fauna ?? 0, Icon: PawPrint }] : []),
                         ...(availableProductTypes.includes('plant') ? [{ id: 'plant', label: 'Tanaman', count: productTypeCounts.plant ?? 0, Icon: Sprout }] : []),
                         ...(availableProductTypes.includes('property') ? [{ id: 'property', label: 'Properti', count: productTypeCounts.property ?? 0, Icon: Building2 }] : []),
+                        ...(availableProductTypes.includes('automotive') ? [{ id: 'automotive', label: 'Otomotif', count: productTypeCounts.automotive ?? 0, Icon: Car }] : []),
                       ];
 
                       return (

@@ -2,6 +2,7 @@ import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhats
 import React from 'react';
 import {
   Building2,
+  Car,
   Compass,
   FileCode,
   Heart,
@@ -325,6 +326,41 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         maxOrderLabel: 'Maksimal Pesanan per Order (Opsional)',
         maxOrderPlaceholder: 'Contoh: 50 (Batas kapasitas dapur)'
       };
+    case 'automotive':
+      return {
+        type: 'automotive',
+        typeName: 'Otomotif',
+        badgeName: 'Otomotif',
+        icon: Car,
+        color: '#2563eb',
+        gradientBg: 'radial-gradient(circle at top left, rgba(37, 99, 235, 0.14) 0%, transparent 70%)',
+        modalTitle: (mode) => mode === 'create' ? 'Tambah Unit Otomotif' : 'Edit Unit Otomotif',
+        modalSubtitle: 'Semua field spesifikasi bersifat opsional. Detail tambahan bisa dilengkapi di Deskripsi.',
+        nameLabel: 'Nama Unit / Judul Listing *',
+        namePlaceholder: 'Contoh: Toyota Avanza 1.5 G CVT 2022 / Yamaha NMAX Turbo...',
+        categoryLabel: 'Kategori Otomotif *',
+        defaultCategory: 'Mobil Bekas',
+        categoryOptions: ['Mobil Bekas', 'Mobil Baru', 'Motor Bekas', 'Motor Baru', 'Kendaraan Listrik (EV)', 'Kendaraan Niaga & Pickup', 'Truk, Bus & Alat Berat', 'Sepeda & ATV', 'Lainnya'],
+        priceLabel: 'Harga (IDR) *',
+        pricePlaceholder: 'Contoh: 195.000.000',
+        photoLabel: 'Foto Unit (1-10 Foto) *',
+        photoHelper: 'Unggah 1 hingga 10 foto eksterior, interior/kokpit, odometer, atau detail kondisi unit.',
+        videoLabel: 'Video Walkaround / Review Unit (Opsional)',
+        videoPlaceholder: 'Tempel tautan video YouTube, Shorts, TikTok, atau Instagram Reels...',
+        deliveryLabel: 'Ketentuan Cek Unit & Serah Terima',
+        deliveryOptions: [
+          'Cek Unit & Test Drive di Showroom',
+          'Antar Unit (Towing / Driver)',
+          'Bantuan Balik Nama & Surat',
+          'Pengiriman Antar Pulau (Kargo)'
+        ],
+        deliveryTermsLabel: 'Ketentuan Cek Unit & Serah Terima',
+        deliveryTermsPlaceholder: 'Contoh: Unit siap dicek & test drive setiap hari 09:00 - 17:00 WIB. Bisa bawa mekanik sendiri...',
+        warrantyLabel: 'Garansi & Dokumen (Opsional)',
+        warrantyPlaceholder: 'Contoh: Bebas tabrak & banjir, garansi mesin 1 bulan, STNK & BPKB lengkap siap cek fisik...',
+        descLabel: 'Deskripsi Lengkap & Detail Tambahan *',
+        descPlaceholder: 'Tuliskan riwayat servis, kelengkapan unit, modifikasi, atau detail lain yang tidak ada di field spesifikasi...'
+      };
     case 'property':
       return {
         type: 'property',
@@ -452,6 +488,16 @@ export const PRODUCT_TYPE_META: Record<ItemCategoryType, {
     borderAlpha: 'rgba(8, 145, 178, 0.30)',
     badgeBg: 'rgba(8, 145, 178, 0.14)',
     badgeText: 'var(--status-info-text, #0369a1)'
+  },
+  automotive: {
+    label: 'Otomotif',
+    icon: Car,
+    color: '#2563eb',
+    textColor: '#1d4ed8',
+    bgAlpha: 'rgba(37, 99, 235, 0.10)',
+    borderAlpha: 'rgba(37, 99, 235, 0.30)',
+    badgeBg: 'rgba(37, 99, 235, 0.14)',
+    badgeText: '#1d4ed8'
   }
 };
 
@@ -484,6 +530,13 @@ export function getAvailabilityStatusOptions(productType: ItemCategoryType = 'ph
         { value: 'Pre-Order', label: 'Pre-Order (Coming Soon)', desc: 'Akses awal / pre-order produk digital' },
         { value: 'Batch Terbatas', label: 'Batch Terbatas (Limited Seat)', desc: 'Slot mentoring / kuota lisensi terbatas' },
         { value: 'Sedang Diperbarui', label: 'Sedang Diperbarui (Maintenance)', desc: 'File sedang revisi ke versi terbaru' }
+      ];
+    case 'automotive':
+      return [
+        { value: 'Tersedia', label: 'Tersedia (Ready Unit)', desc: 'Unit siap dicek & ditransaksikan' },
+        { value: 'Ter-Booking', label: 'Ter-Booking (DP / Hold)', desc: 'Sudah ada tanda jadi atau proses nego akhir' },
+        { value: 'Terjual', label: 'Terjual (Sold Out)', desc: 'Unit telah resmi terjual' },
+        { value: 'Disewakan', label: 'Disewakan (Rented)', desc: 'Unit sedang dalam masa sewa aktif' }
       ];
     case 'property':
       return [
@@ -531,6 +584,17 @@ export const generateLandingWAMessage = (item: any): string => {
   const price = formatDisplayPrice(item.price);
   const merchant = item.merchant || 'Admin';
 
+  if (pType === 'automotive') {
+    const a = item.attributes || {};
+    const specs = [
+      a.year ? `Tahun ${a.year}` : '',
+      a.transmission || '',
+      a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== '' ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km` : '',
+      a.vehicle_location || '',
+    ].filter(Boolean);
+    const specLine = specs.length > 0 ? `\nInfo unit: ${specs.join(' \u2022 ')}` : '';
+    return `Halo *${merchant}*, saya tertarik dengan unit otomotif berikut:\n*${name}* (Harga: ${price})${specLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+  }
   if (pType === 'property') {
     const trx = item.attributes?.transaction_type || 'Dijual';
     return `Halo *${merchant}*, saya tertarik dengan listing properti berikut:\n*${name}* (${trx} - Harga: ${price})\n\nMohon informasi detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;

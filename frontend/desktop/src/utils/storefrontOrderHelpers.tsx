@@ -9,6 +9,7 @@ export { formatMarketplacePlatformPreview, getMarketplaceCardLabel };
 
 const ACTION_ICONS = {
   property: MessageCircle,
+  automotive: MessageCircle,
   food: Utensils,
   service: ShieldCheck,
   digital: Download,

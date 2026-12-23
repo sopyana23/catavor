@@ -18,7 +18,7 @@ export interface UserStoreSummary {
   created_at?: string;
 }
 
-export type ItemCategoryType = 'physical' | 'digital' | 'fauna' | 'service' | 'food' | 'property' | 'plant';
+export type ItemCategoryType = 'physical' | 'digital' | 'fauna' | 'service' | 'food' | 'property' | 'plant' | 'automotive';
 
 export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
   physical: ['Pakaian & Fashion', 'Aksesoris & Gadget', 'Elektronik & Komputer', 'Perlengkapan Rumah', 'Kerajinan & Kriya', 'Koleksi & Hobi', 'Lainnya'],
@@ -27,7 +27,8 @@ export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
   digital: ['E-Book & PDF', 'Template Dokumen & Notion', 'Desain Grafis & UI Kit', 'Source Code & Script', 'Audio & Musik', 'Preset & Filter', 'Video & Aset 3D', 'Lisensi Software', 'Lainnya'],
   fauna: ['Ikan Hias', 'Reptil & Amfibi', 'Burung & Unggas', 'Mamalia Kecil', 'Kucing & Anjing', 'Invertebrata & Serangga', 'Lainnya'],
   property: ['Rumah Tinggal (Landed House)', 'Apartemen & Kondominium', 'Tanah & Kavling', 'Ruko & Komersial', 'Villa & Resort', 'Gudang & Pabrik', 'Kost & Kontrakan', 'Lainnya'],
-  plant: ['Tanaman Hias Daun', 'Tanaman Bunga & Anggrek', 'Bibit Buah & Pohon', 'Kaktus & Sukulen', 'Bonsai & Tanaman Seni', 'Tanaman Herbal & Rempah', 'Aquascape & Tanaman Air', 'Lainnya']
+  plant: ['Tanaman Hias Daun', 'Tanaman Bunga & Anggrek', 'Bibit Buah & Pohon', 'Kaktus & Sukulen', 'Bonsai & Tanaman Seni', 'Tanaman Herbal & Rempah', 'Aquascape & Tanaman Air', 'Lainnya'],
+  automotive: ['Mobil Bekas', 'Mobil Baru', 'Motor Bekas', 'Motor Baru', 'Kendaraan Listrik (EV)', 'Kendaraan Niaga & Pickup', 'Truk, Bus & Alat Berat', 'Sepeda & ATV', 'Lainnya']
 };
 
 export const MAX_PRODUCT_PHOTOS = 10;
@@ -40,6 +41,7 @@ const DEFAULT_CRUD_CATEGORY: Record<ItemCategoryType, string> = {
   service: 'Perawatan & Grooming',
   food: 'Makanan Utama (Main Course)',
   property: 'Rumah Tinggal (Landed House)',
+  automotive: 'Mobil Bekas',
 };
 
 const DEFAULT_CRUD_AVAILABILITY: Record<ItemCategoryType, string> = {
@@ -50,6 +52,7 @@ const DEFAULT_CRUD_AVAILABILITY: Record<ItemCategoryType, string> = {
   property: 'Tersedia',
   fauna: 'Tersedia',
   plant: 'Ready Stock',
+  automotive: 'Tersedia',
 };
 
 const DEFAULT_CRUD_DELIVERY: Record<ItemCategoryType, string> = {
@@ -60,6 +63,7 @@ const DEFAULT_CRUD_DELIVERY: Record<ItemCategoryType, string> = {
   service: 'Booking Jadwal via WhatsApp',
   food: 'Khusus Kurir Instan / Sameday (Gojek / Grab / Maxim)',
   property: 'Jadwalkan Survey via WhatsApp',
+  automotive: 'Cek Unit & Test Drive di Showroom',
 };
 
 export const getInitialCrudForm = (type: ItemCategoryType = 'physical') => {
@@ -91,7 +95,7 @@ export const getInitialCrudForm = (type: ItemCategoryType = 'physical') => {
     warranty_info: '',
     shipping_coverage: DEFAULT_CRUD_DELIVERY[type] || 'Bisa Kirim se-Indonesia',
     purchase_links: [] as { platform: string, url: string }[],
-    enable_wa_rekber: true,
+    enable_wa_rekber: type !== 'automotive',
     enable_wa_direct: true,
     whatsapp_contact_id: 'default',
     product_type: type,
@@ -125,6 +129,25 @@ export const getInitialCrudForm = (type: ItemCategoryType = 'physical') => {
       facing: 'Tidak Disebutkan',
       property_location: '',
       facilities: '',
+      vehicle_type: '',
+      vehicle_condition: '',
+      model_name: '',
+      variant_trim: '',
+      year: '',
+      color: '',
+      mileage_km: '',
+      transmission: '',
+      fuel_type: '',
+      engine_cc: '',
+      battery_kwh: '',
+      stnk_status: '',
+      tax_expiry: '',
+      bpkb_status: '',
+      plate_code: '',
+      ownership_history: '',
+      vehicle_location: '',
+      warranty_info: '',
+      credit_info: '',
       halal_status: 'Bersertifikat Halal Resmi (BPJPH / MUI)',
       portion_size: '',
       prep_time: '',

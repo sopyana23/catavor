@@ -220,6 +220,7 @@ export function cacheLogoAsBase64(slug: string, url: string) {
 export function getCatalogItemUnit(item: any): string {
   if (!item) return 'Pcs';
   if (item.product_type === 'property') return 'Unit';
+  if (item.product_type === 'automotive') return 'Unit';
   if (item.product_type === 'food') return 'Porsi / Pack';
   if (item.product_type === 'service') return 'Sesi';
   if (item.product_type === 'digital') return 'Lisensi';

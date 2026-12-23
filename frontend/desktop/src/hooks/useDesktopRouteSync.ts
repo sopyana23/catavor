@@ -578,7 +578,7 @@ export function useDesktopRouteSync(ctx: {
               if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
                 const prodType = parts[4] || 'physical';
                 if (!latestShowCrudModal) {
-                  if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
+                  if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(prodType)) {
                     resetCrudState(prodType as any);
                   }
                   setCrudMode('create');
@@ -600,7 +600,7 @@ export function useDesktopRouteSync(ctx: {
               }
             } else if (pageSub === 'categories' || pageSub === 'kategori' || pageSub === 'master') {
               setAdminTab('categories');
-              if (subSub && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(subSub)) {
+              if (subSub && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(subSub)) {
                 setMasterCategoryContextTab(subSub as any);
               }
             } else if (pageSub === 'settings') {
@@ -1099,7 +1099,7 @@ export function useDesktopRouteSync(ctx: {
                 } else if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
                   const prodType = parts[4] || 'physical';
                   if (!latestShowCrudModal) {
-                    if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
+                    if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(prodType)) {
                       resetCrudState(prodType as any);
                     }
                     setCrudMode('create');

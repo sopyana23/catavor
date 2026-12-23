@@ -44,7 +44,8 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
       { id: 'digital', label: 'Produk Digital', desc: 'E-book, template dokumen, source code, video materi, dan lisensi aset digital' },
       { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup' },
       { id: 'plant', label: 'Tanaman & Flora', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam' },
-      { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa' }
+      { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa' },
+      { id: 'automotive', label: 'Otomotif', desc: 'Mobil, motor, EV, kendaraan niaga, alat berat, dan unit otomotif lainnya' }
     ];
     const activeTypeDef = typeDefinitions.find(t => t.id === masterCategoryContextTab) || typeDefinitions[0];
 

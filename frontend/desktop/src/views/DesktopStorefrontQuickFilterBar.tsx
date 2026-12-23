@@ -3,7 +3,7 @@ import { CATALOG_PRODUCT_TYPE_DEFS, type CatalogProductTypeKey, countActiveCatal
 import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
-import { Building2, FileCode, Layers, Loader, MessageCircle, Package, PawPrint, RotateCcw, Search, Sprout, Utensils, Wrench, X } from 'lucide-react';
+import { Building2, Car, FileCode, Layers, Loader, MessageCircle, Package, PawPrint, RotateCcw, Search, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -91,6 +91,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
             case 'fauna': return <PawPrint size={12} />;
             case 'plant': return <Sprout size={12} />;
             case 'property': return <Building2 size={12} />;
+            case 'automotive': return <Car size={12} />;
           }
         };
         const getTypeCount = (typeKey: CatalogProductTypeKey) => (

@@ -19,6 +19,7 @@ function getReportingSectorInfo(targetType: 'store' | 'item', item?: any): { lab
     food: Utensils,
     digital: Smartphone,
     property: Building2,
+    automotive: MessageCircle,
     fauna: PawPrint,
     plant: Sprout,
     physical: Package,
@@ -150,6 +151,7 @@ export const DesktopPublicOverlayModals: React.FC<DesktopPublicOverlayModalsProp
       plant: 'Tanaman',
       fauna: 'Hewan',
       property: 'Properti',
+      automotive: 'Otomotif',
     };
     const itemTypeLabel = typeLabels[pType] || 'Item';
 
@@ -413,11 +415,16 @@ Terima kasih.`;
           : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
 
         const isProperty = selectedFauna.product_type === 'property';
+        const isAutomotive = selectedFauna.product_type === 'automotive';
+        const effectiveItemWARekber = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+          ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+          : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : !isAutomotive);
         const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
         const hasPhone = Boolean(itemWA.cleanNumber);
-        const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && isItemWARekberEnabled && platformSettings.rekber_enabled !== '0';
+        const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && effectiveItemWARekber && platformSettings.rekber_enabled !== '0';
         const showDirectOption = hasPhone && settings.enable_wa_direct !== false && isItemWADirectEnabled;
-        const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
+        const visiblePurchaseLinks = isAutomotive ? [] : normalizedLinks;
+        const hasAnyOptions = visiblePurchaseLinks.length > 0 || showRekberOption || showDirectOption;
 
         return (
           <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }} onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }}>
@@ -547,7 +554,7 @@ Terima kasih.`;
                           </p>
 
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                            {normalizedLinks.length === 1 && (() => {
+                            {!isAutomotive && normalizedLinks.length === 1 && (() => {
                               const singleLink = normalizedLinks[0];
                               const sec = checkUrlSecurity(singleLink.url);
                               return (
@@ -577,7 +584,7 @@ Terima kasih.`;
                               );
                             })()}
 
-                            {normalizedLinks.length >= 2 && (
+                            {!isAutomotive && normalizedLinks.length >= 2 && (
                               <button
                                 type="button"
                                 className="catavor-public-modal-card"

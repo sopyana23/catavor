@@ -989,6 +989,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return 'Kuliner / F&B';
       case 'property':
         return 'Properti';
+      case 'automotive':
+        return 'Otomotif';
       default:
         return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'Barang Fisik';
     }

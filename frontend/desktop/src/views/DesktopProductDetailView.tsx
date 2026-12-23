@@ -16,7 +16,7 @@ import { VideoPlayerEmbed } from '../components/VideoEmbed';
 import { buildWALink, isNonEmptyValue, type ItemCategoryType, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
 import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
-import { Archive, ArrowLeft, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Star, Sun, Trash2, ZoomIn } from 'lucide-react';
+import { Archive, ArrowLeft, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, MessageCircle, Moon, MoreVertical, Share2, ShieldCheck, Sparkles, Star, Sun, Trash2, ZoomIn } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -1051,17 +1051,22 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         {selectedFauna.attributes.transaction_type}
                       </span>
                     )}
+                    {selectedFauna.product_type === 'automotive' && selectedFauna.attributes?.transaction_type && (
+                      <span className="catavor-detail-tag">
+                        {selectedFauna.attributes.transaction_type}
+                      </span>
+                    )}
                     {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
                       <span className="catavor-detail-tag">
                         {selectedFauna.attributes.halal_status}
                       </span>
                     )}
-                    {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
+                    {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && selectedFauna.product_type !== 'automotive' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
                       <span className="catavor-detail-tag">
                         {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
                       </span>
                     )}
-                    {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
+                    {selectedFauna.product_type !== 'property' && selectedFauna.product_type !== 'automotive' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
                       <span className="catavor-detail-tag">
                         {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
                       </span>
@@ -1145,7 +1150,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                 <ProductDescriptionView 
                   description={selectedFauna.description} 
                   isMobile={false} 
-                  title={selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Hewan' : (selectedFauna.product_type === 'plant' ? 'Deskripsi & Perawatan Tanaman' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi')))))}
+                  title={selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'automotive' ? 'Deskripsi & Detail Unit' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Hewan' : (selectedFauna.product_type === 'plant' ? 'Deskripsi & Perawatan Tanaman' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi'))))))}
                 />
 
                 {/* Important Information with Dynamic Contextual Action Buttons */}
@@ -1172,7 +1177,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   <div className="catavor-detail-video-section" style={{ marginTop: '1.5rem' }}>
                     <VideoPlayerEmbed 
                       url={selectedFauna.video_url} 
-                      title={selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan' : (selectedFauna.product_type === 'plant' ? 'Video Tanaman' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Portofolio' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing')))))} 
+                      title={selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'automotive' ? 'Video Walkaround & Review Unit' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan' : (selectedFauna.product_type === 'plant' ? 'Video Tanaman' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Portofolio' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing'))))))}
                       onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name })}
                     />
                   </div>
@@ -1460,6 +1465,122 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       <span>Edit Item</span>
                     </button>
                   )}
+                  {selectedFauna.product_type === 'automotive' ? (() => {
+                    const autoRekberRaw = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+                      ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+                      : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : false);
+                    const autoDirectRaw = selectedFauna.detailed_info?.enable_wa_direct !== undefined
+                      ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
+                      : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
+                    const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
+                    const hasPhone = Boolean(itemWA.cleanNumber);
+                    const showDirect = hasPhone && settings.enable_wa_direct !== false && autoDirectRaw;
+                    const showRekber = hasPhone && settings.enable_wa_rekber !== false && autoRekberRaw && platformSettings.rekber_enabled !== '0';
+                    const openDirectAuto = () => {
+                      if (!itemWA.cleanNumber) {
+                        alert('Nomor WhatsApp penjual belum dikonfigurasi di pengaturan katalog.');
+                        return;
+                      }
+                      if (isPublicPreviewMode) {
+                        showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
+                      } else {
+                        trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                      }
+                      const a = selectedFauna.attributes || {};
+                      const infoParts = [
+                        a.year ? `Tahun ${a.year}` : '',
+                        a.transmission ? String(a.transmission) : '',
+                        a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== ''
+                          ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km`
+                          : '',
+                        a.vehicle_location ? String(a.vehicle_location) : '',
+                      ].filter(Boolean);
+                      const specLine = infoParts.length > 0 ? `\nInfo unit: ${infoParts.join(' \u2022 ')}` : '';
+                      const msg = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan unit otomotif berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})${specLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+                      window.open(buildWALink(itemWA.cleanNumber, msg), '_blank', 'noopener,noreferrer');
+                    };
+                    const openRekberAuto = () => {
+                      setPurchaseQty(1);
+                      setShowMarketplacesSubMenu(false);
+                      setShowPurchaseOptions(true);
+                    };
+                    if (showDirect && showRekber) {
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            onClick={openRekberAuto}
+                            className="btn-secondary catavor-detail-cta-secondary"
+                            style={{
+                              height: '45px',
+                              padding: '0 1.4rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.9rem',
+                              fontWeight: 700,
+                              borderRadius: '0.5rem',
+                              gap: '0.5rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <ShieldCheck size={16} style={{ flexShrink: 0 }} />
+                            <span>Order via Rekber</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={openDirectAuto}
+                            className="btn-primary catavor-detail-cta-primary"
+                            style={{
+                              height: '45px',
+                              padding: '0 2rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: 'var(--primary)',
+                              borderColor: 'var(--primary)',
+                              color: 'var(--on-primary, #ffffff)',
+                              fontSize: '0.9rem',
+                              fontWeight: 700,
+                              borderRadius: '0.5rem',
+                              gap: '0.5rem',
+                              cursor: 'pointer',
+                              boxShadow: '0 4px 14px var(--primary-glow)'
+                            }}
+                          >
+                            <MessageCircle size={16} style={{ flexShrink: 0 }} />
+                            <span>WA Langsung Penjual</span>
+                          </button>
+                        </>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={showRekber ? openRekberAuto : openDirectAuto}
+                        className="btn-primary catavor-detail-cta-primary"
+                        style={{
+                          height: '45px',
+                          padding: '0 2.5rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: 'var(--primary)',
+                          borderColor: 'var(--primary)',
+                          color: 'var(--on-primary, #ffffff)',
+                          fontSize: '0.9rem',
+                          fontWeight: 700,
+                          borderRadius: '0.5rem',
+                          gap: '0.5rem',
+                          cursor: 'pointer',
+                          boxShadow: '0 4px 14px var(--primary-glow)'
+                        }}
+                      >
+                        {showRekber ? <ShieldCheck size={16} style={{ flexShrink: 0 }} /> : <MessageCircle size={16} style={{ flexShrink: 0 }} />}
+                        <span>{showRekber ? 'Order via Rekber' : 'WA Langsung Penjual'}</span>
+                      </button>
+                    );
+                  })() : (
                   <button 
                     type="button"
                     onClick={() => {
@@ -1516,6 +1637,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       );
                     })()}
                   </button>
+                  )}
                   <button 
                     type="button"
                     onClick={() => handleShareItem(selectedFauna)}

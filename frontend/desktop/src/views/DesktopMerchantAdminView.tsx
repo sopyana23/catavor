@@ -2848,7 +2848,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                               </button>
 
                               {/* Dynamic Type Buttons from PRODUCT_TYPE_META */}
-                              {(['physical', 'food', 'service', 'digital', 'fauna', 'plant', 'property'] as ItemCategoryType[]).map((typeKey) => {
+                              {(['physical', 'food', 'service', 'digital', 'fauna', 'plant', 'property', 'automotive'] as ItemCategoryType[]).map((typeKey) => {
                                 if (!availableProductTypes.includes(typeKey)) return null;
                                 const count = productTypeCounts[typeKey] || 0;
                                 if (count <= 0 && adminProductTypeFilter !== typeKey) return null;

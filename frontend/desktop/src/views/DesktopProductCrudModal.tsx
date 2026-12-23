@@ -26,7 +26,16 @@ import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea
 import { VideoPreviewInput } from '../components/VideoEmbed';
 import { formatPhoneNumber, getAvailabilityStatusOptions, getItemTypeFormConfig, type ItemCategoryType } from '../constants/catalogDomainConstants';
 import { restoreTypeDraft, snapshotTypeDraft } from '../utils/catalogDraftBuffer';
-import { AlertTriangle, Archive, ArrowLeft, Building2, Check, Crosshair, FileCode, HelpCircle, Image, Loader, MessageCircle, Package, PawPrint, Plus, ShieldAlert, Smartphone, Sparkles, Sprout, Star, Tag, Trash2, Upload, Utensils, Wrench, X } from 'lucide-react';
+import { AlertTriangle, Archive, ArrowLeft, Building2, Car, Check, Crosshair, FileCode, HelpCircle, Image, Loader, MessageCircle, Package, PawPrint, Plus, ShieldAlert, Smartphone, Sparkles, Sprout, Star, Tag, Trash2, Upload, Utensils, Wrench, X } from 'lucide-react';
+import {
+  AUTOMOTIVE_BPKB_OPTIONS,
+  AUTOMOTIVE_CONDITION_OPTIONS,
+  AUTOMOTIVE_FUEL_OPTIONS,
+  AUTOMOTIVE_STNK_OPTIONS,
+  AUTOMOTIVE_TRANSACTION_OPTIONS,
+  AUTOMOTIVE_TRANSMISSION_OPTIONS,
+  AUTOMOTIVE_VEHICLE_TYPE_OPTIONS,
+} from '../../../shared/catalog/automotiveOptions';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -249,7 +258,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: '0.45rem' }}>
                     Pilih Tipe Item Katalog:
                   </span>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.5rem' }}>
                     {[
                       { id: 'physical', name: 'Barang Fisik', icon: Package, color: '#1d4ed8', textColor: 'var(--primary)' },
                       { id: 'food', name: 'Kuliner', icon: Utensils, color: '#c2410c', textColor: 'var(--status-orange-text, #9a3412)' },
@@ -257,7 +266,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       { id: 'service', name: 'Jasa & Layanan', icon: Wrench, color: '#b45309', textColor: 'var(--status-warning-text, #92400e)' },
                       { id: 'plant', name: 'Tanaman', icon: Sprout, color: '#047857', textColor: 'var(--status-success-text, #065f46)' },
                       { id: 'fauna', name: 'Hewan', icon: PawPrint, color: '#be123c', textColor: 'var(--status-danger-text, #b91c1c)' },
-                      { id: 'property', name: 'Properti', icon: Building2, color: '#0369a1', textColor: 'var(--status-info-text, #0369a1)' }
+                      { id: 'property', name: 'Properti', icon: Building2, color: '#0369a1', textColor: 'var(--status-info-text, #0369a1)' },
+                      { id: 'automotive', name: 'Otomotif', icon: Car, color: '#2563eb', textColor: '#1d4ed8' }
                     ].map((cat) => {
                       const CatIcon = cat.icon;
                       const isSelected = crudForm.product_type === cat.id;
@@ -788,7 +798,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span>Status Ketersediaan &amp; Pemesanan *</span>
                     <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)' }}>
-                      {crudForm.product_type === 'service' ? 'Ketersediaan Jadwal' : (crudForm.product_type === 'property' ? 'Status Listing Unit' : (crudForm.product_type === 'food' ? 'Ketersediaan Menu' : 'Status Stok'))}
+                      {crudForm.product_type === 'service' ? 'Ketersediaan Jadwal' : ((crudForm.product_type === 'property' || crudForm.product_type === 'automotive') ? 'Status Listing Unit' : (crudForm.product_type === 'food' ? 'Ketersediaan Menu' : 'Status Stok'))}
                     </span>
                   </label>
                   <DesktopCustomSelect
@@ -1584,6 +1594,107 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   </div>
                 )}
 
+                {/* 5b. OTOMOTIF (Global, semua spesifikasi opsional) */}
+                {crudForm.product_type === 'automotive' && (
+                  <div style={{ background: 'rgba(37, 99, 235, 0.05)', border: '1px solid rgba(37, 99, 235, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.5rem' }}>
+                      Spesifikasi Otomotif (Semua Opsional)
+                    </span>
+                    <p style={{ margin: '0 0 0.85rem 0', fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                      Field yang dikosongkan tidak ditampilkan ke pembeli. Detail tambahan dapat dilengkapi di kolom Deskripsi.
+                    </p>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.85rem' }}>
+                      {[
+                        { key: 'vehicle_type', label: 'Jenis Kendaraan / Unit', options: AUTOMOTIVE_VEHICLE_TYPE_OPTIONS },
+                        { key: 'transaction_type', label: 'Tipe Transaksi', options: AUTOMOTIVE_TRANSACTION_OPTIONS },
+                        { key: 'vehicle_condition', label: 'Kondisi Unit', options: AUTOMOTIVE_CONDITION_OPTIONS },
+                        { key: 'transmission', label: 'Transmisi', options: AUTOMOTIVE_TRANSMISSION_OPTIONS },
+                        { key: 'fuel_type', label: 'Bahan Bakar / Penggerak', options: AUTOMOTIVE_FUEL_OPTIONS },
+                        { key: 'stnk_status', label: 'Status STNK', options: AUTOMOTIVE_STNK_OPTIONS },
+                        { key: 'bpkb_status', label: 'Status BPKB', options: AUTOMOTIVE_BPKB_OPTIONS },
+                      ].map((sel) => (
+                        <div key={sel.key} className="form-group" data-field-key={`attr_${sel.key}`} style={{ marginBottom: 0 }}>
+                          <label className="form-label">{sel.label} (Opsional)</label>
+                          <DesktopCustomSelect
+                            value={crudForm.attributes[sel.key] || ''}
+                            onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, [sel.key]: val } })}
+                            options={[{ value: '', label: 'Kosongkan / Tidak Ditampilkan' }, ...sel.options.map((o) => ({ value: o, label: o }))]}
+                            placeholder="Pilih (opsional)"
+                          />
+                        </div>
+                      ))}
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Merek (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Toyota, Honda, BYD..." value={crudForm.attributes.brand || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, brand: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Model / Seri (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Avanza, NMAX..." value={crudForm.attributes.model_name || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, model_name: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Varian / Trim (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="1.5 G CVT, ABS..." value={crudForm.attributes.variant_trim || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, variant_trim: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" data-field-key="attr_year" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Tahun Produksi (Opsional)</label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={4}
+                          className="form-input"
+                          placeholder="2022"
+                          value={crudForm.attributes.year || ''}
+                          onChange={(e) => { setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, year: e.target.value.replace(/\D/g, '').slice(0, 4) } }); clearCrudFieldError('attr_year'); }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_year) }}
+                        />
+                        <CatalogFieldError message={crudFieldErrors.attr_year} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Warna (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Putih Mutiara, Hitam..." value={crudForm.attributes.color || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, color: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" data-field-key="attr_mileage_km" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Kilometer (Opsional)</label>
+                        <SuffixNumberInput value={crudForm.attributes.mileage_km || ''} onChange={(val) => { setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, mileage_km: val } }); clearCrudFieldError('attr_mileage_km'); }} placeholder="28500" suffix="km" />
+                        <CatalogFieldError message={crudFieldErrors.attr_mileage_km} />
+                      </div>
+                      <div className="form-group" data-field-key="attr_engine_cc" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Kapasitas Mesin (Opsional)</label>
+                        <SuffixNumberInput value={crudForm.attributes.engine_cc || ''} onChange={(val) => { setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, engine_cc: val } }); clearCrudFieldError('attr_engine_cc'); }} placeholder="1496" suffix="cc" />
+                        <CatalogFieldError message={crudFieldErrors.attr_engine_cc} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Baterai EV (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="60,48 kWh" value={crudForm.attributes.battery_kwh || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, battery_kwh: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Masa Pajak (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="08/2027" value={crudForm.attributes.tax_expiry || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, tax_expiry: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Wilayah Plat (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="B (Jakarta)" value={crudForm.attributes.plate_code || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, plate_code: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ gridColumn: 'span 2', marginBottom: 0 }}>
+                        <label className="form-label">Lokasi Unit / Showroom (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Bekasi Barat, Jawa Barat" value={crudForm.attributes.vehicle_location || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, vehicle_location: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ gridColumn: '1 / -1', marginBottom: 0 }}>
+                        <label className="form-label">Riwayat Pemakaian (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Servis record resmi, bebas tabrak & banjir" value={crudForm.attributes.ownership_history || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, ownership_history: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ gridColumn: 'span 2', marginBottom: 0 }}>
+                        <label className="form-label">Info Kredit / DP (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Bisa DP mulai 20%, tenor 1-5 tahun" value={crudForm.attributes.credit_info || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, credit_info: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                      <div className="form-group" style={{ gridColumn: '1 / -1', marginBottom: 0 }}>
+                        <label className="form-label">Kelengkapan / Fitur Utama (Opsional)</label>
+                        <input type="text" className="form-input" placeholder="Kunci serep, buku servis, kamera 360" value={crudForm.attributes.facilities || ''} onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, facilities: e.target.value } })} style={{ height: '42px' }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* 6. KULINER & MAKANAN */}
                 {crudForm.product_type === 'food' && (
                   <div style={{ background: 'rgba(220, 38, 38, 0.05)', border: '1px solid rgba(220, 38, 38, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
@@ -1965,8 +2076,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   />
                 </div>
 
-                {/* Marketplace Links (Non-property) */}
-                {crudForm.product_type !== 'property' && (
+                {/* Marketplace Links (Non-property, non-automotive) */}
+                {crudForm.product_type !== 'property' && crudForm.product_type !== 'automotive' && (
                   <div style={{ marginTop: '0.5rem', borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
                       <div>
@@ -2098,11 +2209,13 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     <h4 style={{ fontSize: '0.86rem', fontWeight: 800, margin: '0 0 0.2rem 0', color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                       {crudForm.product_type === 'property' 
                         ? 'Kontak & Janji Survey Properti' 
-                        : (crudForm.product_type === 'service' 
-                            ? 'Opsi Transaksi & Escrow Layanan' 
-                            : (crudForm.product_type === 'food'
-                                ? 'Opsi Transaksi Pesanan Kuliner'
-                                : 'Opsi Transaksi WhatsApp (Per Produk)'))}
+                        : (crudForm.product_type === 'automotive'
+                            ? 'Opsi Kontak & Transaksi Otomotif'
+                            : (crudForm.product_type === 'service'
+                                ? 'Opsi Transaksi & Escrow Layanan'
+                                : (crudForm.product_type === 'food'
+                                    ? 'Opsi Transaksi Pesanan Kuliner'
+                                    : 'Opsi Transaksi WhatsApp (Per Produk)')))}
                     </h4>
                     <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                       Atur jalur komunikasi langsung pelanggan dan sistem rekening bersama syariah:
@@ -2147,7 +2260,9 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                             ? 'Rekber Syariah (Tanaman & Bibit)'
                                             : (crudForm.product_type === 'fauna'
                                                 ? 'Rekber Syariah (Hewan & Garansi Hidup)'
-                                                : 'Chat WA & Rekber Syariah (Barang Fisik)'))))}
+                                                : (crudForm.product_type === 'automotive'
+                                                    ? 'Rekber Syariah (Opsional)'
+                                                    : 'Chat WA & Rekber Syariah (Barang Fisik)')))))}
                             </span>
                             <button
                               type="button"
@@ -2225,11 +2340,13 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         <span style={{ fontSize: '0.84rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
                           {crudForm.product_type === 'property' 
                             ? 'Chat WA (Janji Survey & Konsultasi)' 
-                            : (crudForm.product_type === 'service'
-                                ? 'Chat WA (Konsultasi Langsung)'
-                                : (crudForm.product_type === 'food'
-                                    ? 'Chat WA (Pesan Antar / Sameday)'
-                                    : 'Chat WA (Transaksi Langsung)'))}
+                            : (crudForm.product_type === 'automotive'
+                                ? 'WA Langsung Penjual / Dealer'
+                                : (crudForm.product_type === 'service'
+                                    ? 'Chat WA (Konsultasi Langsung)'
+                                    : (crudForm.product_type === 'food'
+                                        ? 'Chat WA (Pesan Antar / Sameday)'
+                                        : 'Chat WA (Transaksi Langsung)')))}
                         </span>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.35 }}>
                           {crudForm.product_type === 'food'

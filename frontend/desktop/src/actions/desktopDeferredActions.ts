@@ -1269,7 +1269,7 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
     const maxOrderVal = (item.max_order !== null && item.max_order !== undefined) ? item.max_order : (item.attributes?.max_order ?? '');
     const isRekberEnabled = item.detailed_info?.enable_wa_rekber !== undefined
       ? Boolean(item.detailed_info.enable_wa_rekber)
-      : (item.attributes?.enable_wa_rekber !== undefined ? Boolean(item.attributes.enable_wa_rekber) : true);
+      : (item.attributes?.enable_wa_rekber !== undefined ? Boolean(item.attributes.enable_wa_rekber) : itemType !== 'automotive');
     const isDirectEnabled = item.detailed_info?.enable_wa_direct !== undefined
       ? Boolean(item.detailed_info.enable_wa_direct)
       : (item.attributes?.enable_wa_direct !== undefined ? Boolean(item.attributes.enable_wa_direct) : true);
@@ -1363,6 +1363,25 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
         watering: item.attributes?.watering || 'Sedang (2-3 Hari Sekali)',
         planting_medium: item.attributes?.planting_medium ?? '',
         plant_size: item.attributes?.plant_size ?? '',
+        vehicle_type: item.attributes?.vehicle_type ?? '',
+        vehicle_condition: item.attributes?.vehicle_condition ?? '',
+        model_name: item.attributes?.model_name ?? '',
+        variant_trim: item.attributes?.variant_trim ?? '',
+        year: item.attributes?.year !== undefined && item.attributes?.year !== null ? String(item.attributes.year) : '',
+        color: item.attributes?.color ?? '',
+        mileage_km: item.attributes?.mileage_km !== undefined && item.attributes?.mileage_km !== null ? String(item.attributes.mileage_km) : '',
+        transmission: item.attributes?.transmission ?? '',
+        fuel_type: item.attributes?.fuel_type ?? '',
+        engine_cc: item.attributes?.engine_cc !== undefined && item.attributes?.engine_cc !== null ? String(item.attributes.engine_cc) : '',
+        battery_kwh: item.attributes?.battery_kwh ?? '',
+        stnk_status: item.attributes?.stnk_status ?? '',
+        tax_expiry: item.attributes?.tax_expiry ?? '',
+        bpkb_status: item.attributes?.bpkb_status ?? '',
+        plate_code: item.attributes?.plate_code ?? '',
+        ownership_history: item.attributes?.ownership_history ?? '',
+        vehicle_location: item.attributes?.vehicle_location ?? '',
+        warranty_info: item.attributes?.warranty_info ?? item.detailed_info?.warranty_info ?? '',
+        credit_info: item.attributes?.credit_info ?? '',
         plant_height: plantM.plant_height,
         pot_size: plantM.pot_size,
         protection_status: item.attributes?.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)',
@@ -1479,7 +1498,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
       }
     }
 
-    const isNoMinMax = crudForm.product_type === 'service' || crudForm.product_type === 'property';
+    const isNoMinMax = crudForm.product_type === 'service' || crudForm.product_type === 'property' || crudForm.product_type === 'automotive';
     const minOrderNum = isNoMinMax ? 1 : Math.max(1, parseInt(String(crudForm.min_order)) || 1);
     const maxOrderParsed = isNoMinMax ? null : (crudForm.max_order !== '' && crudForm.max_order !== null && crudForm.max_order !== undefined ? parseInt(String(crudForm.max_order)) : null);
     const maxOrderNum = isNoMinMax ? null : ((maxOrderParsed && maxOrderParsed > 0) ? Math.max(minOrderNum, maxOrderParsed) : null);
@@ -1563,6 +1582,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
       const isFauna = crudForm.product_type === 'fauna';
       const isPlant = crudForm.product_type === 'plant';
       const isProperty = crudForm.product_type === 'property';
+      const isAutomotive = crudForm.product_type === 'automotive';
       const isFood = crudForm.product_type === 'food';
       const isDigital = crudForm.product_type === 'digital';
       const effectiveAvailabilityStatus = selectedConservationStatus || crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value;
@@ -1607,6 +1627,15 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
           facing: crudForm.attributes.facing === 'Tidak Disebutkan' ? '' : (crudForm.attributes.facing || ''),
           bedrooms: crudForm.attributes.bedrooms === '' || Number(crudForm.attributes.bedrooms) <= 0 ? '' : Number(crudForm.attributes.bedrooms),
           bathrooms: crudForm.attributes.bathrooms === '' || Number(crudForm.attributes.bathrooms) <= 0 ? '' : Number(crudForm.attributes.bathrooms),
+        } : {}),
+        ...(isAutomotive ? {
+          year: crudForm.attributes.year ? String(crudForm.attributes.year).trim() : '',
+          mileage_km: crudForm.attributes.mileage_km !== undefined && crudForm.attributes.mileage_km !== null && String(crudForm.attributes.mileage_km).trim() !== ''
+            ? String(crudForm.attributes.mileage_km).replace(/\D/g, '')
+            : '',
+          engine_cc: crudForm.attributes.engine_cc !== undefined && crudForm.attributes.engine_cc !== null && String(crudForm.attributes.engine_cc).trim() !== ''
+            ? String(crudForm.attributes.engine_cc).replace(/\D/g, '')
+            : '',
         } : {}),
         ...(isFood ? {
           storage_temp: normalizeStorageTempValue(crudForm.attributes.storage_temp) || 'Suhu Ruang',
@@ -1660,7 +1689,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
           shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
           images: uploadedImages,
           image_focus: uploadedImageFocus,
-          purchase_links: crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
+          purchase_links: isAutomotive ? [] : crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
           enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
           enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
           whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
