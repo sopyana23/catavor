@@ -533,44 +533,6 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       </button>
                     )}
 
-                    {/* Option 5 (Admin / Owner): Hapus Produk */}
-                    {canManageItem && (
-                      <>
-                        <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
-                        <button
-                          type="button"
-                          disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                          onClick={() => {
-                            setShowDetailActionDropdown(false);
-                            if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                            setItemToDelete(selectedFauna);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.65rem',
-                            width: '100%',
-                            padding: '0.55rem 0.75rem',
-                            fontSize: '0.84rem',
-                            fontWeight: 500,
-                            color: 'var(--status-closed-text, #991b1b)',
-                            background: 'none',
-                            border: 'none',
-                            borderRadius: '0.45rem',
-                            cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                            textAlign: 'left',
-                            opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1,
-                            transition: 'all 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                        >
-                          <Trash2 size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
-                          <span>Hapus Item</span>
-                        </button>
-                      </>
-                    )}
-
                     {/* Option Public: Laporkan Produk */}
                     {!canManageItem && !isInAdminContext && (
                       <button
