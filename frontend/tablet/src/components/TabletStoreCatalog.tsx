@@ -15,6 +15,8 @@ import {
 import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
+import { formatPriceWithUnit } from '../../../shared/catalog/measurementHelpers';
+import { buildAutomotiveDirectWAMessage } from '../../../shared/catalog/purchaseActionConfig';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
@@ -1173,21 +1175,22 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     const pType = item?.product_type || 'physical';
 
     if (pType === 'automotive') {
-      const a = item.attributes || {};
-      const specs = [
-        a.year ? `Tahun ${a.year}` : '',
-        a.transmission || '',
-        a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== '' ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km` : '',
-        a.vehicle_location || '',
-      ].filter(Boolean);
-      const specLine = specs.length > 0 ? `\nInfo unit: ${specs.join(' \u2022 ')}` : '';
-      return `Halo *${storeTitle}*, saya tertarik dengan unit otomotif berikut:\n*${item.name}* (Harga: ${formatRupiah(item.price)})${specLine}\nTautan: ${itemUrl}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+      const priceText = formatPriceWithUnit(item.price, item.attributes?.price_unit, formatRupiah);
+      return buildAutomotiveDirectWAMessage(item, storeTitle, priceText, itemUrl);
     }
     if (pType === 'property') {
       return `Halo *${storeTitle}*, saya tertarik dengan listing properti berikut:\n*${item.name}* (${item.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(item.price)})\nTautan: ${itemUrl}\n\nMohon info detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;
     }
     if (pType === 'service') {
-      return `Halo *${storeTitle}*, saya tertarik untuk berkonsultasi & memesan layanan jasa berikut:\n*${item.name}* (Tarif: ${formatRupiah(item.price)})\nTautan: ${itemUrl}\n\nBerikut ringkasan kebutuhan / kendala saya: [...]\nMohon info mengenai estimasi waktu dan ketersediaan jadwal pengerjaan. Terima kasih.`;
+      const sa = item.attributes || {};
+      const sPrice = formatPriceWithUnit(item.price, sa.price_unit, formatRupiah);
+      const sParts = [
+        sa.service_hours ? String(sa.service_hours) : '',
+        sa.service_area ? String(sa.service_area) : '',
+        sa.service_location ? String(sa.service_location) : '',
+      ].filter(Boolean);
+      const sInfo = sParts.length > 0 ? `\nInfo layanan: ${sParts.join(' \u2022 ')}` : '';
+      return `Halo *${storeTitle}*, saya tertarik untuk berkonsultasi & memesan layanan jasa berikut:\n*${item.name}* (Tarif: ${sPrice})${sInfo}\nTautan: ${itemUrl}\n\nBerikut ringkasan kebutuhan / kendala saya: [...]\nMohon info mengenai estimasi biaya dan ketersediaan jadwal. Terima kasih.`;
     }
     if (pType === 'food') {
       return `Halo *${storeTitle}*, saya ingin memesan menu kuliner berikut:\n*${item.name}* (Harga: ${formatRupiah(item.price)} / ${unit})\n\nJumlah Pesanan: ${qty} ${unit}\nTotal Estimasi: ${formatRupiah(totalPrice)}\nCatatan / Level Pedas / Varian: [...]\nAlamat Pengiriman (jika pesan antar): [...]\nTautan: ${itemUrl}\nMohon info ketersediaan menu dan total estimasi pengiriman. Terima kasih.`;

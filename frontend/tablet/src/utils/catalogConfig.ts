@@ -48,7 +48,7 @@ export interface ItemTypeConfig {
 export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
   physical: ['Pakaian & Fashion', 'Aksesoris & Gadget', 'Elektronik & Komputer', 'Perlengkapan Rumah', 'Kerajinan & Kriya', 'Koleksi & Hobi', 'Lainnya'],
   food: ['Makanan Utama (Main Course)', 'Dessert & Manisan', 'Minuman & Olahan Kopi', 'Camilan & Kudapan (Appetizer)', 'Bakery, Roti & Pastry', 'Makanan Beku (Frozen)', 'Paket Hemat & Bundling', 'Lainnya'],
-  service: ['Perawatan & Grooming', 'Servis & Reparasi', 'Desain Grafis & Kreatif', 'Fotografi & Videografi', 'Kursus & Pelatihan', 'Konsultasi & Jasa Ahli', 'Kebersihan & Maintenance', 'Lainnya'],
+  service: ['Perawatan & Grooming', 'Servis & Reparasi', 'Desain Grafis & Kreatif', 'Fotografi & Videografi', 'Kursus & Pelatihan', 'Konsultasi & Jasa Ahli', 'Kebersihan & Maintenance', 'Transportasi, Towing & Logistik', 'Rental & Sewa', 'Lainnya'],
   digital: ['E-Book & PDF', 'Template Dokumen & Notion', 'Desain Grafis & UI Kit', 'Source Code & Script', 'Audio & Musik', 'Preset & Filter', 'Video & Aset 3D', 'Lisensi Software', 'Lainnya'],
   fauna: ['Ikan Hias', 'Reptil & Amfibi', 'Burung & Unggas', 'Mamalia Kecil', 'Kucing & Anjing', 'Invertebrata & Serangga', 'Lainnya'],
   property: ['Rumah Tinggal (Landed House)', 'Apartemen & Kondominium', 'Tanah & Kavling', 'Ruko & Komersial', 'Villa & Resort', 'Gudang & Pabrik', 'Kost & Kontrakan', 'Lainnya'],
@@ -169,12 +169,12 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         color: '#d97706',
         gradientBg: 'radial-gradient(circle at top left, rgba(217, 119, 6, 0.15) 0%, transparent 70%)',
         modalTitle: (mode) => mode === 'create' ? 'Tambah Jasa & Layanan' : 'Edit Jasa & Layanan',
-        modalSubtitle: 'Lengkapi estimasi durasi, metode layanan, wilayah operasional, dan jaminan pengerjaan.',
+        modalSubtitle: 'Isi rincian global layanan Anda. Field opsional yang dikosongkan tidak ditampilkan ke pembeli.',
         nameLabel: 'Nama Jasa / Layanan *',
-        namePlaceholder: 'Contoh: Executive Pet Grooming / Servis Laptop & PC / Sesi Foto Studio...',
+        namePlaceholder: 'Contoh: Towing & Derek 24 Jam / Servis Laptop / Sesi Foto Studio...',
         categoryLabel: 'Kategori Bidang Jasa *',
         defaultCategory: 'Perawatan & Grooming',
-        categoryOptions: ['Perawatan & Grooming', 'Servis & Reparasi', 'Desain Grafis & Kreatif', 'Fotografi & Videografi', 'Kursus & Pelatihan', 'Konsultasi & Jasa Ahli', 'Kebersihan & Maintenance', 'Lainnya'],
+        categoryOptions: ['Perawatan & Grooming', 'Servis & Reparasi', 'Desain Grafis & Kreatif', 'Fotografi & Videografi', 'Kursus & Pelatihan', 'Konsultasi & Jasa Ahli', 'Kebersihan & Maintenance', 'Transportasi, Towing & Logistik', 'Rental & Sewa', 'Lainnya'],
         priceLabel: 'Tarif Layanan (IDR) *',
         pricePlaceholder: 'Contoh: 150.000',
         photoLabel: 'Foto Portofolio / Dokumentasi Layanan (1-10 Foto) *',
@@ -186,7 +186,7 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         deliveryTermsLabel: 'Area Layanan, Reservasi & Ketentuan Pengerjaan',
         deliveryTermsPlaceholder: 'Contoh: Melayani area Jabodetabek (visit) atau seluruh Indonesia (online). Harap booking minimal H-1 sebelum jadwal pengerjaan...',
         descLabel: 'Deskripsi Cakupan Layanan *',
-        descPlaceholder: 'Jelaskan tahapan pengerjaan, apa saja yang termasuk dalam layanan, dan ketentuan lainnya...'
+        descPlaceholder: 'Tuliskan rincian lengkap layanan: rute/jangkauan, jadwal, syarat, biaya tambahan, alat yang dipakai, atau paket lainnya...'
       };
     case 'food':
       return {

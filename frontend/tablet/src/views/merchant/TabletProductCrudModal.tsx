@@ -32,11 +32,18 @@ import {
   AUTOMOTIVE_BPKB_OPTIONS,
   AUTOMOTIVE_CONDITION_OPTIONS,
   AUTOMOTIVE_FUEL_OPTIONS,
+  AUTOMOTIVE_PRICE_UNIT_OPTIONS,
+  AUTOMOTIVE_RENTAL_SCHEME_OPTIONS,
   AUTOMOTIVE_STNK_OPTIONS,
   AUTOMOTIVE_TRANSACTION_OPTIONS,
   AUTOMOTIVE_TRANSMISSION_OPTIONS,
   AUTOMOTIVE_VEHICLE_TYPE_OPTIONS,
 } from '../../../../shared/catalog/automotiveOptions';
+import {
+  SERVICE_PRICE_UNIT_OPTIONS,
+  getServiceLocationOptions,
+  isOnlineServiceLocation,
+} from '../../../../shared/catalog/serviceOptions';
 import { AlertTriangle, Archive, Check, ChevronRight, Crosshair, Droplets, Image as ImageIcon, MessageCircle, Package, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Star, Sun, Tag, Trash2, Upload, X, XCircle } from 'lucide-react';
 
 export interface TabletProductCrudModalProps {
@@ -1358,62 +1365,126 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       {/* 4. JASA & LAYANAN */}
                       {productForm.product_type === 'service' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div data-field-key="attr_duration">
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Durasi Pengerjaan *
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.duration || ''}
-                              onChange={(e) => {
-                                updateProductAttribute('duration', e.target.value);
-                                if (e.target.value.trim()) clearProductFieldError('attr_duration');
-                              }}
-                              placeholder="Contoh: 1-2 Jam / 3 Hari Kerja / 1 Sesi"
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_duration) }}
-                            />
-                            <CatalogFieldError message={productFieldErrors.attr_duration} />
+                          <div style={{ gridColumn: '1 / -1', padding: '0.65rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'rgba(217, 119, 6, 0.08)', border: '1px solid rgba(217, 119, 6, 0.2)', fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                            Semua field di bawah bersifat <strong>opsional</strong> — field kosong otomatis disembunyikan dari pembeli. Rincian lengkap (rute, paket, syarat, biaya tambahan) tulis di <strong>Deskripsi Lengkap</strong>.
                           </div>
 
                           <div data-field-key="attr_service_location">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Metode Layanan *
+                              Metode Layanan (Opsional)
                             </label>
                             <TabletCustomSelect
-                              value={productForm.attributes.service_location || 'Datang ke Toko'}
+                              value={productForm.attributes.service_location || ''}
                               onChange={(val) => {
                                 updateProductAttribute('service_location', val);
                                 clearProductFieldError('attr_service_location');
-                                if (val === 'Online' && !(productForm.attributes.service_area || '').trim()) {
+                                if (isOnlineServiceLocation(val) && !(productForm.attributes.service_area || '').trim()) {
                                   updateProductAttribute('service_area', 'Seluruh Indonesia (Online)');
-                                  clearProductFieldError('attr_service_area');
                                 }
                               }}
                               options={[
-                                { value: 'Datang ke Toko', label: 'Datang ke Toko', description: 'Klien datang langsung ke outlet / workshop' },
-                                { value: 'Home Visit (Ke Rumah)', label: 'Home Visit (Ke Rumah)', description: 'Penyedia jasa datang ke lokasi / rumah klien' },
-                                { value: 'Online', label: 'Online / Jarak Jauh', description: 'Layanan digital via internet / remote' }
+                                { value: '', label: 'Kosongkan / Tidak Ditampilkan' },
+                                ...getServiceLocationOptions(productForm.attributes.service_location).map((opt) => ({
+                                  value: opt.value,
+                                  label: opt.label,
+                                  description: opt.description,
+                                }))
                               ]}
-                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_service_location)}
+                              placeholder="Pilih metode (opsional)"
                             />
-                            <CatalogFieldError message={productFieldErrors.attr_service_location} />
+                          </div>
+
+                          <div data-field-key="attr_price_unit">
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Satuan Tarif (Opsional)
+                            </label>
+                            <TabletCustomSelect
+                              value={productForm.attributes.price_unit || ''}
+                              onChange={(val) => updateProductAttribute('price_unit', val)}
+                              options={[
+                                { value: '', label: 'Kosongkan / Tarif Standar' },
+                                ...SERVICE_PRICE_UNIT_OPTIONS.map((o) => ({ value: o, label: o }))
+                              ]}
+                              placeholder="Pilih satuan (opsional)"
+                            />
                           </div>
 
                           <div data-field-key="attr_service_area" style={{ gridColumn: '1 / -1' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Area Jangkauan *
+                              Area Jangkauan (Opsional)
                             </label>
                             <input
                               type="text"
                               value={productForm.attributes.service_area || ''}
-                              onChange={(e) => {
-                                updateProductAttribute('service_area', e.target.value);
-                                if (e.target.value.trim()) clearProductFieldError('attr_service_area');
-                              }}
-                              placeholder={productForm.attributes.service_location === 'Online' ? 'Contoh: Seluruh Indonesia (Online)' : 'Contoh: Jabodetabek / Bandung Kota / Surabaya'}
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_service_area) }}
+                              onChange={(e) => updateProductAttribute('service_area', e.target.value)}
+                              placeholder={isOnlineServiceLocation(productForm.attributes.service_location) ? 'Contoh: Seluruh Indonesia (Online)' : 'Contoh: Jabodetabek & Tol / Radius 50 km'}
+                              style={tabletInputStyle}
                             />
-                            <CatalogFieldError message={productFieldErrors.attr_service_area} />
+                          </div>
+
+                          <div data-field-key="attr_duration">
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Estimasi Durasi / Waktu Layanan (Opsional)
+                            </label>
+                            <input
+                              type="text"
+                              value={productForm.attributes.duration || ''}
+                              onChange={(e) => updateProductAttribute('duration', e.target.value)}
+                              placeholder="Contoh: 1-2 Jam / Per Rute / 3 Hari Kerja"
+                              style={tabletInputStyle}
+                            />
+                          </div>
+
+                          <div data-field-key="attr_response_time">
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Estimasi Respon / Tiba (Opsional)
+                            </label>
+                            <input
+                              type="text"
+                              value={productForm.attributes.response_time || ''}
+                              onChange={(e) => updateProductAttribute('response_time', e.target.value)}
+                              placeholder="Contoh: ±30-45 Menit / H-1 Booking"
+                              style={tabletInputStyle}
+                            />
+                          </div>
+
+                          <div data-field-key="attr_service_hours">
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Jam Layanan / Ketersediaan (Opsional)
+                            </label>
+                            <input
+                              type="text"
+                              value={productForm.attributes.service_hours || ''}
+                              onChange={(e) => updateProductAttribute('service_hours', e.target.value)}
+                              placeholder="Contoh: Siaga 24 Jam / Senin-Sabtu 08:00-17:00"
+                              style={tabletInputStyle}
+                            />
+                          </div>
+
+                          <div data-field-key="attr_service_notes">
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Ketentuan Singkat / Termasuk (Opsional)
+                            </label>
+                            <input
+                              type="text"
+                              value={productForm.attributes.service_notes || ''}
+                              onChange={(e) => updateProductAttribute('service_notes', e.target.value)}
+                              placeholder="Contoh: Termasuk supir & BBM / Survei gratis"
+                              style={tabletInputStyle}
+                            />
+                          </div>
+
+                          <div data-field-key="attr_warranty_info" style={{ gridColumn: '1 / -1' }}>
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Garansi / Jaminan Layanan (Opsional)
+                            </label>
+                            <input
+                              type="text"
+                              value={productForm.attributes.warranty_info || ''}
+                              onChange={(e) => updateProductAttribute('warranty_info', e.target.value)}
+                              placeholder="Contoh: Garansi hasil 7 hari / Asuransi unit saat angkut"
+                              style={tabletInputStyle}
+                            />
                           </div>
                         </div>
                       )}
@@ -1962,6 +2033,8 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           {[
                             { key: 'vehicle_type', label: 'Jenis Kendaraan / Unit', options: AUTOMOTIVE_VEHICLE_TYPE_OPTIONS },
                             { key: 'transaction_type', label: 'Tipe Transaksi', options: AUTOMOTIVE_TRANSACTION_OPTIONS },
+                            { key: 'price_unit', label: 'Satuan Harga', options: AUTOMOTIVE_PRICE_UNIT_OPTIONS },
+                            { key: 'rental_scheme', label: 'Skema Sewa', options: AUTOMOTIVE_RENTAL_SCHEME_OPTIONS },
                             { key: 'vehicle_condition', label: 'Kondisi Unit', options: AUTOMOTIVE_CONDITION_OPTIONS },
                             { key: 'transmission', label: 'Transmisi', options: AUTOMOTIVE_TRANSMISSION_OPTIONS },
                             { key: 'fuel_type', label: 'Bahan Bakar / Penggerak', options: AUTOMOTIVE_FUEL_OPTIONS },
@@ -2559,14 +2632,14 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             gap: '0.75rem',
                             padding: '0.85rem 1rem',
                             borderRadius: '0.65rem',
-                            border: `1px solid ${productForm.enable_wa_rekber !== false ? 'var(--primary)' : 'var(--border-light)'}`,
-                            backgroundColor: productForm.enable_wa_rekber !== false ? 'var(--primary-glow)' : 'var(--bg-card)',
+                            border: `1px solid ${(productForm.product_type === 'automotive' ? productForm.enable_wa_rekber === true : productForm.enable_wa_rekber !== false) ? 'var(--primary)' : 'var(--border-light)'}`,
+                            backgroundColor: (productForm.product_type === 'automotive' ? productForm.enable_wa_rekber === true : productForm.enable_wa_rekber !== false) ? 'var(--primary-glow)' : 'var(--bg-card)',
                             cursor: 'pointer'
                           }}
                         >
                           <input
                             type="checkbox"
-                            checked={productForm.enable_wa_rekber !== false}
+                            checked={productForm.product_type === 'automotive' ? productForm.enable_wa_rekber === true : productForm.enable_wa_rekber !== false}
                             onChange={(e) => {
                               setProductForm((p: any) => ({ ...p, enable_wa_rekber: e.target.checked }));
                               if (inlineStoreWaError) setInlineStoreWaError(null);

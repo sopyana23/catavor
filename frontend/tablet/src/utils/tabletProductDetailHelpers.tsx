@@ -1,4 +1,5 @@
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { formatPriceWithUnit } from '../../../shared/catalog/measurementHelpers';
 import React from 'react';
 import {
   MessageCircle,
@@ -61,7 +62,7 @@ export function generateRekberMessage(
   const pType = (product?.product_type || 'physical') as string;
   const storeTitle = shopSettings?.store_title || 'Catavor';
   const prodName = product?.name || 'Item';
-  const prodPrice = formatPrice(Number(product?.price || 0));
+  const prodPrice = formatPriceWithUnit(Number(product?.price || 0), product?.attributes?.price_unit, formatPrice);
   const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
   const rekberDomain = getCleanDomain(rekberUrl);
   const rekberWA = String(pSettings?.rekber_wa_number || '62811220227').trim();
@@ -194,7 +195,10 @@ const TABLET_ACTION_ICONS = {
 } as const;
 
 export function getItemActionConfig(item: any, rekberPartnerName?: string | null) {
-  const copy = buildPurchaseActionCopy(item?.product_type, rekberPartnerName);
+  const copy = buildPurchaseActionCopy(item?.product_type, rekberPartnerName, {
+    transaction_type: item?.attributes?.transaction_type,
+    conservation_status: item?.conservation_status || item?.attributes?.conservation_status,
+  });
   return {
     ...copy,
     Icon: TABLET_ACTION_ICONS[copy.type] || ShoppingCart,

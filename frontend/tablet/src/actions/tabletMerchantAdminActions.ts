@@ -298,7 +298,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
           } : {}),
           min_order: minOrderNum,
           max_order: maxOrderNum,
-          enable_wa_rekber: productForm.product_type === 'property' ? false : (productForm.enable_wa_rekber !== false),
+          enable_wa_rekber: productForm.product_type === 'property' ? false : (isAutomotive ? productForm.enable_wa_rekber === true : productForm.enable_wa_rekber !== false),
           enable_wa_direct: productForm.enable_wa_direct !== false,
           whatsapp_contact_id: productForm.whatsapp_contact_id || 'default'
         },
@@ -312,12 +312,14 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
           height: isFauna ? faunaHeight : '',
           weight: isFauna ? (faunaWeight || buildFaunaLegacyWeightSummary(faunaLength, faunaWeight)) : '',
           shipping_terms: productForm.shipping_terms || '',
-          warranty_info: productForm.product_type === 'service' ? '' : (productForm.warranty_info || ''),
+          warranty_info: productForm.product_type === 'service'
+            ? String(productForm.attributes?.warranty_info || '').trim()
+            : (productForm.warranty_info || ''),
           shipping_coverage: productForm.shipping_coverage || productForm.shipping_terms || 'Bisa Kirim se-Indonesia',
           images: resolvedPhotos,
           image_focus: resolvedImageFocus,
           purchase_links: isAutomotive ? [] : cleanLinks,
-          enable_wa_rekber: productForm.product_type === 'property' ? false : (productForm.enable_wa_rekber !== false),
+          enable_wa_rekber: productForm.product_type === 'property' ? false : (isAutomotive ? productForm.enable_wa_rekber === true : productForm.enable_wa_rekber !== false),
           enable_wa_direct: productForm.enable_wa_direct !== false,
           whatsapp_contact_id: productForm.whatsapp_contact_id || 'default'
         }
@@ -495,7 +497,7 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
       warranty_info: prod.detailed_info?.warranty_info || '',
       shipping_coverage: prod.detailed_info?.shipping_coverage || (prod.is_shipping_available ? (typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia') : 'Ambil Sendiri di Toko (No Shipping)'),
       purchase_links: loadedPurchaseLinks,
-      enable_wa_rekber: editProdType === 'property' ? false : (prod.detailed_info?.enable_wa_rekber !== undefined ? Boolean(prod.detailed_info.enable_wa_rekber) : editProdType !== 'automotive'),
+      enable_wa_rekber: editProdType === 'property' ? false : ((prod.detailed_info?.enable_wa_rekber !== undefined && prod.detailed_info?.enable_wa_rekber !== null) ? Boolean(prod.detailed_info.enable_wa_rekber) : ((prod.attributes?.enable_wa_rekber !== undefined && prod.attributes?.enable_wa_rekber !== null) ? Boolean(prod.attributes.enable_wa_rekber) : editProdType !== 'automotive')),
       enable_wa_direct: prod.detailed_info?.enable_wa_direct !== undefined ? Boolean(prod.detailed_info.enable_wa_direct) : true,
       whatsapp_contact_id: prod.detailed_info?.whatsapp_contact_id || 'default',
       gallery_images: loadedPhotos.slice(1),
@@ -529,7 +531,15 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
         water_source: rawAttrs.water_source ?? '',
         furnishing: rawAttrs.furnishing || 'Tidak Disebutkan',
         facing: rawAttrs.facing || 'Tidak Disebutkan',
-        storage_temp: normalizeStorageTempValue(rawAttrs.storage_temp) || 'Suhu Ruang'
+        storage_temp: normalizeStorageTempValue(rawAttrs.storage_temp) || 'Suhu Ruang',
+        service_location: rawAttrs.service_location ?? '',
+        service_area: rawAttrs.service_area ?? rawAttrs.service_coverage ?? '',
+        price_unit: rawAttrs.price_unit ?? '',
+        service_hours: rawAttrs.service_hours ?? '',
+        response_time: rawAttrs.response_time ?? '',
+        service_notes: rawAttrs.service_notes ?? '',
+        rental_scheme: rawAttrs.rental_scheme ?? '',
+        warranty_info: rawAttrs.warranty_info ?? prod.detailed_info?.warranty_info ?? ''
       }
     });
 
@@ -1342,8 +1352,13 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
     }
     if (chosenType === 'service') {
       defaultAttrs.duration = '';
-      defaultAttrs.service_location = 'Datang ke Toko';
+      defaultAttrs.service_location = '';
       defaultAttrs.service_area = '';
+      defaultAttrs.price_unit = '';
+      defaultAttrs.service_hours = '';
+      defaultAttrs.response_time = '';
+      defaultAttrs.service_notes = '';
+      defaultAttrs.warranty_info = '';
     }
     if (chosenType === 'plant') {
       defaultAttrs.scientific_name = '';
@@ -1408,6 +1423,8 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
       defaultAttrs.warranty_info = '';
       defaultAttrs.credit_info = '';
       defaultAttrs.facilities = '';
+      defaultAttrs.price_unit = '';
+      defaultAttrs.rental_scheme = '';
     }
 
     defaultAttrs.conservation_status = getAvailabilityStatusOptions((chosenType || 'physical') as ItemCategoryType)[0].value;
