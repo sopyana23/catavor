@@ -77,6 +77,7 @@ export function generateRekberMessage(
     plant: 'Tanaman',
     fauna: 'Hewan',
     property: 'Properti',
+    automotive: 'Otomotif',
   };
   const itemTypeLabel = typeLabels[pType] || 'Item';
 
@@ -183,6 +184,7 @@ Terima kasih.`;
 
 const TABLET_ACTION_ICONS = {
   property: MessageCircle,
+  automotive: MessageCircle,
   food: Utensils,
   service: ShieldCheck,
   digital: Download,

@@ -1293,8 +1293,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         const parts = p.split('/').filter(Boolean);
         const createIdx = parts.indexOf('create');
         const qType = (q.get('type') || q.get('catalog_type') || '').toLowerCase();
-        const hasSpecificType = (createIdx !== -1 && parts[createIdx + 1] && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(parts[createIdx + 1].toLowerCase())) ||
-          ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(qType);
+        const hasSpecificType = (createIdx !== -1 && parts[createIdx + 1] && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(parts[createIdx + 1].toLowerCase())) ||
+          ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(qType);
         return !hasSpecificType;
       }
     }
@@ -1454,21 +1454,21 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const p = window.location.pathname.toLowerCase();
       const q = new URLSearchParams(window.location.search);
       const qType = (q.get('type') || q.get('catalog_type') || '').toLowerCase();
-      if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(qType)) {
+      if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(qType)) {
         initialType = qType;
       } else {
         const parts = p.split('/').filter(Boolean);
         const createIdx = parts.indexOf('create');
         if (createIdx !== -1 && parts[createIdx + 1]) {
           const cand = parts[createIdx + 1].toLowerCase();
-          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(cand)) {
+          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(cand)) {
             initialType = cand;
           }
         }
         const editIdx = parts.indexOf('edit');
         if (editIdx !== -1 && parts[editIdx + 1]) {
           const cand = parts[editIdx + 1].toLowerCase();
-          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(cand)) {
+          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(cand)) {
             initialType = cand;
           }
         }
@@ -1825,7 +1825,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         class: targetDraft.class || (typeConfig.categoryOptions[0] || 'Lainnya'),
         unit: shouldUpdateUnit ? (typeDef?.defaultUnit || 'Pcs') : prev.unit,
         shipping_coverage: targetDraft.shipping_coverage || typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia',
-        enable_wa_rekber: typeId === 'property' ? false : (prev.enable_wa_rekber !== undefined ? prev.enable_wa_rekber : true),
+        enable_wa_rekber: (typeId === 'property' || typeId === 'automotive') ? false : (prev.enable_wa_rekber !== undefined ? prev.enable_wa_rekber : true),
         attributes: {
           ...prev.attributes,
           ...targetDraft.attributes

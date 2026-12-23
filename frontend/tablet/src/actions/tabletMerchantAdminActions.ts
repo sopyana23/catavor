@@ -172,11 +172,12 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
       const isNoShipping = productForm.product_type === 'service'
         || productForm.product_type === 'digital'
         || productForm.product_type === 'property'
+        || productForm.product_type === 'automotive'
         || shippingTermsLower.includes('ambil sendiri')
         || shippingTermsLower.includes('pickup only')
         || shippingTermsLower.includes('dine-in')
         || shippingTermsLower.includes('no shipping');
-      const isNoMinMax = productForm.product_type === 'service' || productForm.product_type === 'property';
+      const isNoMinMax = productForm.product_type === 'service' || productForm.product_type === 'property' || productForm.product_type === 'automotive';
       const minOrderNum = isNoMinMax ? 1 : Math.max(1, parseInt(String(productForm.min_order), 10) || 1);
       const maxOrderParsed = isNoMinMax ? null : (productForm.max_order !== '' && productForm.max_order !== null && productForm.max_order !== undefined ? parseInt(String(productForm.max_order), 10) : null);
       const maxOrderNum = isNoMinMax ? null : ((maxOrderParsed && maxOrderParsed > 0) ? Math.max(minOrderNum, maxOrderParsed) : null);
@@ -210,6 +211,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
       }
 
       const isProperty = productForm.product_type === 'property';
+      const isAutomotive = productForm.product_type === 'automotive';
       const isFood = productForm.product_type === 'food';
       const isDigital = productForm.product_type === 'digital';
       const faunaLength = finalizeMeasuredValue(productForm.attributes?.length || '');
@@ -279,6 +281,15 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
             bedrooms: productForm.attributes?.bedrooms === '' || Number(productForm.attributes?.bedrooms) <= 0 ? '' : Number(productForm.attributes?.bedrooms),
             bathrooms: productForm.attributes?.bathrooms === '' || Number(productForm.attributes?.bathrooms) <= 0 ? '' : Number(productForm.attributes?.bathrooms),
           } : {}),
+          ...(isAutomotive ? {
+            year: productForm.attributes?.year ? String(productForm.attributes.year).trim() : '',
+            mileage_km: productForm.attributes?.mileage_km !== undefined && productForm.attributes?.mileage_km !== null && String(productForm.attributes.mileage_km).trim() !== ''
+              ? String(productForm.attributes.mileage_km).replace(/\D/g, '')
+              : '',
+            engine_cc: productForm.attributes?.engine_cc !== undefined && productForm.attributes?.engine_cc !== null && String(productForm.attributes.engine_cc).trim() !== ''
+              ? String(productForm.attributes.engine_cc).replace(/\D/g, '')
+              : '',
+          } : {}),
           ...(isFood ? {
             storage_temp: normalizeStorageTempValue(productForm.attributes?.storage_temp) || 'Suhu Ruang',
           } : {}),
@@ -305,7 +316,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
           shipping_coverage: productForm.shipping_coverage || productForm.shipping_terms || 'Bisa Kirim se-Indonesia',
           images: resolvedPhotos,
           image_focus: resolvedImageFocus,
-          purchase_links: cleanLinks,
+          purchase_links: isAutomotive ? [] : cleanLinks,
           enable_wa_rekber: productForm.product_type === 'property' ? false : (productForm.enable_wa_rekber !== false),
           enable_wa_direct: productForm.enable_wa_direct !== false,
           whatsapp_contact_id: productForm.whatsapp_contact_id || 'default'
@@ -484,7 +495,7 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
       warranty_info: prod.detailed_info?.warranty_info || '',
       shipping_coverage: prod.detailed_info?.shipping_coverage || (prod.is_shipping_available ? (typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia') : 'Ambil Sendiri di Toko (No Shipping)'),
       purchase_links: loadedPurchaseLinks,
-      enable_wa_rekber: editProdType === 'property' ? false : (prod.detailed_info?.enable_wa_rekber !== undefined ? Boolean(prod.detailed_info.enable_wa_rekber) : true),
+      enable_wa_rekber: editProdType === 'property' ? false : (prod.detailed_info?.enable_wa_rekber !== undefined ? Boolean(prod.detailed_info.enable_wa_rekber) : editProdType !== 'automotive'),
       enable_wa_direct: prod.detailed_info?.enable_wa_direct !== undefined ? Boolean(prod.detailed_info.enable_wa_direct) : true,
       whatsapp_contact_id: prod.detailed_info?.whatsapp_contact_id || 'default',
       gallery_images: loadedPhotos.slice(1),
@@ -1374,6 +1385,30 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
       defaultAttrs.facing = 'Tidak Disebutkan';
       defaultAttrs.property_location = '';
     }
+    if (chosenType === 'automotive') {
+      defaultAttrs.vehicle_type = '';
+      defaultAttrs.transaction_type = '';
+      defaultAttrs.vehicle_condition = '';
+      defaultAttrs.brand = '';
+      defaultAttrs.model_name = '';
+      defaultAttrs.variant_trim = '';
+      defaultAttrs.year = '';
+      defaultAttrs.color = '';
+      defaultAttrs.mileage_km = '';
+      defaultAttrs.transmission = '';
+      defaultAttrs.fuel_type = '';
+      defaultAttrs.engine_cc = '';
+      defaultAttrs.battery_kwh = '';
+      defaultAttrs.stnk_status = '';
+      defaultAttrs.tax_expiry = '';
+      defaultAttrs.bpkb_status = '';
+      defaultAttrs.plate_code = '';
+      defaultAttrs.ownership_history = '';
+      defaultAttrs.vehicle_location = '';
+      defaultAttrs.warranty_info = '';
+      defaultAttrs.credit_info = '';
+      defaultAttrs.facilities = '';
+    }
 
     defaultAttrs.conservation_status = getAvailabilityStatusOptions((chosenType || 'physical') as ItemCategoryType)[0].value;
 
@@ -1419,7 +1454,7 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
       warranty_info: '',
       shipping_coverage: typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia',
       purchase_links: [],
-      enable_wa_rekber: chosenType !== 'property',
+      enable_wa_rekber: chosenType !== 'property' && chosenType !== 'automotive',
       enable_wa_direct: true,
       whatsapp_contact_id: 'default',
       gallery_images: [],

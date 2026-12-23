@@ -822,7 +822,8 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     { key: 'service', label: 'Jasa & Layanan', icon: Briefcase },
     { key: 'plant', label: 'Tanaman & Bibit', icon: Sprout },
     { key: 'fauna', label: 'Hewan', icon: Heart },
-    { key: 'property', label: 'Properti & Aset', icon: Home }
+    { key: 'property', label: 'Properti & Aset', icon: Home },
+    { key: 'automotive', label: 'Otomotif', icon: Layers }
   ];
 
   // Standard sort options
@@ -870,6 +871,8 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
         return { label: 'Kuliner', bg: 'rgba(249, 115, 22, 0.12)', color: '#f97316', border: 'rgba(249, 115, 22, 0.25)' };
       case 'property':
         return { label: 'Properti', bg: 'rgba(236, 72, 153, 0.12)', color: '#ec4899', border: 'rgba(236, 72, 153, 0.25)' };
+      case 'automotive':
+        return { label: 'Otomotif', bg: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', border: 'rgba(37, 99, 235, 0.25)' };
       case 'fauna':
         return { label: 'Hewan', bg: 'rgba(225, 29, 72, 0.12)', color: '#e11d48', border: 'rgba(225, 29, 72, 0.25)' };
       case 'plant':

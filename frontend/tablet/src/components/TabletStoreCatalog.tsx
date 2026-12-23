@@ -62,6 +62,7 @@ import {
   PawPrint,
   Sprout,
   Building2,
+  Car,
   X,
   Compass,
   SlidersHorizontal,
@@ -947,6 +948,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       case 'digital': return 'Semua Lisensi';
       case 'plant': return 'Semua Jenis Tanaman';
       case 'property': return 'Semua Tipe Properti';
+      case 'automotive': return 'Semua Status / Kondisi';
       default: return 'Semua Subtipe';
     }
   };
@@ -1170,6 +1172,17 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     const itemUrl = `${window.location.origin}/${slug}?item=${item.id}`;
     const pType = item?.product_type || 'physical';
 
+    if (pType === 'automotive') {
+      const a = item.attributes || {};
+      const specs = [
+        a.year ? `Tahun ${a.year}` : '',
+        a.transmission || '',
+        a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== '' ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km` : '',
+        a.vehicle_location || '',
+      ].filter(Boolean);
+      const specLine = specs.length > 0 ? `\nInfo unit: ${specs.join(' \u2022 ')}` : '';
+      return `Halo *${storeTitle}*, saya tertarik dengan unit otomotif berikut:\n*${item.name}* (Harga: ${formatRupiah(item.price)})${specLine}\nTautan: ${itemUrl}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+    }
     if (pType === 'property') {
       return `Halo *${storeTitle}*, saya tertarik dengan listing properti berikut:\n*${item.name}* (${item.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(item.price)})\nTautan: ${itemUrl}\n\nMohon info detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;
     }
@@ -2452,6 +2465,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   ...(availableProductTypes.includes('fauna') ? [{ id: 'fauna', label: 'Hewan', count: productTypeCounts['fauna'] ?? 0, Icon: PawPrint }] : []),
                   ...(availableProductTypes.includes('plant') ? [{ id: 'plant', label: 'Tanaman', count: productTypeCounts['plant'] ?? 0, Icon: Sprout }] : []),
                   ...(availableProductTypes.includes('property') ? [{ id: 'property', label: 'Properti', count: productTypeCounts['property'] ?? 0, Icon: Building2 }] : []),
+                  ...(availableProductTypes.includes('automotive') ? [{ id: 'automotive', label: 'Otomotif', count: productTypeCounts['automotive'] ?? 0, Icon: Car }] : []),
                 ];
 
                 return (

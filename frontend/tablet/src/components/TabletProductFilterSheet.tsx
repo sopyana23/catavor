@@ -352,6 +352,7 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
                   { key: 'service', label: 'Jasa' },
                   { key: 'digital', label: 'Digital' },
                   { key: 'property', label: 'Properti' },
+                  { key: 'automotive', label: 'Otomotif' },
                   { key: 'plant', label: 'Tanaman' },
                   { key: 'fauna', label: 'Hewan' }
                 ]

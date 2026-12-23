@@ -28,6 +28,15 @@ import { LazyRichTextarea as RichTextarea } from '../../components/LazyRichTexta
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { VideoPreviewInput } from '../../components/VideoEmbed';
 import { formatPhoneNumber, getAvailabilityStatusOptions, getItemTypeFormConfig, parseRupiahInput } from '../../utils/catalogConfig';
+import {
+  AUTOMOTIVE_BPKB_OPTIONS,
+  AUTOMOTIVE_CONDITION_OPTIONS,
+  AUTOMOTIVE_FUEL_OPTIONS,
+  AUTOMOTIVE_STNK_OPTIONS,
+  AUTOMOTIVE_TRANSACTION_OPTIONS,
+  AUTOMOTIVE_TRANSMISSION_OPTIONS,
+  AUTOMOTIVE_VEHICLE_TYPE_OPTIONS,
+} from '../../../../shared/catalog/automotiveOptions';
 import { AlertTriangle, Archive, Check, ChevronRight, Crosshair, Droplets, Image as ImageIcon, MessageCircle, Package, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Star, Sun, Tag, Trash2, Upload, X, XCircle } from 'lucide-react';
 
 export interface TabletProductCrudModalProps {
@@ -1006,7 +1015,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                         <span>Status Ketersediaan &amp; Pemesanan *</span>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                          {productForm.product_type === 'service' ? 'Ketersediaan Jadwal' : (productForm.product_type === 'property' ? 'Status Listing Unit' : (productForm.product_type === 'food' ? 'Ketersediaan Menu' : 'Status Stok'))}
+                          {productForm.product_type === 'service' ? 'Ketersediaan Jadwal' : ((productForm.product_type === 'property' || productForm.product_type === 'automotive') ? 'Status Listing Unit' : (productForm.product_type === 'food' ? 'Ketersediaan Menu' : 'Status Stok'))}
                         </span>
                       </label>
                       <TabletCustomSelect
@@ -1944,6 +1953,100 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           </div>
                         </div>
                       )}
+
+                      {productForm.product_type === 'automotive' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
+                          <div style={{ gridColumn: '1 / -1', padding: '0.65rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'rgba(37, 99, 235, 0.08)', border: '1px solid rgba(37, 99, 235, 0.2)', fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                            Semua field spesifikasi bersifat <strong>opsional</strong> — field kosong tidak ditampilkan ke pembeli. Detail tambahan dapat dilengkapi di kolom Deskripsi.
+                          </div>
+                          {[
+                            { key: 'vehicle_type', label: 'Jenis Kendaraan / Unit', options: AUTOMOTIVE_VEHICLE_TYPE_OPTIONS },
+                            { key: 'transaction_type', label: 'Tipe Transaksi', options: AUTOMOTIVE_TRANSACTION_OPTIONS },
+                            { key: 'vehicle_condition', label: 'Kondisi Unit', options: AUTOMOTIVE_CONDITION_OPTIONS },
+                            { key: 'transmission', label: 'Transmisi', options: AUTOMOTIVE_TRANSMISSION_OPTIONS },
+                            { key: 'fuel_type', label: 'Bahan Bakar / Penggerak', options: AUTOMOTIVE_FUEL_OPTIONS },
+                            { key: 'stnk_status', label: 'Status STNK', options: AUTOMOTIVE_STNK_OPTIONS },
+                            { key: 'bpkb_status', label: 'Status BPKB', options: AUTOMOTIVE_BPKB_OPTIONS },
+                          ].map((sel) => (
+                            <div key={sel.key} data-field-key={`attr_${sel.key}`}>
+                              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>{sel.label} (Opsional)</label>
+                              <TabletCustomSelect
+                                value={productForm.attributes[sel.key] || ''}
+                                onChange={(val) => updateProductAttribute(sel.key, val)}
+                                options={[{ value: '', label: 'Kosongkan / Tidak Ditampilkan' }, ...sel.options.map((o) => ({ value: o, label: o }))]}
+                                placeholder="Pilih (opsional)"
+                              />
+                            </div>
+                          ))}
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Merek (Opsional)</label>
+                            <input type="text" value={productForm.attributes.brand || ''} onChange={(e) => updateProductAttribute('brand', e.target.value)} placeholder="Toyota, Honda, BYD..." style={tabletInputStyle} />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Model / Seri (Opsional)</label>
+                            <input type="text" value={productForm.attributes.model_name || ''} onChange={(e) => updateProductAttribute('model_name', e.target.value)} placeholder="Avanza, NMAX..." style={tabletInputStyle} />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Varian / Trim (Opsional)</label>
+                            <input type="text" value={productForm.attributes.variant_trim || ''} onChange={(e) => updateProductAttribute('variant_trim', e.target.value)} placeholder="1.5 G CVT, ABS..." style={tabletInputStyle} />
+                          </div>
+                          <div data-field-key="attr_year">
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Tahun Produksi (Opsional)</label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={4}
+                              value={productForm.attributes.year || ''}
+                              onChange={(e) => { updateProductAttribute('year', e.target.value.replace(/\D/g, '').slice(0, 4)); clearProductFieldError('attr_year'); }}
+                              placeholder="2022"
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_year) }}
+                            />
+                            <CatalogFieldError message={productFieldErrors.attr_year} />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Warna (Opsional)</label>
+                            <input type="text" value={productForm.attributes.color || ''} onChange={(e) => updateProductAttribute('color', e.target.value)} placeholder="Putih Mutiara, Hitam..." style={tabletInputStyle} />
+                          </div>
+                          <div data-field-key="attr_mileage_km">
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Kilometer (Opsional)</label>
+                            <SuffixNumberInput value={productForm.attributes.mileage_km || ''} onChange={(val) => { updateProductAttribute('mileage_km', val); clearProductFieldError('attr_mileage_km'); }} placeholder="28500" suffix="km" />
+                            <CatalogFieldError message={productFieldErrors.attr_mileage_km} />
+                          </div>
+                          <div data-field-key="attr_engine_cc">
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Kapasitas Mesin (Opsional)</label>
+                            <SuffixNumberInput value={productForm.attributes.engine_cc || ''} onChange={(val) => { updateProductAttribute('engine_cc', val); clearProductFieldError('attr_engine_cc'); }} placeholder="1496" suffix="cc" />
+                            <CatalogFieldError message={productFieldErrors.attr_engine_cc} />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Baterai EV (Opsional)</label>
+                            <input type="text" value={productForm.attributes.battery_kwh || ''} onChange={(e) => updateProductAttribute('battery_kwh', e.target.value)} placeholder="60,48 kWh" style={tabletInputStyle} />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Masa Pajak (Opsional)</label>
+                            <input type="text" value={productForm.attributes.tax_expiry || ''} onChange={(e) => updateProductAttribute('tax_expiry', e.target.value)} placeholder="08/2027" style={tabletInputStyle} />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Wilayah Plat (Opsional)</label>
+                            <input type="text" value={productForm.attributes.plate_code || ''} onChange={(e) => updateProductAttribute('plate_code', e.target.value)} placeholder="B (Jakarta)" style={tabletInputStyle} />
+                          </div>
+                          <div style={{ gridColumn: '1 / -1' }}>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Lokasi Unit / Showroom (Opsional)</label>
+                            <input type="text" value={productForm.attributes.vehicle_location || ''} onChange={(e) => updateProductAttribute('vehicle_location', e.target.value)} placeholder="Bekasi Barat, Jawa Barat" style={tabletInputStyle} />
+                          </div>
+                          <div style={{ gridColumn: '1 / -1' }}>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Riwayat Pemakaian (Opsional)</label>
+                            <input type="text" value={productForm.attributes.ownership_history || ''} onChange={(e) => updateProductAttribute('ownership_history', e.target.value)} placeholder="Servis record resmi, bebas tabrak & banjir" style={tabletInputStyle} />
+                          </div>
+                          <div style={{ gridColumn: '1 / -1' }}>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Info Kredit / DP (Opsional)</label>
+                            <input type="text" value={productForm.attributes.credit_info || ''} onChange={(e) => updateProductAttribute('credit_info', e.target.value)} placeholder="Bisa DP mulai 20%, tenor 1-5 tahun" style={tabletInputStyle} />
+                          </div>
+                          <div style={{ gridColumn: '1 / -1' }}>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>Kelengkapan / Fitur Utama (Opsional)</label>
+                            <input type="text" value={productForm.attributes.facilities || ''} onChange={(e) => updateProductAttribute('facilities', e.target.value)} placeholder="Kunci serep, buku servis, kamera 360" style={tabletInputStyle} />
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                   {/* 1-10 Photos Manager */}
@@ -2287,8 +2390,8 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                     />
                   </div>
 
-                  {/* Marketplace Links (Non-property) */}
-                  {productForm.product_type !== 'property' && (
+                  {/* Marketplace Links (Non-property, non-automotive) */}
+                  {productForm.product_type !== 'property' && productForm.product_type !== 'automotive' && (
                     <div style={{
                       padding: '1.25rem',
                       borderRadius: '0.75rem',
@@ -2430,11 +2533,13 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       <h4 style={{ fontSize: '0.88rem', fontWeight: 800, margin: '0 0 0.2rem 0', color: 'var(--text-primary)' }}>
                         {productForm.product_type === 'property'
                           ? 'Kontak & Janji Survey Properti'
-                          : (productForm.product_type === 'service'
-                              ? 'Opsi Transaksi & Escrow Layanan'
-                              : (productForm.product_type === 'food'
-                                  ? 'Opsi Transaksi Pesanan Kuliner'
-                                  : 'Opsi Transaksi WhatsApp (Per Produk)'))}
+                          : (productForm.product_type === 'automotive'
+                              ? 'Opsi Kontak & Transaksi Otomotif'
+                              : (productForm.product_type === 'service'
+                                  ? 'Opsi Transaksi & Escrow Layanan'
+                                  : (productForm.product_type === 'food'
+                                      ? 'Opsi Transaksi Pesanan Kuliner'
+                                      : 'Opsi Transaksi WhatsApp (Per Produk)')))}
                       </h4>
                       <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                         Atur jalur komunikasi langsung pelanggan dan sistem rekening bersama syariah:
@@ -2480,7 +2585,9 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                             ? 'Rekber Syariah (Tanaman & Bibit)'
                                             : (productForm.product_type === 'fauna'
                                                 ? 'Rekber Syariah (Hewan & Garansi Hidup)'
-                                                : 'Chat WA & Rekber Syariah (Barang Fisik)'))))}
+                                                : (productForm.product_type === 'automotive'
+                                                    ? 'Rekber Syariah (Opsional)'
+                                                    : 'Chat WA & Rekber Syariah (Barang Fisik)')))))}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.35 }}>
                               {productForm.product_type === 'service'
@@ -2524,11 +2631,13 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           <span style={{ fontSize: '0.84rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
                             {productForm.product_type === 'property'
                               ? 'Chat WA (Janji Survey & Konsultasi)'
-                              : (productForm.product_type === 'service'
-                                  ? 'Chat WA (Konsultasi Langsung)'
-                                  : (productForm.product_type === 'food'
-                                      ? 'Chat WA (Pesan Antar / Sameday)'
-                                      : 'Chat WA (Transaksi Langsung)'))}
+                              : (productForm.product_type === 'automotive'
+                                  ? 'WA Langsung Penjual / Dealer'
+                                  : (productForm.product_type === 'service'
+                                      ? 'Chat WA (Konsultasi Langsung)'
+                                      : (productForm.product_type === 'food'
+                                          ? 'Chat WA (Pesan Antar / Sameday)'
+                                          : 'Chat WA (Transaksi Langsung)')))}
                           </span>
                           <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.35 }}>
                             {productForm.product_type === 'food'

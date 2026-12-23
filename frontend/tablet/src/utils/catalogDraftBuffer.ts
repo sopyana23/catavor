@@ -8,7 +8,7 @@
  * 3. Restorasi sempurna saat bolak-balik tipe katalog (A -> B -> A).
  */
 
-export type ItemCategoryType = 'physical' | 'digital' | 'fauna' | 'service' | 'food' | 'property' | 'plant';
+export type ItemCategoryType = 'physical' | 'digital' | 'fauna' | 'service' | 'food' | 'property' | 'plant' | 'automotive';
 
 export interface TypeSpecificDraft {
   class: string;
@@ -27,7 +27,8 @@ export const DEFAULT_TYPE_CATEGORIES: Record<ItemCategoryType, string> = {
   digital: 'E-Book & PDF',
   fauna: 'Ikan Hias',
   plant: 'Tanaman Hias Daun',
-  property: 'Rumah Tinggal (Landed House)'
+  property: 'Rumah Tinggal (Landed House)',
+  automotive: 'Mobil Bekas'
 };
 
 export const DEFAULT_TYPE_SHIPPING: Record<ItemCategoryType, string> = {
@@ -37,7 +38,8 @@ export const DEFAULT_TYPE_SHIPPING: Record<ItemCategoryType, string> = {
   service: 'Datang ke Lokasi Klien / Toko',
   plant: 'Kirim Bersama Pot & Media Tanam',
   fauna: 'Ambil Sendiri di Toko (No Shipping)',
-  property: 'Survei Lokasi Langsung (On-Site)'
+  property: 'Survei Lokasi Langsung (On-Site)',
+  automotive: 'Cek Unit & Test Drive di Showroom'
 };
 
 export const DEFAULT_TYPE_STATUS: Record<ItemCategoryType, string> = {
@@ -47,7 +49,8 @@ export const DEFAULT_TYPE_STATUS: Record<ItemCategoryType, string> = {
   service: 'Tersedia',
   plant: 'Tersedia',
   fauna: 'Tersedia',
-  property: 'Tersedia'
+  property: 'Tersedia',
+  automotive: 'Tersedia'
 };
 
 export function getDefaultAttributesForType(type: ItemCategoryType): Record<string, any> {
@@ -125,6 +128,31 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
         property_location: '',
         facilities: ''
       };
+    case 'automotive':
+      return {
+        vehicle_type: '',
+        transaction_type: '',
+        vehicle_condition: '',
+        brand: '',
+        model_name: '',
+        variant_trim: '',
+        year: '',
+        color: '',
+        mileage_km: '',
+        transmission: '',
+        fuel_type: '',
+        engine_cc: '',
+        battery_kwh: '',
+        stnk_status: '',
+        tax_expiry: '',
+        bpkb_status: '',
+        plate_code: '',
+        ownership_history: '',
+        vehicle_location: '',
+        warranty_info: '',
+        credit_info: '',
+        facilities: ''
+      };
     default:
       return {};
   }
@@ -143,7 +171,7 @@ export function createInitialTypeDrafts(
   initialConservationStatus?: string,
   initialCustomClass?: string
 ): MultiTypeDraftBuffer {
-  const allTypes: ItemCategoryType[] = ['physical', 'food', 'digital', 'service', 'plant', 'fauna', 'property'];
+  const allTypes: ItemCategoryType[] = ['physical', 'food', 'digital', 'service', 'plant', 'fauna', 'property', 'automotive'];
   const buffer: Partial<MultiTypeDraftBuffer> = {};
 
   for (const t of allTypes) {

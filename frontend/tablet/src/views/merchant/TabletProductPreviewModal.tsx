@@ -95,6 +95,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
           case 'service': unit = 'Sesi'; break;
           case 'digital': unit = 'Lisensi'; break;
           case 'property': unit = 'Unit'; break;
+          case 'automotive': unit = 'Unit'; break;
           case 'fauna': unit = 'Ekor'; break;
           case 'plant': unit = 'Pot'; break;
           default: unit = 'Pcs';

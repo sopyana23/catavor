@@ -936,6 +936,11 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       {selectedFauna.attributes.transaction_type}
                     </span>
                   )}
+                  {selectedFauna.product_type === 'automotive' && selectedFauna.attributes?.transaction_type && (
+                    <span className="catavor-detail-tag">
+                      {selectedFauna.attributes.transaction_type}
+                    </span>
+                  )}
 
                   {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
                     <span className="catavor-detail-tag">
@@ -943,13 +948,13 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     </span>
                   )}
 
-                  {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && minOrderVal > 1 && (
+                  {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && selectedFauna.product_type !== 'automotive' && minOrderVal > 1 && (
                     <span className="catavor-detail-tag">
                       {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {minOrderVal} {itemUnit}
                     </span>
                   )}
 
-                  {selectedFauna.product_type !== 'property' && maxOrderVal && maxOrderVal > 0 && (
+                  {selectedFauna.product_type !== 'property' && selectedFauna.product_type !== 'automotive' && maxOrderVal && maxOrderVal > 0 && (
                     <span className="catavor-detail-tag">
                       {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {maxOrderVal} {itemUnit}
                     </span>
@@ -1157,33 +1162,150 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
               <span>Kembali</span>
             </button>
 
-            <button
-              type="button"
-              className="catavor-detail-cta-primary"
-              onClick={() => {
-                setPurchaseQty(minOrderVal);
+            {selectedFauna.product_type === 'automotive' ? (() => {
+              const autoRekberRaw = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+                ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+                : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : false);
+              const autoDirectRaw = selectedFauna.detailed_info?.enable_wa_direct !== undefined
+                ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
+                : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
+              const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings?.whatsapp_number);
+              const hasPhone = Boolean(itemWA.cleanNumber);
+              const showDirect = hasPhone && settings?.enable_wa_direct !== false && autoDirectRaw;
+              const showRekber = hasPhone && settings?.enable_wa_rekber !== false && autoRekberRaw && platformSettings?.rekber_enabled !== '0';
+              const openDirectAuto = () => {
+                if (!itemWA.cleanNumber) {
+                  showToast('Nomor WhatsApp penjual belum dikonfigurasi.', 'error');
+                  return;
+                }
+                if (isCurrentStoreOwner()) {
+                  showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (tidak dihitung ke analitik)', 'info');
+                } else {
+                  trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                }
+                const a = selectedFauna.attributes || {};
+                const infoParts = [
+                  a.year ? `Tahun ${a.year}` : '',
+                  a.transmission ? String(a.transmission) : '',
+                  a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== ''
+                    ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km`
+                    : '',
+                  a.vehicle_location ? String(a.vehicle_location) : '',
+                ].filter(Boolean);
+                const specLine = infoParts.length > 0 ? `\nInfo unit: ${infoParts.join(' \u2022 ')}` : '';
+                const msg = `Halo *${settings?.store_title || 'Catavor'}*, saya tertarik dengan unit otomotif berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})${specLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+                window.open(buildWALink(itemWA.cleanNumber, msg), '_blank', 'noopener,noreferrer');
+              };
+              const openRekberAuto = () => {
+                setPurchaseQty(1);
                 setShowMarketplacesSubMenu(false);
                 setShowPurchaseModal(true);
-              }}
-              style={{
-                minHeight: '44px',
-                padding: '0 1.65rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--primary)',
-                color: 'var(--on-primary, #ffffff)',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: '0 4px 14px var(--primary-glow)'
-              }}
-            >
-              <ActionIcon size={17} />
-              <span>{actionConfig.fullLabel}</span>
-            </button>
+              };
+              if (showDirect && showRekber) {
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className="catavor-detail-cta-secondary"
+                      onClick={openRekberAuto}
+                      style={{
+                        minHeight: '44px',
+                        padding: '0 1.15rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: 'var(--bg-card-hover)',
+                        color: 'var(--text-primary)',
+                        border: '1px solid var(--border-light)',
+                        fontWeight: 700,
+                        fontSize: '0.86rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem'
+                      }}
+                    >
+                      <ShieldCheck size={16} />
+                      <span>Order via Rekber</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="catavor-detail-cta-primary"
+                      onClick={openDirectAuto}
+                      style={{
+                        minHeight: '44px',
+                        padding: '0 1.4rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: 'var(--primary)',
+                        color: 'var(--on-primary, #ffffff)',
+                        border: 'none',
+                        fontWeight: 700,
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        boxShadow: '0 4px 14px var(--primary-glow)'
+                      }}
+                    >
+                      <MessageCircle size={17} />
+                      <span>WA Langsung Penjual</span>
+                    </button>
+                  </>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  className="catavor-detail-cta-primary"
+                  onClick={showRekber ? openRekberAuto : openDirectAuto}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0 1.65rem',
+                    borderRadius: '0.55rem',
+                    backgroundColor: 'var(--primary)',
+                    color: 'var(--on-primary, #ffffff)',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.9rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: '0 4px 14px var(--primary-glow)'
+                  }}
+                >
+                  {showRekber ? <ShieldCheck size={17} /> : <MessageCircle size={17} />}
+                  <span>{showRekber ? 'Order via Rekber' : 'WA Langsung Penjual'}</span>
+                </button>
+              );
+            })() : (
+              <button
+                type="button"
+                className="catavor-detail-cta-primary"
+                onClick={() => {
+                  setPurchaseQty(minOrderVal);
+                  setShowMarketplacesSubMenu(false);
+                  setShowPurchaseModal(true);
+                }}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.65rem',
+                  borderRadius: '0.55rem',
+                  backgroundColor: 'var(--primary)',
+                  color: 'var(--on-primary, #ffffff)',
+                  border: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  boxShadow: '0 4px 14px var(--primary-glow)'
+                }}
+              >
+                <ActionIcon size={17} />
+                <span>{actionConfig.fullLabel}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1220,12 +1342,16 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
             : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
           const isProperty = selectedFauna.product_type === 'property';
+          const isAutomotive = selectedFauna.product_type === 'automotive';
+          const effectiveItemWARekber = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+            ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+            : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : !isAutomotive);
           const isService = selectedFauna.product_type === 'service';
           const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings?.whatsapp_number);
           const hasPhone = Boolean(itemWA.cleanNumber);
-          const showRekberOption = !isProperty && hasPhone && settings?.enable_wa_rekber !== false && isItemWARekberEnabled && platformSettings?.rekber_enabled !== '0';
+          const showRekberOption = !isProperty && hasPhone && settings?.enable_wa_rekber !== false && effectiveItemWARekber && platformSettings?.rekber_enabled !== '0';
           const showDirectOption = hasPhone && settings?.enable_wa_direct !== false && isItemWADirectEnabled;
-          const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
+          const hasAnyOptions = (isAutomotive ? false : normalizedLinks.length > 0) || showRekberOption || showDirectOption;
           const HeaderIcon = actionConfig.Icon;
 
           const renderMarketplaceLinkCard = (link: NormalizedPurchaseLink, keyIndex: number) => {
@@ -1534,9 +1660,9 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       </p>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {normalizedLinks.length === 1 && renderMarketplaceLinkCard(normalizedLinks[0], 0)}
+                        {!isAutomotive && normalizedLinks.length === 1 && renderMarketplaceLinkCard(normalizedLinks[0], 0)}
 
-                        {normalizedLinks.length >= 2 && (
+                        {!isAutomotive && normalizedLinks.length >= 2 && (
                           <button
                             type="button"
                             className="catavor-public-modal-card"

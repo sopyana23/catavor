@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Package, Utensils, FileCode, Wrench, Sprout, PawPrint, Building2 } from 'lucide-react';
+import { Package, Utensils, FileCode, Wrench, Sprout, PawPrint, Building2, Car } from 'lucide-react';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
   if (!order) return '';
@@ -14,7 +14,7 @@ export const resolveProofImageUrl = (order: any, _token?: string | null): string
   return '';
 };
 
-export type ItemCategoryType = 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant';
+export type ItemCategoryType = 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant' | 'automotive';
 
 export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
   physical: ['Pakaian & Fashion', 'Aksesoris & Gadget', 'Elektronik & Komputer', 'Perlengkapan Rumah', 'Kerajinan & Kriya', 'Koleksi & Hobi', 'Lainnya'],
@@ -23,7 +23,8 @@ export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
   digital: ['E-Book & PDF', 'Template Dokumen & Notion', 'Desain Grafis & UI Kit', 'Source Code & Script', 'Audio & Musik', 'Preset & Filter', 'Video & Aset 3D', 'Lisensi Software', 'Lainnya'],
   fauna: ['Ikan Hias', 'Reptil & Amfibi', 'Burung & Unggas', 'Mamalia Kecil', 'Kucing & Anjing', 'Invertebrata & Serangga', 'Lainnya'],
   property: ['Rumah Tinggal (Landed House)', 'Apartemen & Kondominium', 'Tanah & Kavling', 'Ruko & Komersial', 'Villa & Resort', 'Gudang & Pabrik', 'Kost & Kontrakan', 'Lainnya'],
-  plant: ['Tanaman Hias Daun', 'Tanaman Bunga & Anggrek', 'Bibit Buah & Pohon', 'Kaktus & Sukulen', 'Bonsai & Tanaman Seni', 'Tanaman Herbal & Rempah', 'Aquascape & Tanaman Air', 'Lainnya']
+  plant: ['Tanaman Hias Daun', 'Tanaman Bunga & Anggrek', 'Bibit Buah & Pohon', 'Kaktus & Sukulen', 'Bonsai & Tanaman Seni', 'Tanaman Herbal & Rempah', 'Aquascape & Tanaman Air', 'Lainnya'],
+  automotive: ['Mobil Bekas', 'Mobil Baru', 'Motor Bekas', 'Motor Baru', 'Kendaraan Listrik (EV)', 'Kendaraan Niaga & Pickup', 'Truk, Bus & Alat Berat', 'Sepeda & ATV', 'Lainnya']
 };
 
 export const MASTER_CATEGORY_DEFINITIONS: Array<{ id: ItemCategoryType; label: string; desc: string; icon: React.ComponentType<{ size?: number | string; color?: string; style?: React.CSSProperties }>; color: string }> = [
@@ -33,7 +34,8 @@ export const MASTER_CATEGORY_DEFINITIONS: Array<{ id: ItemCategoryType; label: s
   { id: 'service', label: 'Jasa & Layanan', desc: 'Jasa konsultasi, perbaikan/servis, desain kreatif, kursus, dan pengerjaan ahli', icon: Wrench, color: 'var(--status-warning-text, #92400e)' },
   { id: 'plant', label: 'Tanaman & Bibit', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam', icon: Sprout, color: 'var(--status-success-text, #065f46)' },
   { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup', icon: PawPrint, color: 'var(--status-danger-text, #b91c1c)' },
-  { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa', icon: Building2, color: 'var(--status-info-text, #0369a1)' }
+  { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa', icon: Building2, color: 'var(--status-info-text, #0369a1)' },
+  { id: 'automotive', label: 'Otomotif', desc: 'Mobil, motor, EV, kendaraan niaga, alat berat, dan unit otomotif lainnya', icon: Car, color: '#2563eb' }
 ];
 
 export interface CatalogTypeOption {
@@ -132,6 +134,18 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     color: 'var(--status-info-text, #0369a1)',
     bgColor: 'rgba(8, 145, 178, 0.12)',
     borderColor: 'rgba(8, 145, 178, 0.28)',
+    defaultUnit: 'Unit'
+  },
+  {
+    id: 'automotive',
+    name: 'Otomotif',
+    categoryBadge: 'Otomotif & Kendaraan',
+    tagline: 'Mobil, Motor, EV, Niaga, Truk, Alat Berat & Unit Lainnya.',
+    formHighlights: 'Field Opsional: Tahun, KM, Transmisi, Bahan Bakar, Surat & Lokasi',
+    icon: Car,
+    color: '#2563eb',
+    bgColor: 'rgba(37, 99, 235, 0.12)',
+    borderColor: 'rgba(37, 99, 235, 0.28)',
     defaultUnit: 'Unit'
   }
 ];
