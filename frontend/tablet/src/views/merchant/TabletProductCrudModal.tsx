@@ -466,32 +466,6 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
-                        {selectedProductId !== 'new' && (
-                          <button
-                            id="btn-hapus-produk"
-                            data-testid="btn-hapus-produk"
-                            type="button"
-                            onClick={() => handleDeleteProduct(Number(selectedProductId))}
-                            style={{
-                              minHeight: '44px',
-                              padding: '0.4rem 0.85rem',
-                              borderRadius: '0.5rem',
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
-                              backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                              color: 'var(--status-danger-text, #b91c1c)',
-                              fontWeight: 600,
-                              fontSize: '0.82rem',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Trash2 size={15} />
-                            <span>Hapus</span>
-                          </button>
-                        )}
-
                         <button
                           type="button"
                           id="btn-close-form-produk"
@@ -3004,69 +2978,97 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       backgroundColor: 'var(--bg-card)',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'flex-end',
+                      justifyContent: selectedProductId !== 'new' ? 'space-between' : 'flex-end',
+                      flexWrap: 'wrap',
                       gap: '0.75rem',
                       flexShrink: 0
                     }}>
-                      <button
-                        type="button"
-                        id="btn-batal-form-produk"
-                        data-testid="btn-batal-form-produk"
-                        onClick={() => {
-                          setSelectedProductId(null);
-                          setIsSelectingProductType(false);
-                          try {
-                            const url = new URL(window.location.href);
-                            url.searchParams.delete('action');
-                            url.searchParams.delete('id');
-                            url.searchParams.delete('type');
-                            url.searchParams.delete('catalog_type');
-                            window.history.replaceState({ tab: 'items' }, '', url.toString());
-                          } catch {}
-                        }}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0.65rem 1.25rem',
-                          borderRadius: '0.65rem',
-                          backgroundColor: 'var(--bg-deep)',
-                          color: 'var(--text-secondary)',
-                          border: '1px solid var(--border-light)',
-                          fontWeight: 600,
-                          fontSize: '0.88rem',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="submit"
-                        id="btn-simpan-produk"
-                        data-testid="btn-simpan-produk"
-                        disabled={saving}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0.65rem 1.75rem',
-                          borderRadius: '0.65rem',
-                          backgroundColor: 'var(--primary)',
-                          color: 'var(--on-primary, #ffffff)',
-                          border: 'none',
-                          fontWeight: 700,
-                          fontSize: '0.9rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          cursor: saving ? 'not-allowed' : 'pointer'
-                        }}
-                      >
-                        <Save size={16} />
-                        {saving
-                          ? 'Menyimpan...'
-                          : selectedProductId === 'new'
-                            ? 'Terbitkan Item'
-                            : editingModerationMeta?.status === 'needs_fix'
-                              ? 'Simpan & Ajukan Tinjauan Ulang'
-                              : 'Simpan Perubahan'}
-                      </button>
+                      {selectedProductId !== 'new' && (
+                        <button
+                          id="btn-hapus-produk"
+                          data-testid="btn-hapus-produk"
+                          type="button"
+                          onClick={() => handleDeleteProduct(Number(selectedProductId))}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0.65rem 1.1rem',
+                            borderRadius: '0.65rem',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                            color: 'var(--status-danger-text, #b91c1c)',
+                            fontWeight: 600,
+                            fontSize: '0.86rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <Trash2 size={16} />
+                          <span>Hapus Item</span>
+                        </button>
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto' }}>
+                        <button
+                          type="button"
+                          id="btn-batal-form-produk"
+                          data-testid="btn-batal-form-produk"
+                          onClick={() => {
+                            setSelectedProductId(null);
+                            setIsSelectingProductType(false);
+                            try {
+                              const url = new URL(window.location.href);
+                              url.searchParams.delete('action');
+                              url.searchParams.delete('id');
+                              url.searchParams.delete('type');
+                              url.searchParams.delete('catalog_type');
+                              window.history.replaceState({ tab: 'items' }, '', url.toString());
+                            } catch {}
+                          }}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0.65rem 1.25rem',
+                            borderRadius: '0.65rem',
+                            backgroundColor: 'var(--bg-deep)',
+                            color: 'var(--text-secondary)',
+                            border: '1px solid var(--border-light)',
+                            fontWeight: 600,
+                            fontSize: '0.88rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          id="btn-simpan-produk"
+                          data-testid="btn-simpan-produk"
+                          disabled={saving}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0.65rem 1.75rem',
+                            borderRadius: '0.65rem',
+                            backgroundColor: 'var(--primary)',
+                            color: 'var(--on-primary, #ffffff)',
+                            border: 'none',
+                            fontWeight: 700,
+                            fontSize: '0.9rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            cursor: saving ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          <Save size={16} />
+                          {saving
+                            ? 'Menyimpan...'
+                            : selectedProductId === 'new'
+                              ? 'Terbitkan Item'
+                              : editingModerationMeta?.status === 'needs_fix'
+                                ? 'Simpan & Ajukan Tinjauan Ulang'
+                                : 'Simpan Perubahan'}
+                        </button>
+                      </div>
                     </div>
                   </form>
               );
