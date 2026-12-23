@@ -2,6 +2,7 @@ import { normalizeQuickWANumber } from '../whatsapp/quickStoreWhatsApp';
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fetchPublicPlatformSettings, seedPlatformBrandingCache } from '../branding/platformBranding';
 import { deriveCatalogFacets } from '../catalog/catalogMetricsFacets';
+import { formatPriceWithUnit } from '../catalog/measurementHelpers';
 import { buildPublicStorePath } from '../custom-domain/hostContext';
 import {
   buildItemDetailUrl,
@@ -139,7 +140,7 @@ export function buildPublicRekberMessage(
   const pType = (product?.product_type || 'physical') as string;
   const storeTitle = shopSettings?.store_title || 'Catavor';
   const prodName = product?.name || 'Item';
-  const prodPrice = formatPublicRupiah(product?.price || 0);
+  const prodPrice = formatPriceWithUnit(product?.price || 0, product?.attributes?.price_unit, formatPublicRupiah);
   const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
   const rekberDomain = getPublicCleanDomain(rekberUrl);
   const rekberWA = (pSettings?.rekber_wa_number || '62811220227').trim();

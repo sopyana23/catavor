@@ -63,12 +63,200 @@ export function getMarketplaceCardLabel(
   return productType === 'service' ? `Order di ${cleanPlatform}` : `Beli di ${cleanPlatform}`;
 }
 
+export interface PurchaseItemContext {
+  transaction_type?: string | null;
+  conservation_status?: string | null;
+}
+
+export function isItemRekberOptInEnabled(item: any): boolean {
+  const pType = String(item?.product_type || '').toLowerCase();
+  if (pType === 'property') return false;
+  const detailedVal = item?.detailed_info?.enable_wa_rekber;
+  if (detailedVal !== undefined && detailedVal !== null) {
+    return Boolean(detailedVal);
+  }
+  const attrVal = item?.attributes?.enable_wa_rekber;
+  if (attrVal !== undefined && attrVal !== null) {
+    return Boolean(attrVal);
+  }
+  return pType !== 'automotive';
+}
+
+export interface PurchaseChannelLink {
+  platform: string;
+  url: string;
+}
+
+export interface PurchaseChannelState {
+  normalizedLinks: PurchaseChannelLink[];
+  visibleLinks: PurchaseChannelLink[];
+  showDirectOption: boolean;
+  showRekberOption: boolean;
+  showMarketplaceOption: boolean;
+  totalOptionCount: number;
+  singleActionKind: 'direct_wa' | 'rekber' | 'marketplace' | null;
+}
+
+export function extractNormalizedPurchaseLinks(item: any): PurchaseChannelLink[] {
+  const detailed = (item?.detailed_info && typeof item.detailed_info === 'object') ? item.detailed_info : {};
+  const rawLinks = Array.isArray(detailed.purchase_links)
+    ? detailed.purchase_links
+    : [
+        ...(detailed.shopee_url ? [{ platform: 'Shopee', url: detailed.shopee_url }] : []),
+        ...(detailed.tokopedia_url ? [{ platform: 'Tokopedia', url: detailed.tokopedia_url }] : []),
+        ...(detailed.lazada_url ? [{ platform: 'Lazada', url: detailed.lazada_url }] : []),
+        ...(detailed.bukalapak_url ? [{ platform: 'Bukalapak', url: detailed.bukalapak_url }] : []),
+        ...(detailed.custom_shop_url ? [{ platform: detailed.custom_shop_name || 'Marketplace', url: detailed.custom_shop_url }] : []),
+      ];
+  return rawLinks
+    .map((l: any) => ({
+      platform: String(l?.platform || '').trim(),
+      url: String(l?.url || '').trim(),
+    }))
+    .filter((l: PurchaseChannelLink) => Boolean(l.platform && l.url));
+}
+
+export function resolvePurchaseChannelState(params: {
+  item: any;
+  settings?: any;
+  platformSettings?: Record<string, any> | null;
+  hasPhone: boolean;
+}): PurchaseChannelState {
+  const { item, settings, platformSettings, hasPhone } = params;
+  const pType = String(item?.product_type || '').toLowerCase();
+  const isProperty = pType === 'property';
+  const isAutomotive = pType === 'automotive';
+  const normalizedLinks = extractNormalizedPurchaseLinks(item);
+  const visibleLinks = isAutomotive ? [] : normalizedLinks;
+
+  const detailedDirect = item?.detailed_info?.enable_wa_direct;
+  const attrDirect = item?.attributes?.enable_wa_direct;
+  const isItemDirectEnabled = detailedDirect !== undefined && detailedDirect !== null
+    ? Boolean(detailedDirect)
+    : (attrDirect !== undefined && attrDirect !== null ? Boolean(attrDirect) : true);
+
+  const showDirectOption = Boolean(hasPhone) && settings?.enable_wa_direct !== false && isItemDirectEnabled;
+  const showRekberOption = !isProperty
+    && Boolean(hasPhone)
+    && settings?.enable_wa_rekber !== false
+    && isItemRekberOptInEnabled(item)
+    && String(platformSettings?.rekber_enabled ?? '1') !== '0';
+  const showMarketplaceOption = visibleLinks.length > 0;
+
+  const totalOptionCount = (showDirectOption ? 1 : 0) + (showRekberOption ? 1 : 0) + visibleLinks.length;
+  let singleActionKind: 'direct_wa' | 'rekber' | 'marketplace' | null = null;
+  if (totalOptionCount === 1) {
+    if (showDirectOption) singleActionKind = 'direct_wa';
+    else if (showRekberOption) singleActionKind = 'rekber';
+    else if (visibleLinks.length === 1) singleActionKind = 'marketplace';
+  }
+
+  return {
+    normalizedLinks,
+    visibleLinks,
+    showDirectOption,
+    showRekberOption,
+    showMarketplaceOption,
+    totalOptionCount,
+    singleActionKind,
+  };
+}
+
+export function buildDirectWAMessageForItem(params: {
+  item: any;
+  storeTitle?: string | null;
+  priceText: string;
+  unit?: string;
+  itemUrl?: string;
+}): string {
+  const { item, priceText, unit = 'Pcs', itemUrl } = params;
+  const storeTitle = String(params.storeTitle || '').trim() || 'Catavor';
+  const pType = String(item?.product_type || 'physical').toLowerCase();
+  const urlLine = itemUrl ? `\nTautan: ${itemUrl}` : '';
+
+  if (pType === 'automotive') {
+    return buildAutomotiveDirectWAMessage(item, storeTitle, priceText, itemUrl);
+  }
+  if (pType === 'property') {
+    const tx = item?.attributes?.transaction_type || 'Dijual';
+    return `Halo *${storeTitle}*, saya tertarik dengan listing properti berikut:\n*${item?.name}* (${tx} - Harga: ${priceText})${urlLine}\n\nMohon info detail mengenai kelengkapan dokumen/legalitas serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;
+  }
+  if (pType === 'service') {
+    const sa = item?.attributes || {};
+    const sParts = [
+      sa.service_hours ? String(sa.service_hours) : '',
+      sa.service_area ? String(sa.service_area) : '',
+      sa.service_location ? String(sa.service_location) : '',
+    ].filter(Boolean);
+    const sInfo = sParts.length > 0 ? `\nInfo layanan: ${sParts.join(' \u2022 ')}` : '';
+    return `Halo *${storeTitle}*, saya tertarik untuk berkonsultasi & memesan layanan jasa berikut:\n*${item?.name}* (Tarif: ${priceText})${sInfo}${urlLine}\n\nBerikut ringkasan kebutuhan / kendala saya: [...]\nMohon info mengenai estimasi biaya dan ketersediaan jadwal. Terima kasih.`;
+  }
+  if (pType === 'food') {
+    return `Halo *${storeTitle}*, saya ingin memesan menu kuliner berikut:\n*${item?.name}* (Harga: ${priceText} / ${unit})\n\nJumlah Pesanan: [1] ${unit}\nCatatan / Level Pedas / Varian: [...]\nAlamat Pengiriman (jika pesan antar): [...]${urlLine}\nMohon info ketersediaan menu dan total estimasi pengiriman. Terima kasih.`;
+  }
+  if (pType === 'digital') {
+    return `Halo *${storeTitle}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${item?.name}* (Harga: ${priceText})${urlLine}\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`;
+  }
+  if (pType === 'fauna') {
+    return `Halo *${storeTitle}*, saya tertarik membeli / mengadopsi hewan berikut:\n*${item?.name}* (Harga: ${priceText})${urlLine}\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`;
+  }
+  if (pType === 'plant') {
+    return `Halo *${storeTitle}*, saya tertarik membeli tanaman berikut:\n*${item?.name}* (Harga: ${priceText})${urlLine}\n\nMohon info ketersediaan, kesegaran tanaman, dan opsi packing aman. Terima kasih.`;
+  }
+  return `Halo *${storeTitle}*, saya tertarik untuk membeli *${item?.name}* (Harga: ${priceText}) secara langsung.${urlLine}`;
+}
+
+export function buildAutomotiveDirectWAMessage(
+  item: any,
+  storeTitle: string,
+  priceText: string,
+  itemUrl?: string,
+): string {
+  const a = (item?.attributes && typeof item.attributes === 'object') ? item.attributes : {};
+  const txType = String(a.transaction_type || '').trim().toLowerCase();
+  const status = String(item?.conservation_status || a.conservation_status || '').trim().toLowerCase();
+  const infoParts = [
+    a.year ? `Tahun ${a.year}` : '',
+    a.rental_scheme ? String(a.rental_scheme) : '',
+    a.transmission ? String(a.transmission) : '',
+    a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== ''
+      ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km`
+      : '',
+    a.vehicle_location ? String(a.vehicle_location) : '',
+  ].filter(Boolean);
+  const specLine = infoParts.length > 0 ? `\nInfo unit: ${infoParts.join(' \u2022 ')}` : '';
+  const urlLine = itemUrl ? `\nTautan: ${itemUrl}` : '';
+  const name = item?.name || 'Unit Otomotif';
+
+  if (status === 'terjual') {
+    return `Halo *${storeTitle}*, saya melihat unit berikut sudah berstatus *Terjual*:\n*${name}* (Harga referensi: ${priceText})${specLine}${urlLine}\n\nApakah ada stok atau unit serupa lainnya yang tersedia? Terima kasih.`;
+  }
+  if (status === 'ter-booking' || status === 'terbooking') {
+    return `Halo *${storeTitle}*, saya tertarik dengan unit yang saat ini berstatus *Ter-Booking*:\n*${name}* (Harga: ${priceText})${specLine}${urlLine}\n\nMohon info status terbarunya atau opsi daftar tunggu jika batal. Terima kasih.`;
+  }
+  if (status === 'disewakan') {
+    return `Halo *${storeTitle}*, saya tertarik menyewa unit berikut (saat ini sedang *Disewakan*):\n*${name}* (Tarif: ${priceText})${specLine}${urlLine}\n\nMohon info jadwal kosong berikutnya atau unit alternatif yang tersedia. Terima kasih.`;
+  }
+  if (txType.includes('sewa') || txType.includes('rental')) {
+    return `Halo *${storeTitle}*, saya ingin menyewa unit berikut:\n*${name}* (Tarif: ${priceText})${specLine}${urlLine}\n\nRencana tanggal & durasi sewa: [...]\nMohon info ketersediaan jadwal, syarat sewa, dan total biaya. Terima kasih.`;
+  }
+  if (txType.includes('indent') || txType.includes('pre-order')) {
+    return `Halo *${storeTitle}*, saya tertarik memesan (indent / pre-order) unit berikut:\n*${name}* (Harga: ${priceText})${specLine}${urlLine}\n\nMohon info estimasi waktu kedatangan unit dan ketentuan DP. Terima kasih.`;
+  }
+  if (txType.includes('over kredit')) {
+    return `Halo *${storeTitle}*, saya tertarik dengan penawaran *Over Kredit* unit berikut:\n*${name}* (Harga over kredit: ${priceText})${specLine}${urlLine}\n\nMohon info sisa tenor, angsuran per bulan, dan prosedur balik nama. Terima kasih.`;
+  }
+  return `Halo *${storeTitle}*, saya tertarik dengan unit otomotif berikut:\n*${name}* (Harga: ${priceText})${specLine}${urlLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+}
+
 export function buildPurchaseActionCopy(
   productType?: string | null,
   rekberPartnerName?: string | null,
+  itemContext?: PurchaseItemContext | null,
 ): PurchaseActionCopy {
   const pType = (productType || 'physical') as PurchaseProductType;
   const { rekberTitle, rekberSubtitle } = resolveRekberCopy(rekberPartnerName);
+  const cleanPartner = String(rekberPartnerName || '').trim() || 'Rekber Syariah';
 
   if (pType === 'property') {
     return {
@@ -91,14 +279,137 @@ export function buildPurchaseActionCopy(
   }
 
   if (pType === 'automotive') {
+    const txLower = String(itemContext?.transaction_type || '').trim().toLowerCase();
+    const statusLower = String(itemContext?.conservation_status || '').trim().toLowerCase();
+
+    if (statusLower === 'terjual') {
+      return {
+        type: 'automotive',
+        shortLabel: 'Tanya Serupa',
+        fullLabel: 'Tanya Unit Serupa',
+        modalTitle: 'Unit Sudah Terjual',
+        modalSubtitle: 'Unit ini sudah terjual. Hubungi penjual untuk info stok atau unit serupa:',
+        badgeText: 'Sudah Terjual',
+        directActionTitle: 'Tanya Unit Serupa via WA',
+        directActionSubtitle: 'Cek rekomendasi & stok unit lain',
+        marketplaceTitle: '',
+        marketplaceSubtitle: () => '',
+        marketplaceSubmenuTitle: '',
+        marketplaceSubmenuSubtitle: () => '',
+        marketplaceSubmenuIntro: '',
+        rekberTitle,
+        rekberSubtitle,
+      };
+    }
+
+    if (statusLower === 'ter-booking' || statusLower === 'terbooking') {
+      return {
+        type: 'automotive',
+        shortLabel: 'Tanya Status',
+        fullLabel: 'Tanya Status Unit',
+        modalTitle: 'Unit Sedang Ter-Booking',
+        modalSubtitle: 'Unit ini sedang dalam proses booking. Hubungi penjual untuk info terbaru:',
+        badgeText: 'Ter-Booking',
+        directActionTitle: 'Tanya Status via WA',
+        directActionSubtitle: 'Cek status booking atau antre unit',
+        marketplaceTitle: '',
+        marketplaceSubtitle: () => '',
+        marketplaceSubmenuTitle: '',
+        marketplaceSubmenuSubtitle: () => '',
+        marketplaceSubmenuIntro: '',
+        rekberTitle,
+        rekberSubtitle,
+      };
+    }
+
+    if (statusLower === 'disewakan') {
+      return {
+        type: 'automotive',
+        shortLabel: 'Tanya Jadwal',
+        fullLabel: 'Tanya Jadwal Kosong',
+        modalTitle: 'Unit Sedang Disewakan',
+        modalSubtitle: 'Unit ini sedang dalam masa sewa. Cek jadwal kosong berikutnya:',
+        badgeText: 'Sedang Disewakan',
+        directActionTitle: 'Cek Jadwal via WA',
+        directActionSubtitle: 'Tanya tanggal kosong & unit alternatif',
+        marketplaceTitle: '',
+        marketplaceSubtitle: () => '',
+        marketplaceSubmenuTitle: '',
+        marketplaceSubmenuSubtitle: () => '',
+        marketplaceSubmenuIntro: '',
+        rekberTitle,
+        rekberSubtitle,
+      };
+    }
+
+    if (txLower.includes('sewa') || txLower.includes('rental')) {
+      return {
+        type: 'automotive',
+        shortLabel: 'Sewa Unit',
+        fullLabel: 'Sewa Sekarang',
+        modalTitle: 'Pilih Jalur Penyewaan',
+        modalSubtitle: 'Pilih jalur pemesanan sewa unit:',
+        badgeText: 'Sewa Otomotif',
+        directActionTitle: 'Sewa via WhatsApp',
+        directActionSubtitle: 'Tanya jadwal, syarat & tarif sewa',
+        marketplaceTitle: '',
+        marketplaceSubtitle: () => '',
+        marketplaceSubmenuTitle: '',
+        marketplaceSubmenuSubtitle: () => '',
+        marketplaceSubmenuIntro: '',
+        rekberTitle: `Sewa via ${cleanPartner}`,
+        rekberSubtitle,
+      };
+    }
+
+    if (txLower.includes('indent') || txLower.includes('pre-order')) {
+      return {
+        type: 'automotive',
+        shortLabel: 'Pesan Indent',
+        fullLabel: 'Pesan / Tanya Indent',
+        modalTitle: 'Pilih Jalur Pemesanan Indent',
+        modalSubtitle: 'Pilih jalur komunikasi pemesanan indent:',
+        badgeText: 'Indent / Pre-Order',
+        directActionTitle: 'Tanya Indent via WA',
+        directActionSubtitle: 'Cek estimasi tiba & ketentuan DP',
+        marketplaceTitle: '',
+        marketplaceSubtitle: () => '',
+        marketplaceSubmenuTitle: '',
+        marketplaceSubmenuSubtitle: () => '',
+        marketplaceSubmenuIntro: '',
+        rekberTitle: `Indent via ${cleanPartner}`,
+        rekberSubtitle,
+      };
+    }
+
+    if (txLower.includes('over kredit')) {
+      return {
+        type: 'automotive',
+        shortLabel: 'Over Kredit',
+        fullLabel: 'Tanya Over Kredit',
+        modalTitle: 'Pilih Jalur Over Kredit',
+        modalSubtitle: 'Pilih jalur komunikasi untuk proses over kredit:',
+        badgeText: 'Over Kredit',
+        directActionTitle: 'WA Langsung Penjual / Dealer',
+        directActionSubtitle: 'Tanya sisa tenor, cicilan & balik nama',
+        marketplaceTitle: '',
+        marketplaceSubtitle: () => '',
+        marketplaceSubmenuTitle: '',
+        marketplaceSubmenuSubtitle: () => '',
+        marketplaceSubmenuIntro: '',
+        rekberTitle,
+        rekberSubtitle,
+      };
+    }
+
     return {
       type: 'automotive',
-      shortLabel: 'WA Penjual',
-      fullLabel: 'WA Langsung Penjual',
+      shortLabel: 'Pesan / Tanya',
+      fullLabel: 'Pesan / Tanya Unit',
       modalTitle: 'Pilih Jalur Transaksi',
-      modalSubtitle: 'Pilih jalur komunikasi resmi:',
+      modalSubtitle: 'Pilih jalur komunikasi resmi dengan penjual/dealer:',
       badgeText: 'Listing Otomotif',
-      directActionTitle: 'WA Langsung Penjual',
+      directActionTitle: 'WA Langsung Penjual / Dealer',
       directActionSubtitle: 'Tanya unit, cek langsung & negosiasi',
       marketplaceTitle: '',
       marketplaceSubtitle: () => '',

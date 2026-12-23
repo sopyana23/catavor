@@ -40,7 +40,29 @@ describe('catalogCardHelpers', () => {
         product_type: 'service',
         attributes: { duration: '2 Jam', service_location: 'Online' },
       }),
-      'Durasi: 2 Jam \u2022 Online'
+      'Online \u2022 2 Jam'
+    );
+
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 31,
+        product_type: 'service',
+        attributes: {
+          service_hours: 'Siaga 24 Jam',
+          service_area: 'Jabodetabek & Tol',
+          service_location: 'Panggilan ke Lokasi Klien (On-Site)',
+        },
+      }),
+      'Siaga 24 Jam \u2022 Jabodetabek & Tol \u2022 Panggilan On-Site'
+    );
+
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 32,
+        product_type: 'service',
+        attributes: {},
+      }),
+      ''
     );
 
     assert.equal(
@@ -111,6 +133,20 @@ describe('catalogCardHelpers', () => {
         attributes: {},
       }),
       ''
+    );
+
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 91,
+        product_type: 'automotive',
+        attributes: {
+          transaction_type: 'Sewa / Rental',
+          year: 2023,
+          rental_scheme: 'Dengan Supir',
+          transmission: 'Otomatis (AT)',
+        },
+      }),
+      '2023 \u2022 Dengan Supir \u2022 Otomatis'
     );
   });
 

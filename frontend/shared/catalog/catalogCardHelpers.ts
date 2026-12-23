@@ -8,6 +8,7 @@ import {
   hydrateLegacyFaunaMeasurements,
   hydrateLegacyPlantSize,
 } from './measurementHelpers.ts';
+import { getServiceLocationCardLabel } from './serviceOptions.ts';
 
 export interface CatalogCardItemLike {
   id: number;
@@ -60,10 +61,17 @@ export function formatCatalogCardSpecLine(item: CatalogCardItemLike | null | und
 
   if (type === 'service') {
     const parts: string[] = [];
-    if (attrs.duration) parts.push(`Durasi: ${String(attrs.duration).trim()}`);
-    if (attrs.service_location) parts.push(String(attrs.service_location).trim());
-    if (parts.length === 0 && attrs.service_area) parts.push(String(attrs.service_area).trim());
-    return parts.join(' \u2022 ');
+    const hours = String(attrs.service_hours || '').trim();
+    const area = String(attrs.service_area || attrs.service_coverage || '').trim();
+    const loc = getServiceLocationCardLabel(attrs.service_location);
+    const dur = String(attrs.duration || '').trim();
+    const resp = String(attrs.response_time || '').trim();
+    if (hours) parts.push(hours);
+    if (area) parts.push(area);
+    if (loc) parts.push(loc);
+    if (parts.length < 3 && dur) parts.push(dur);
+    if (parts.length < 3 && resp) parts.push(resp);
+    return parts.filter(Boolean).slice(0, 3).join(' \u2022 ');
   }
 
   if (type === 'food') {
@@ -98,10 +106,15 @@ export function formatCatalogCardSpecLine(item: CatalogCardItemLike | null | und
     const fuel = String(attrs.fuel_type || '').split(' (')[0].trim();
     const cond = String(attrs.vehicle_condition || '').split(' (')[0].trim();
     const tx = String(attrs.transaction_type || '').trim();
+    const rentalScheme = String(attrs.rental_scheme || '').split(' (')[0].trim();
+    const isRental = tx.toLowerCase().includes('sewa');
     if (yr) parts.push(yr);
-    if (km) parts.push(km);
+    if (isRental && rentalScheme) parts.push(rentalScheme);
+    if (km && !isRental) parts.push(km);
     if (trans) parts.push(trans);
+    if (parts.length < 3 && km && isRental) parts.push(km);
     if (parts.length < 3 && fuel) parts.push(fuel);
+    if (parts.length < 3 && rentalScheme && !parts.includes(rentalScheme)) parts.push(rentalScheme);
     if (parts.length < 3 && cond) parts.push(cond);
     if (parts.length < 3 && tx) parts.push(tx);
     return parts.filter(Boolean).slice(0, 3).join(' \u2022 ');

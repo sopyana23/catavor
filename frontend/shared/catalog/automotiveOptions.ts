@@ -59,6 +59,22 @@ export const AUTOMOTIVE_BPKB_OPTIONS = [
   'Tidak Ada',
 ] as const;
 
+export const AUTOMOTIVE_PRICE_UNIT_OPTIONS = [
+  'Per Jam',
+  'Per 12 Jam',
+  'Per Hari',
+  'Per Minggu',
+  'Per Bulan',
+  'Mulai Dari',
+] as const;
+
+export const AUTOMOTIVE_RENTAL_SCHEME_OPTIONS = [
+  'Lepas Kunci',
+  'Dengan Supir',
+  'All-In (Supir + BBM)',
+  'Fleksibel (Lepas Kunci / Dengan Supir)',
+] as const;
+
 export const AUTOMOTIVE_DEFAULT_CATEGORIES = [
   'Mobil Bekas',
   'Mobil Baru',

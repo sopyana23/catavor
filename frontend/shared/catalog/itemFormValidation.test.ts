@@ -162,3 +162,33 @@ test('validateCatalogItemForm treats automotive specs as optional while validati
   assert.ok(badAuto.errors.attr_mileage_km);
   assert.ok(badAuto.errors.attr_engine_cc);
 });
+
+test('validateCatalogItemForm treats global service fields as optional while keeping description required', () => {
+  const minimalService = validateCatalogItemForm({
+    productType: 'service',
+    name: 'Towing & Derek Darurat 24 Jam',
+    category: 'Transportasi, Towing & Logistik',
+    price: 350000,
+    isFreePrice: false,
+    conservationStatus: 'Buka Jadwal',
+    photoCount: 1,
+    description: '<p>Siaga 24 jam seluruh Jabodetabek dan tol.</p>',
+    attributes: {},
+  });
+  assert.equal(minimalService.valid, true);
+  assert.deepEqual(minimalService.errors, {});
+
+  const missingDesc = validateCatalogItemForm({
+    productType: 'service',
+    name: 'Jasa Konsultasi Awal',
+    category: 'Konsultasi & Jasa Ahli',
+    price: 150000,
+    isFreePrice: false,
+    conservationStatus: 'Tersedia',
+    photoCount: 1,
+    description: '<p><br></p>',
+    attributes: { service_location: 'Online / Jarak Jauh' },
+  });
+  assert.equal(missingDesc.valid, false);
+  assert.ok(missingDesc.errors.description);
+});

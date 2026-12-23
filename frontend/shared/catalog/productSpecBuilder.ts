@@ -21,6 +21,7 @@ import {
   hydrateLegacyPlantSize,
   isMeaningfulSpecValue,
 } from './measurementHelpers.ts';
+import { getServiceLocationDisplayLabel } from './serviceOptions.ts';
 
 export interface ProductSpecHighlight {
   key: string;
@@ -219,9 +220,14 @@ export function buildProductSpecifications(item: any): BuiltProductSpecification
     const warrantyInfo = String(attrs.warranty_info || detailed.warranty_info || '').trim();
     const creditInfo = String(attrs.credit_info || '').trim();
     const facilities = String(attrs.facilities || '').trim();
+    const priceUnit = String(attrs.price_unit || '').trim();
+    const rentalScheme = String(attrs.rental_scheme || '').trim();
 
     // Only meaningful values are pushed; empty optional fields stay completely hidden.
     pushHighlight(highlights, 'year', 'Tahun', yearDisplay, true);
+    if (txType.toLowerCase().includes('sewa') && rentalScheme) {
+      pushHighlight(highlights, 'rental_scheme', 'Skema Sewa', rentalScheme.split(' (')[0], false);
+    }
     pushHighlight(highlights, 'mileage_km', 'Kilometer', mileageDisplay, false);
     pushHighlight(highlights, 'transmission', 'Transmisi', transmission.split(' (')[0], false);
     if (fuelType) {
@@ -235,6 +241,8 @@ export function buildProductSpecifications(item: any): BuiltProductSpecification
 
     pushRow(rows, 'vehicle_type', 'Jenis Kendaraan / Unit', vehicleType, true);
     pushRow(rows, 'transaction_type', 'Tipe Transaksi', txType);
+    pushRow(rows, 'rental_scheme', 'Skema Sewa', rentalScheme);
+    pushRow(rows, 'price_unit', 'Satuan Harga', priceUnit);
     pushRow(rows, 'vehicle_condition', 'Kondisi Unit', condition);
     pushRow(rows, 'brand', 'Merek / Brand', brand);
     pushRow(rows, 'model_name', 'Model / Seri', modelName);
@@ -321,18 +329,33 @@ export function buildProductSpecifications(item: any): BuiltProductSpecification
 
   if (pType === 'service') {
     const duration = String(attrs.duration || '').trim();
-    const location = String(attrs.service_location || '').trim();
+    const location = getServiceLocationDisplayLabel(attrs.service_location);
     const area = String(attrs.service_area || attrs.service_coverage || '').trim();
+    const priceUnit = String(attrs.price_unit || '').trim();
+    const serviceHours = String(attrs.service_hours || '').trim();
+    const responseTime = String(attrs.response_time || '').trim();
+    const serviceNotes = String(attrs.service_notes || '').trim();
+    const warrantyInfo = String(attrs.warranty_info || detailed.warranty_info || '').trim();
 
-    pushHighlight(highlights, 'duration', 'Durasi', duration, true);
-    pushHighlight(highlights, 'location', 'Metode', location, false);
+    pushHighlight(highlights, 'location', 'Metode', location ? location.split(' (')[0] : '', true);
     pushHighlight(highlights, 'area', 'Jangkauan', area, false);
+    pushHighlight(highlights, 'service_hours', 'Jam Layanan', serviceHours, false);
+    if (duration) {
+      pushHighlight(highlights, 'duration', 'Estimasi Durasi', duration, false);
+    } else {
+      pushHighlight(highlights, 'response_time', 'Estimasi Respon', responseTime, false);
+    }
 
     pushRow(rows, 'category', 'Kategori Bidang Jasa', item.class);
     pushRow(rows, 'status', 'Status Ketersediaan', statusText);
-    pushRow(rows, 'duration', 'Durasi Pengerjaan', duration, true);
-    pushRow(rows, 'location', 'Metode Layanan', location);
+    pushRow(rows, 'location', 'Metode Layanan', location, true);
     pushRow(rows, 'area', 'Area Jangkauan', area);
+    pushRow(rows, 'duration', 'Estimasi Durasi / Waktu Layanan', duration);
+    pushRow(rows, 'service_hours', 'Jam Layanan / Ketersediaan', serviceHours);
+    pushRow(rows, 'response_time', 'Estimasi Respon / Tiba', responseTime);
+    pushRow(rows, 'price_unit', 'Satuan Tarif', priceUnit);
+    pushRow(rows, 'service_notes', 'Ketentuan Singkat', serviceNotes);
+    pushRow(rows, 'warranty_info', 'Garansi / Jaminan Layanan', warrantyInfo);
     if (maxOrderVal) pushRow(rows, 'max_order', 'Maksimal Pemesanan', `${maxOrderVal} ${unit}`);
 
     return { sectionTitle: 'Spesifikasi Layanan', highlights, rows };

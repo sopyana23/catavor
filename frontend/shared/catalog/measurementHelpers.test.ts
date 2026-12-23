@@ -10,6 +10,7 @@ import {
   finalizeMeasuredValue,
   formatFileSizeDisplay,
   formatMeasuredValue,
+  formatPriceWithUnit,
   formatPhysicalDimensionsDisplay,
   formatPhysicalWeightDisplay,
   formatPropertyAreaDisplay,
@@ -116,5 +117,16 @@ describe('measurementHelpers', () => {
     assert.equal(formatStorageTempDisplay('Chiller (2Â°C - 8Â°C)'), 'Dingin (Chiller 2\u20138\u00B0C)');
     assert.equal(formatFileSizeDisplay('15'), '15 MB');
     assert.equal(formatFileSizeDisplay('1.2 gb'), '1.2 GB');
+  });
+
+  it('formats prices with optional unit labels and keeps Gratis and plain prices clean', () => {
+    assert.match(formatPriceWithUnit(450000, 'Per Hari'), /^Rp\s*450\.000 \/ hari$/);
+    assert.match(formatPriceWithUnit(350000, 'Mulai Dari'), /^Mulai dari Rp\s*350\.000$/);
+    assert.match(formatPriceWithUnit(300000, 'Per 12 Jam'), /^Rp\s*300\.000 \/ 12 jam$/);
+    assert.match(formatPriceWithUnit(195000000, ''), /^Rp\s*195\.000\.000$/);
+    assert.equal(formatPriceWithUnit(0, 'Per Hari'), 'Gratis');
+    assert.equal(formatPriceWithUnit('Rp 450.000', 'Per Km'), 'Rp 450.000 / km');
+    assert.equal(formatPriceWithUnit('Rp 450.000', 'Mulai Dari'), 'Mulai dari Rp 450.000');
+    assert.equal(formatPriceWithUnit('Gratis', 'Per Sesi'), 'Gratis');
   });
 });

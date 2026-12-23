@@ -5,6 +5,7 @@ import {
   getCatalogStatusBadgeBg,
   type CatalogCardItemLike,
 } from './catalogCardHelpers';
+import { formatPriceWithUnit } from './measurementHelpers';
 import {
   isProductFeatured,
   resolvePrimaryImageFocus,
@@ -212,7 +213,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
               <span className="catavor-product-card__price-label">Harga</span>
             )}
             <span className="catavor-product-card__price">
-              {formatPrice(Number(item.price || 0))}
+              {formatPriceWithUnit(Number(item.price || 0), item.attributes?.price_unit, formatPrice)}
             </span>
           </div>
 

@@ -574,3 +574,84 @@ export function formatYearDisplay(raw: unknown): string {
   const match = str.match(/\b(19\d{2}|20\d{2}|21\d{2})\b/);
   return match ? match[1] : str;
 }
+
+/**
+ * Formats a catalog price together with an optional unit/prefix label (`price_unit`).
+ * Examples:
+ * - (450000, "Per Hari") -> "Rp 450.000 / hari"
+ * - (350000, "Mulai Dari") -> "Mulai dari Rp 350.000"
+ * - (195000000, "") -> "Rp 195.000.000"
+ * - (0, "Per Hari") -> "Gratis"
+ */
+export function formatPriceWithUnit(
+  priceOrFormatted: number | string | null | undefined,
+  priceUnit?: string | null,
+  baseFormatter?: (val: number) => string
+): string {
+  let baseText = '';
+  let isFree = false;
+
+  if (typeof priceOrFormatted === 'number') {
+    if (!Number.isFinite(priceOrFormatted) || priceOrFormatted <= 0) {
+      baseText = 'Gratis';
+      isFree = true;
+    } else if (baseFormatter) {
+      baseText = baseFormatter(priceOrFormatted);
+    } else {
+      baseText = new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+      }).format(priceOrFormatted);
+    }
+  } else {
+    const rawStr = String(priceOrFormatted ?? '').trim();
+    if (!rawStr || /^gratis$/i.test(rawStr)) {
+      baseText = 'Gratis';
+      isFree = true;
+    } else if (/^rp/i.test(rawStr)) {
+      const digits = parseInt(rawStr.replace(/\D/g, ''), 10);
+      if (digits === 0) {
+        baseText = 'Gratis';
+        isFree = true;
+      } else {
+        baseText = rawStr;
+      }
+    } else {
+      const num = parseFloat(rawStr);
+      if (Number.isFinite(num)) {
+        if (num <= 0) {
+          baseText = 'Gratis';
+          isFree = true;
+        } else if (baseFormatter) {
+          baseText = baseFormatter(num);
+        } else {
+          baseText = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+          }).format(num);
+        }
+      } else {
+        baseText = rawStr;
+      }
+    }
+  }
+
+  if (isFree) return 'Gratis';
+
+  const unit = String(priceUnit ?? '').trim();
+  if (!unit || !isMeaningfulSpecValue(unit)) return baseText;
+
+  if (/^mulai\s+dari$/i.test(unit)) {
+    return `Mulai dari ${baseText}`;
+  }
+
+  const perMatch = unit.match(/^per\s+(.+)$/i);
+  if (perMatch) {
+    const suffix = perMatch[1].trim().toLowerCase();
+    return suffix ? `${baseText} / ${suffix}` : baseText;
+  }
+
+  return `${baseText} / ${unit.toLowerCase()}`;
+}

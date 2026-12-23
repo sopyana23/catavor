@@ -177,4 +177,87 @@ describe('buildProductSpecifications', () => {
     assert.ok(full.rows.some((r) => r.key === 'engine_cc' && r.value === '1.496 cc'));
     assert.ok(!full.rows.some((r) => r.key === 'battery_kwh'));
   });
+
+  it('builds global service specs (towing 24h, minimal service, legacy location) and automotive rental fields', () => {
+    const towing = buildProductSpecifications({
+      id: 101,
+      product_type: 'service',
+      class: 'Transportasi, Towing & Logistik',
+      conservation_status: 'Buka Jadwal',
+      attributes: {
+        service_location: 'Panggilan ke Lokasi Klien (On-Site)',
+        service_hours: 'Siaga 24 Jam',
+        service_area: 'Jabodetabek & Tol',
+        response_time: '±30–45 Menit',
+        price_unit: 'Mulai Dari',
+        service_notes: 'Tarif dasar dalam kota',
+        warranty_info: 'Asuransi muatan selama angkut',
+      },
+    });
+    assert.deepEqual(
+      towing.highlights.map((h) => [h.label, h.value]),
+      [
+        ['Metode', 'Panggilan ke Lokasi Klien'],
+        ['Jangkauan', 'Jabodetabek & Tol'],
+        ['Jam Layanan', 'Siaga 24 Jam'],
+        ['Estimasi Respon', '±30–45 Menit'],
+      ]
+    );
+    const towingMap = Object.fromEntries(towing.rows.map((r) => [r.key, r.value]));
+    assert.equal(towingMap.price_unit, 'Mulai Dari');
+    assert.equal(towingMap.service_notes, 'Tarif dasar dalam kota');
+    assert.equal(towingMap.warranty_info, 'Asuransi muatan selama angkut');
+    assert.equal(towingMap.duration, undefined);
+
+    const minimalService = buildProductSpecifications({
+      id: 102,
+      product_type: 'service',
+      class: 'Konsultasi & Jasa Ahli',
+      attributes: {},
+    });
+    assert.deepEqual(minimalService.highlights, []);
+    const minMap = Object.fromEntries(minimalService.rows.map((r) => [r.key, r.value]));
+    assert.equal(minMap.location, undefined);
+    assert.equal(minMap.area, undefined);
+    assert.equal(minMap.duration, undefined);
+    assert.equal(minMap.service_hours, undefined);
+    assert.equal(minMap.response_time, undefined);
+    assert.equal(minMap.price_unit, undefined);
+    assert.equal(minMap.service_notes, undefined);
+    assert.equal(minMap.warranty_info, undefined);
+
+    const legacyService = buildProductSpecifications({
+      id: 103,
+      product_type: 'service',
+      class: 'Perawatan & Grooming',
+      attributes: { service_location: 'Home Visit (Ke Rumah)', duration: '2 Jam' },
+    });
+    const legacyMap = Object.fromEntries(legacyService.rows.map((r) => [r.key, r.value]));
+    assert.equal(legacyMap.location, 'Home Visit (Ke Rumah)');
+    assert.equal(legacyMap.duration, '2 Jam');
+
+    const rentalAuto = buildProductSpecifications({
+      id: 104,
+      product_type: 'automotive',
+      class: 'Mobil Bekas',
+      attributes: {
+        transaction_type: 'Sewa / Rental',
+        year: 2023,
+        transmission: 'Otomatis (AT)',
+        price_unit: 'Per Hari',
+        rental_scheme: 'Dengan Supir',
+      },
+    });
+    assert.deepEqual(
+      rentalAuto.highlights.map((h) => [h.label, h.value]),
+      [
+        ['Tahun', '2023'],
+        ['Skema Sewa', 'Dengan Supir'],
+        ['Transmisi', 'Otomatis'],
+      ]
+    );
+    const rentalMap = Object.fromEntries(rentalAuto.rows.map((r) => [r.key, r.value]));
+    assert.equal(rentalMap.price_unit, 'Per Hari');
+    assert.equal(rentalMap.rental_scheme, 'Dengan Supir');
+  });
 });

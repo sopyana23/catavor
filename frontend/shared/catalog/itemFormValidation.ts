@@ -201,15 +201,9 @@ export function validateCatalogItemForm(input: CatalogItemValidationInput): Cata
       setErr('diet', 'Makanan atau diet wajib diisi.');
     }
   } else if (pType === 'service') {
-    if (!isNonEmptyText(attrs.duration)) {
-      setErr('attr_duration', 'Durasi layanan wajib diisi.');
-    }
-    if (!isNonEmptyText(attrs.service_location)) {
-      setErr('attr_service_location', 'Metode layanan wajib dipilih.');
-    }
-    if (!isNonEmptyText(attrs.service_area)) {
-      setErr('attr_service_area', 'Area jangkauan layanan wajib diisi.');
-    }
+    // Global service attributes (duration, service_location, service_area, price_unit,
+    // service_hours, response_time, service_notes, warranty_info) are optional so flexible
+    // services (towing, emergency, consulting, custom quotes) can describe details in description.
   } else if (pType === 'property') {
     if (!isNonEmptyText(attrs.transaction_type)) {
       setErr('attr_transaction_type', 'Tipe transaksi properti wajib dipilih.');
