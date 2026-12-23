@@ -3,6 +3,7 @@ import { COOKIE_SESSION_MARKER } from '../../../shared/auth/cookieSession';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
+import { SERVICE_AVAILABILITY_OPTIONS } from '../../../shared/catalog/serviceOptions';
 import {
   buildPurchaseActionCopy,
   formatMarketplacePlatformPreview,
@@ -1105,12 +1106,7 @@ export function getAvailabilityStatusOptions(productType: ItemCategoryType = 'ph
         { value: 'Musiman', label: 'Musiman (Seasonal Menu)', desc: 'Menu khusus periode / musim tertentu' }
       ];
     case 'service':
-      return [
-        { value: 'Buka Jadwal', label: 'Buka Jadwal (Tersedia)', desc: 'Menerima order & booking jadwal baru' },
-        { value: 'Slot Penuh', label: 'Slot Penuh (Full Booked)', desc: 'Antrean pengerjaan penuh sementara' },
-        { value: 'Pre-Order', label: 'Pre-Order (Jadwal Mendatang)', desc: 'Booking untuk minggu / bulan depan' },
-        { value: 'Tutup Sementara', label: 'Tutup Sementara (Off Duty)', desc: 'Layanan sedang libur / cuti sementara' }
-      ];
+      return SERVICE_AVAILABILITY_OPTIONS.map((opt) => ({ ...opt }));
     case 'digital':
       return [
         { value: 'Tersedia', label: 'Tersedia (Instan Download)', desc: 'Link unduh / lisensi langsung dikirim' },

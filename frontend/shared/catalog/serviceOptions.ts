@@ -123,3 +123,19 @@ export const SERVICE_DEFAULT_CATEGORIES = [
   'Rental & Sewa',
   'Lainnya',
 ] as const;
+
+export interface ServiceAvailabilityOption {
+  value: string;
+  label: string;
+  desc: string;
+}
+
+export const SERVICE_AVAILABILITY_OPTIONS: readonly ServiceAvailabilityOption[] = [
+  { value: 'Buka Jadwal', label: 'Buka Jadwal (Tersedia)', desc: 'Menerima order & booking jadwal baru' },
+  { value: 'Ready Stock', label: 'Ready Stock (Unit Siap Sewa)', desc: 'Barang/unit tersedia dan siap dipakai atau disewa' },
+  { value: 'Sedang Disewa', label: 'Sedang Disewa (Rented)', desc: 'Barang/unit sedang dalam masa sewa aktif' },
+  { value: 'Ter-Booking', label: 'Ter-Booking (DP / Hold)', desc: 'Jadwal atau unit sudah dipesan dengan tanda jadi' },
+  { value: 'Slot Penuh', label: 'Slot Penuh (Full Booked)', desc: 'Antrean pengerjaan penuh sementara' },
+  { value: 'Pre-Order', label: 'Pre-Order (Jadwal Mendatang)', desc: 'Booking untuk minggu / bulan depan' },
+  { value: 'Tutup Sementara', label: 'Tutup Sementara (Off Duty)', desc: 'Layanan sedang libur / unit dalam perawatan' },
+] as const;

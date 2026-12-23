@@ -274,7 +274,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       { id: 'plant', name: 'Tanaman', icon: Sprout, color: '#047857', textColor: 'var(--status-success-text, #065f46)' },
                       { id: 'fauna', name: 'Hewan', icon: PawPrint, color: '#be123c', textColor: 'var(--status-danger-text, #b91c1c)' },
                       { id: 'property', name: 'Properti', icon: Building2, color: '#0369a1', textColor: 'var(--status-info-text, #0369a1)' },
-                      { id: 'automotive', name: 'Otomotif', icon: Car, color: '#2563eb', textColor: '#1d4ed8' }
+                      { id: 'automotive', name: 'Otomotif', icon: Car, color: 'var(--status-info-text, #1d4ed8)', textColor: 'var(--status-info-text, #1d4ed8)' }
                     ].map((cat) => {
                       const CatIcon = cat.icon;
                       const isSelected = crudForm.product_type === cat.id;

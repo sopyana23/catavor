@@ -134,9 +134,10 @@
   gap: 0.28rem;
   padding: 0.18rem 0.52rem;
   border-radius: 6px;
+  background-color: var(--primary-strong, var(--primary, #2563eb));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -150,6 +151,16 @@
   text-overflow: clip;
 }
 
+.catavor-product-card__status-pill[data-status-tone="pending"] {
+  background-color: color-mix(in srgb, var(--primary-strong, var(--primary, #2563eb)) 70%, var(--text-primary, #0f172a) 30%);
+  color: var(--on-primary, #ffffff);
+}
+
+.catavor-product-card__status-pill[data-status-tone="muted"] {
+  background-color: color-mix(in srgb, var(--text-primary, #0f172a) 88%, transparent);
+  color: var(--bg-card, #ffffff);
+}
+
 .catavor-product-card__status-text {
   min-inline-size: 0;
   white-space: normal;
@@ -161,7 +172,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: #ffffff;
+  background-color: currentColor;
   flex-shrink: 0;
 }
 

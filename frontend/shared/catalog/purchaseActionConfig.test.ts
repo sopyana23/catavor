@@ -142,6 +142,16 @@ test('automotive action copy, WA message, and rekber opt-in adapt cleanly to tra
     'Rp 195.000.000',
   );
   assert.match(bookedMsg, /Ter-Booking/);
+
+  // Service rental statuses (Sedang Disewa & Ter-Booking)
+  const svcRented = buildPurchaseActionCopy('service', 'Rekber Syariah', { conservation_status: 'Sedang Disewa' });
+  assert.equal(svcRented.fullLabel, 'Tanya Jadwal Kosong');
+  assert.equal(svcRented.modalTitle, 'Unit Sedang Disewa');
+  const svcBooked = buildPurchaseActionCopy('service', 'Rekber Syariah', { conservation_status: 'Ter-Booking' });
+  assert.equal(svcBooked.fullLabel, 'Tanya Status Jadwal');
+  assert.equal(svcBooked.modalTitle, 'Jadwal / Unit Ter-Booking');
+  const svcReady = buildPurchaseActionCopy('service', 'Rekber Syariah', { conservation_status: 'Ready Stock' });
+  assert.equal(svcReady.fullLabel, 'Pesan Layanan');
 });
 
 test('resolvePurchaseChannelState bypasses modal when exactly 1 channel exists across all 8 catalog types', () => {

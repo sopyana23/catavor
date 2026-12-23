@@ -2,7 +2,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatCatalogCardSpecLine,
+  getCatalogDetailStatusTone,
   getCatalogStatusBadgeBg,
+  getCatalogStatusBadgeTone,
 } from './catalogCardHelpers.ts';
 
 describe('catalogCardHelpers', () => {
@@ -150,30 +152,36 @@ describe('catalogCardHelpers', () => {
     );
   });
 
-  it('maps operational status badge tones with >= 4.5:1 WCAG AA contrast against white text and omits Tersedia', () => {
+  it('maps operational status badges to dynamic theme tokens and semantic tones without hardcoded palette overrides', () => {
+    assert.equal(getCatalogStatusBadgeTone(''), null);
+    assert.equal(getCatalogStatusBadgeTone('Tersedia'), null);
+    assert.equal(getCatalogStatusBadgeTone('Ready Stock'), 'accent');
+    assert.equal(getCatalogStatusBadgeTone('Buka Jadwal'), 'accent');
+    assert.equal(getCatalogStatusBadgeTone('Stok Terbatas'), 'accent');
+    assert.equal(getCatalogStatusBadgeTone('Pre-Order'), 'pending');
+    assert.equal(getCatalogStatusBadgeTone('Sedang Disewa'), 'pending');
+    assert.equal(getCatalogStatusBadgeTone('Disewakan'), 'pending');
+    assert.equal(getCatalogStatusBadgeTone('Ter-Booking'), 'pending');
+    assert.equal(getCatalogStatusBadgeTone('Habis Terjual'), 'muted');
+    assert.equal(getCatalogStatusBadgeTone('Terjual'), 'muted');
+    assert.equal(getCatalogStatusBadgeTone('Slot Penuh'), 'muted');
+    assert.equal(getCatalogStatusBadgeTone('Tutup Sementara'), 'muted');
+
+    assert.equal(getCatalogDetailStatusTone('Ready Stock'), 'accent');
+    assert.equal(getCatalogDetailStatusTone('Buka Jadwal'), 'accent');
+    assert.equal(getCatalogDetailStatusTone('Pre-Order'), 'accent');
+    assert.equal(getCatalogDetailStatusTone('Sedang Disewa'), 'muted');
+    assert.equal(getCatalogDetailStatusTone('Disewakan'), 'muted');
+    assert.equal(getCatalogDetailStatusTone('Ter-Booking'), 'muted');
+    assert.equal(getCatalogDetailStatusTone('Slot Penuh'), 'muted');
+    assert.equal(getCatalogDetailStatusTone('Tutup Sementara'), 'muted');
+    assert.equal(getCatalogDetailStatusTone('Terjual'), 'muted');
+
     assert.equal(getCatalogStatusBadgeBg(''), null);
     assert.equal(getCatalogStatusBadgeBg('Tersedia'), null);
-    assert.equal(getCatalogStatusBadgeBg('Habis Terjual'), 'rgba(185, 28, 28, 0.94)');
-    assert.equal(getCatalogStatusBadgeBg('Pre-Order'), 'rgba(146, 64, 14, 0.94)');
-    assert.equal(getCatalogStatusBadgeBg('Buka Jadwal'), 'rgba(109, 40, 217, 0.94)');
-    assert.equal(getCatalogStatusBadgeBg('Stok Terbatas'), 'rgba(29, 78, 216, 0.94)');
-
-    const parseRgb = (rgba: string) => {
-      const m = rgba.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-      assert.ok(m, `invalid rgba: ${rgba}`);
-      return [Number(m[1]), Number(m[2]), Number(m[3])];
-    };
-    const lum = ([r, g, b]: number[]) => {
-      const [rl, gl, bl] = [r, g, b].map((v) => {
-        const n = v / 255;
-        return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
-      });
-      return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
-    };
-    for (const status of ['Habis Terjual', 'Pre-Order', 'Buka Jadwal', 'Stok Terbatas']) {
+    for (const status of ['Habis Terjual', 'Pre-Order', 'Buka Jadwal', 'Ready Stock', 'Sedang Disewa', 'Slot Penuh', 'Tutup Sementara', 'Stok Terbatas', 'Terjual', 'Disewakan', 'Ter-Booking']) {
       const bg = getCatalogStatusBadgeBg(status)!;
-      const ratio = (1 + 0.05) / (lum(parseRgb(bg)) + 0.05);
-      assert.ok(ratio >= 4.5, `${status} overlay badge contrast ${ratio.toFixed(2)} < 4.5:1`);
+      assert.match(bg, /var\(--(primary-strong|text-primary)/, `${status} must use dynamic theme CSS variables, got ${bg}`);
     }
   });
 });

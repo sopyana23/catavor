@@ -153,17 +153,44 @@ export function formatCatalogCardSpecLine(item: CatalogCardItemLike | null | und
   return parts.filter(Boolean).join(' \u2022 ');
 }
 
+export type CatalogStatusBadgeTone = 'accent' | 'pending' | 'muted';
+
+const UNAVAILABLE_STATUS_RE = /habis|sold|tidak tersedia|terjual|slot penuh|tutup sementara/i;
+const HOLD_STATUS_RE = /pre-order|sedang disewa|disewakan|ter-booking|terbooking|musiman/i;
+const DETAIL_MUTED_STATUS_RE = /habis|sold|tidak tersedia|terjual|disewakan|sedang disewa|slot penuh|tutup sementara|ter-booking|terbooking/i;
+
 /**
- * Returns the calibrated translucent badge background color for non-default
- * operational statuses, or null when status is empty or 'Tersedia'.
+ * Maps operational status strings to theme-harmonized semantic tones so
+ * storefront card pills always follow the merchant's selected dynamic theme.
+ * Returns null when status is empty or 'Tersedia'.
  */
-export function getCatalogStatusBadgeBg(status?: string | null): string | null {
+export function getCatalogStatusBadgeTone(status?: string | null): CatalogStatusBadgeTone | null {
   const normalized = (status || '').trim();
   if (!normalized || normalized === 'Tersedia') {
     return null;
   }
-  if (normalized === 'Habis Terjual') return 'rgba(185, 28, 28, 0.94)';
-  if (normalized === 'Pre-Order') return 'rgba(146, 64, 14, 0.94)';
-  if (normalized === 'Buka Jadwal') return 'rgba(109, 40, 217, 0.94)';
-  return 'rgba(29, 78, 216, 0.94)';
+  if (UNAVAILABLE_STATUS_RE.test(normalized)) return 'muted';
+  if (HOLD_STATUS_RE.test(normalized)) return 'pending';
+  return 'accent';
+}
+
+/**
+ * Maps item status strings to detail-page tag tones ('muted' | 'accent').
+ */
+export function getCatalogDetailStatusTone(status?: string | null): 'muted' | 'accent' {
+  const normalized = (status || '').trim();
+  if (!normalized) return 'accent';
+  return DETAIL_MUTED_STATUS_RE.test(normalized) ? 'muted' : 'accent';
+}
+
+/**
+ * Returns a theme-aware CSS background expression for non-default operational
+ * statuses, or null when status is empty or 'Tersedia'.
+ */
+export function getCatalogStatusBadgeBg(status?: string | null): string | null {
+  const tone = getCatalogStatusBadgeTone(status);
+  if (!tone) return null;
+  if (tone === 'muted') return 'color-mix(in srgb, var(--text-primary, #0f172a) 88%, transparent)';
+  if (tone === 'pending') return 'color-mix(in srgb, var(--primary-strong, var(--primary, #2563eb)) 70%, var(--text-primary, #0f172a) 30%)';
+  return 'var(--primary-strong, var(--primary, #2563eb))';
 }

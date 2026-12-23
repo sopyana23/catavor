@@ -35,7 +35,7 @@ export const MASTER_CATEGORY_DEFINITIONS: Array<{ id: ItemCategoryType; label: s
   { id: 'plant', label: 'Tanaman & Bibit', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam', icon: Sprout, color: 'var(--status-success-text, #065f46)' },
   { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup', icon: PawPrint, color: 'var(--status-danger-text, #b91c1c)' },
   { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa', icon: Building2, color: 'var(--status-info-text, #0369a1)' },
-  { id: 'automotive', label: 'Otomotif', desc: 'Mobil, motor, EV, kendaraan niaga, alat berat, dan unit otomotif lainnya', icon: Car, color: '#2563eb' }
+  { id: 'automotive', label: 'Otomotif', desc: 'Mobil, motor, EV, kendaraan niaga, alat berat, dan unit otomotif lainnya', icon: Car, color: 'var(--status-info-text, #1d4ed8)' }
 ];
 
 export interface CatalogTypeOption {

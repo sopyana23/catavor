@@ -25,6 +25,7 @@ import {
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
+import { getCatalogDetailStatusTone } from '../../../shared/catalog/catalogCardHelpers';
 import { formatPriceWithUnit } from '../../../shared/catalog/measurementHelpers';
 import { isItemRekberOptInEnabled, resolvePurchaseChannelState } from '../../../shared/catalog/purchaseActionConfig';
 import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
@@ -926,7 +927,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   {selectedFauna.conservation_status && (
                     <span
                       className="catavor-detail-tag catavor-detail-status-badge"
-                      data-tag-tone={/habis|sold|tidak tersedia/i.test(selectedFauna.conservation_status) ? 'muted' : 'accent'}
+                      data-tag-tone={getCatalogDetailStatusTone(selectedFauna.conservation_status)}
                     >
                       <span className="catavor-detail-tag__dot" aria-hidden="true" />
                       {selectedFauna.conservation_status}

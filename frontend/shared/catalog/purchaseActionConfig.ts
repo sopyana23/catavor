@@ -183,12 +183,19 @@ export function buildDirectWAMessageForItem(params: {
   }
   if (pType === 'service') {
     const sa = item?.attributes || {};
+    const statusLower = String(item?.conservation_status || sa.conservation_status || '').trim().toLowerCase();
     const sParts = [
       sa.service_hours ? String(sa.service_hours) : '',
       sa.service_area ? String(sa.service_area) : '',
       sa.service_location ? String(sa.service_location) : '',
     ].filter(Boolean);
     const sInfo = sParts.length > 0 ? `\nInfo layanan: ${sParts.join(' \u2022 ')}` : '';
+    if (statusLower === 'sedang disewa') {
+      return `Halo *${storeTitle}*, saya tertarik menyewa unit/layanan berikut (saat ini berstatus *Sedang Disewa*):\n*${item?.name}* (Tarif: ${priceText})${sInfo}${urlLine}\n\nMohon info jadwal kosong berikutnya atau unit alternatif yang tersedia. Terima kasih.`;
+    }
+    if (statusLower === 'ter-booking' || statusLower === 'terbooking') {
+      return `Halo *${storeTitle}*, saya tertarik dengan layanan/unit yang saat ini berstatus *Ter-Booking*:\n*${item?.name}* (Tarif: ${priceText})${sInfo}${urlLine}\n\nMohon info ketersediaan jadwal berikutnya atau opsi daftar tunggu. Terima kasih.`;
+    }
     return `Halo *${storeTitle}*, saya tertarik untuk berkonsultasi & memesan layanan jasa berikut:\n*${item?.name}* (Tarif: ${priceText})${sInfo}${urlLine}\n\nBerikut ringkasan kebutuhan / kendala saya: [...]\nMohon info mengenai estimasi biaya dan ketersediaan jadwal. Terima kasih.`;
   }
   if (pType === 'food') {
@@ -442,6 +449,45 @@ export function buildPurchaseActionCopy(
   }
 
   if (pType === 'service') {
+    const statusLower = String(itemContext?.conservation_status || '').trim().toLowerCase();
+    if (statusLower === 'sedang disewa') {
+      return {
+        type: 'service',
+        shortLabel: 'Tanya Jadwal',
+        fullLabel: 'Tanya Jadwal Kosong',
+        modalTitle: 'Unit Sedang Disewa',
+        modalSubtitle: 'Unit sedang dalam masa sewa. Hubungi penyedia untuk jadwal berikutnya atau alternatif:',
+        badgeText: 'Sedang Disewa',
+        directActionTitle: 'Tanya Jadwal via WA',
+        directActionSubtitle: 'Cek jadwal kosong & unit alternatif',
+        marketplaceTitle: 'Order via Platform Online',
+        marketplaceSubtitle: (count: number, names: string) => `${count} platform (${names})`,
+        marketplaceSubmenuTitle: 'Pilih Platform Layanan',
+        marketplaceSubmenuSubtitle: (count: number) => `${count} platform tersedia`,
+        marketplaceSubmenuIntro: 'Pilih platform tujuan Anda:',
+        rekberTitle,
+        rekberSubtitle,
+      };
+    }
+    if (statusLower === 'ter-booking' || statusLower === 'terbooking') {
+      return {
+        type: 'service',
+        shortLabel: 'Tanya Status',
+        fullLabel: 'Tanya Status Jadwal',
+        modalTitle: 'Jadwal / Unit Ter-Booking',
+        modalSubtitle: 'Jadwal atau unit sudah dipesan sementara. Cek status atau daftar tunggu:',
+        badgeText: 'Ter-Booking',
+        directActionTitle: 'Tanya Status via WA',
+        directActionSubtitle: 'Cek status terbaru & daftar tunggu',
+        marketplaceTitle: 'Order via Platform Online',
+        marketplaceSubtitle: (count: number, names: string) => `${count} platform (${names})`,
+        marketplaceSubmenuTitle: 'Pilih Platform Layanan',
+        marketplaceSubmenuSubtitle: (count: number) => `${count} platform tersedia`,
+        marketplaceSubmenuIntro: 'Pilih platform tujuan Anda:',
+        rekberTitle,
+        rekberSubtitle,
+      };
+    }
     return {
       type: 'service',
       shortLabel: 'Pesan Jasa',

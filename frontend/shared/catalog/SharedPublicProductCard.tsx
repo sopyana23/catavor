@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Archive, ArrowRight, Compass, Star, Tag } from 'lucide-react';
 import {
   formatCatalogCardSpecLine,
-  getCatalogStatusBadgeBg,
+  getCatalogStatusBadgeTone,
   type CatalogCardItemLike,
 } from './catalogCardHelpers';
 import { formatPriceWithUnit } from './measurementHelpers';
@@ -63,7 +63,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
     setImgLoaded(false);
   }
 
-  const statusBg = getCatalogStatusBadgeBg(item.conservation_status);
+  const statusTone = getCatalogStatusBadgeTone(item.conservation_status);
   const isArchived = item.is_active === false;
   const isFeatured = isProductFeatured(item);
   const imageFocus = resolvePrimaryImageFocus(item);
@@ -129,7 +129,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
           />
         )}
 
-        {(statusBg || isArchived || isFeatured) && (
+        {(statusTone || isArchived || isFeatured) && (
           <div
             className={
               hasAction
@@ -144,11 +144,11 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
               </div>
             )}
 
-            {statusBg && item.conservation_status && (
+            {statusTone && item.conservation_status && (
               <div
                 title={item.conservation_status}
                 className="catavor-product-card__status-pill"
-                style={{ backgroundColor: statusBg }}
+                data-status-tone={statusTone}
               >
                 <span className="catavor-product-card__status-dot" />
                 <span className="catavor-product-card__status-text">
