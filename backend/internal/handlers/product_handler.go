@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -252,6 +253,63 @@ func hasExplicitWAEnabled(pType string, attrs, detailed map[string]interface{}) 
 	return false
 }
 
+func sanitizeExternalMarketplaceURL(rawURL string) string {
+	trimmed := strings.TrimSpace(rawURL)
+	if trimmed == "" || strings.HasPrefix(trimmed, "/") || strings.HasPrefix(trimmed, "\\") {
+		return ""
+	}
+	clean := security.SanitizeURL(trimmed)
+	if clean == "" {
+		return ""
+	}
+	parsed, err := url.Parse(clean)
+	if err != nil {
+		return ""
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if (scheme != "http" && scheme != "https") || parsed.Host == "" {
+		return ""
+	}
+	return clean
+}
+
+func stripAutomotiveMarketplaceFields(detailed map[string]interface{}) {
+	if detailed == nil {
+		return
+	}
+	for _, k := range []string{
+		"purchase_links",
+		"shopee_url",
+		"tokopedia_url",
+		"lazada_url",
+		"bukalapak_url",
+		"custom_shop_url",
+		"custom_shop_name",
+	} {
+		delete(detailed, k)
+	}
+}
+
+func sanitizeProductAttributeValues(attrs map[string]interface{}) map[string]interface{} {
+	if attrs == nil {
+		return map[string]interface{}{}
+	}
+	out := make(map[string]interface{}, len(attrs))
+	for k, v := range attrs {
+		switch val := v.(type) {
+		case string:
+			out[k] = security.SanitizePlainText(val, 1000)
+		case float64:
+			if !math.IsNaN(val) && !math.IsInf(val, 0) {
+				out[k] = val
+			}
+		case bool, int, int64, nil:
+			out[k] = val
+		}
+	}
+	return out
+}
+
 func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} {
 	if raw == nil {
 		return nil
@@ -310,7 +368,7 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 						rawPlat, _ := m["platform"].(string)
 						rawLinkURL, _ := m["url"].(string)
 						plat := security.SanitizePlainText(rawPlat, 80)
-						cleanURL := security.SanitizeURL(rawLinkURL)
+						cleanURL := sanitizeExternalMarketplaceURL(rawLinkURL)
 						if plat != "" && cleanURL != "" {
 							cleanedLinks = append(cleanedLinks, map[string]string{
 								"platform": plat,
@@ -323,7 +381,7 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 			}
 		case urlKeys[k]:
 			if str, ok := v.(string); ok {
-				if cleanURL := security.SanitizeURL(str); cleanURL != "" {
+				if cleanURL := sanitizeExternalMarketplaceURL(str); cleanURL != "" {
 					out[k] = cleanURL
 				}
 			}
@@ -1139,6 +1197,9 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 	className := security.SanitizePlainText(req.Class, 100)
 	req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
+	if pType == "automotive" {
+		stripAutomotiveMarketplaceFields(req.DetailedInfo)
+	}
 	createGalleryCount := len(req.GalleryImages)
 	if diImgs := extractDetailedInfoMediaURLs(req.DetailedInfo); len(diImgs) > createGalleryCount {
 		createGalleryCount = len(diImgs)
@@ -1161,7 +1222,7 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 	// Kontrak atribut per tipe (models.ProductAttributeSchema): key di luar
 	// allow-list dibuang, sehingga mobile & desktop tidak bisa lagi menyimpan
 	// medan yang hanya dikenal salah satu sisi.
-	req.Attributes = models.FilterProductAttributes(pType, req.Attributes)
+	req.Attributes = sanitizeProductAttributeValues(models.FilterProductAttributes(pType, req.Attributes))
 	attributesBytes, _ := json.Marshal(req.Attributes)
 
 	isFeaturedVal := false
@@ -1565,6 +1626,19 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	if req.DetailedInfo != nil {
 		req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
+		if effectiveType == "automotive" {
+			stripAutomotiveMarketplaceFields(req.DetailedInfo)
+		}
+	} else if effectiveType == "automotive" && len(product.DetailedInfo) > 0 {
+		var existingDetailed map[string]interface{}
+		if err := json.Unmarshal(product.DetailedInfo, &existingDetailed); err == nil && existingDetailed != nil {
+			before := len(existingDetailed)
+			stripAutomotiveMarketplaceFields(existingDetailed)
+			if len(existingDetailed) != before {
+				b, _ := json.Marshal(existingDetailed)
+				product.DetailedInfo = datatypes.JSON(b)
+			}
+		}
 	}
 	_, hasExplicitImageFocus := rawFields["image_focus"]
 	hasDetailedFocus := req.DetailedInfo != nil && req.DetailedInfo["image_focus"] != nil
@@ -1606,8 +1680,8 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 				mergedAttrs["stock"] = *req.Stock
 			}
 		}
-		// Same contract as Store: unknown keys for this type are dropped.
-		b, _ := json.Marshal(models.FilterProductAttributes(product.ProductType, mergedAttrs))
+		// Same contract as Store: unknown keys for this type are dropped and values sanitized.
+		b, _ := json.Marshal(sanitizeProductAttributeValues(models.FilterProductAttributes(product.ProductType, mergedAttrs)))
 		product.Attributes = datatypes.JSON(b)
 	}
 

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -624,6 +625,69 @@ func TestProductHandler_ResubmitMediaRefAndDetailedInfoSanitization(t *testing.T
 		t.Errorf("sanitized images = %#v", sanitized["images"])
 	}
 
+	// 1b. External marketplace URL validation, automotive stripping, and attribute value sanitization
+	for _, bad := range []string{"", "/admin/products", " //evil.com", "\\\\evil.com", "javascript:alert(1)", "mailto:a@b.com", "tel:+628123", "data:text/html,x", "https://"} {
+		if got := sanitizeExternalMarketplaceURL(bad); got != "" {
+			t.Errorf("sanitizeExternalMarketplaceURL(%q) = %q, want empty", bad, got)
+		}
+	}
+	if got := sanitizeExternalMarketplaceURL("tokopedia.com/demo"); got != "https://tokopedia.com/demo" {
+		t.Errorf("sanitizeExternalMarketplaceURL bare domain = %q, want https://tokopedia.com/demo", got)
+	}
+	marketSanitized := sanitizeDetailedInfoMap(map[string]interface{}{
+		"shopee_url": "/admin/settings",
+		"purchase_links": []interface{}{
+			map[string]interface{}{"platform": "Internal", "url": "/admin/products"},
+			map[string]interface{}{"platform": "Mail", "url": "mailto:test@example.com"},
+			map[string]interface{}{"platform": "Valid", "url": "https://shopee.co.id/ok"},
+		},
+	})
+	if _, exists := marketSanitized["shopee_url"]; exists {
+		t.Errorf("relative shopee_url must be dropped: %#v", marketSanitized)
+	}
+	if links, ok := marketSanitized["purchase_links"].([]map[string]string); !ok || len(links) != 1 || links[0]["url"] != "https://shopee.co.id/ok" {
+		t.Errorf("purchase_links after external filter = %#v", marketSanitized["purchase_links"])
+	}
+	autoDetailed := map[string]interface{}{
+		"purchase_links":   []map[string]string{{"platform": "Shopee", "url": "https://shopee.co.id/ok"}},
+		"shopee_url":       "https://shopee.co.id/ok",
+		"tokopedia_url":    "https://tokopedia.com/ok",
+		"lazada_url":       "https://lazada.co.id/ok",
+		"bukalapak_url":    "https://bukalapak.com/ok",
+		"custom_shop_url":  "https://example.com/ok",
+		"custom_shop_name": "Toko",
+		"vehicle_location": "Jakarta",
+	}
+	stripAutomotiveMarketplaceFields(autoDetailed)
+	for _, k := range []string{"purchase_links", "shopee_url", "tokopedia_url", "lazada_url", "bukalapak_url", "custom_shop_url", "custom_shop_name"} {
+		if _, exists := autoDetailed[k]; exists {
+			t.Errorf("automotive marketplace key %q should be stripped", k)
+		}
+	}
+	if autoDetailed["vehicle_location"] != "Jakarta" {
+		t.Errorf("stripAutomotiveMarketplaceFields dropped unrelated key: %#v", autoDetailed)
+	}
+	cleanAttrs := sanitizeProductAttributeValues(map[string]interface{}{
+		"warranty_info": "<script>alert(1)</script>Garansi <b>1 bulan</b>",
+		"mileage_km":    float64(25000),
+		"bad_nan":       math.NaN(),
+		"nested":        map[string]interface{}{"x": 1},
+		"flag":          true,
+		"cleared":       nil,
+	})
+	if cleanAttrs["warranty_info"] != "alert(1)Garansi 1 bulan" {
+		t.Errorf("sanitized warranty_info = %#v, want %q", cleanAttrs["warranty_info"], "alert(1)Garansi 1 bulan")
+	}
+	if _, exists := cleanAttrs["bad_nan"]; exists {
+		t.Errorf("NaN attribute should be dropped: %#v", cleanAttrs)
+	}
+	if _, exists := cleanAttrs["nested"]; exists {
+		t.Errorf("nested map attribute should be dropped: %#v", cleanAttrs)
+	}
+	if cleanAttrs["mileage_km"] != float64(25000) || cleanAttrs["flag"] != true || cleanAttrs["cleared"] != nil {
+		t.Errorf("valid scalar attributes corrupted: %#v", cleanAttrs)
+	}
+
 	// 2. isMediaURLReferencedElsewhere & ResubmitForReview
 	db := newTestDB(t)
 	_ = db.AutoMigrate(&models.Notification{}, &models.Report{})
@@ -960,5 +1024,95 @@ func TestGetRecommendations_HierarchicalRelevanceAndSoldOutDemotion(t *testing.T
 		if payload2.Data[i].Name != wantName {
 			t.Errorf("fallback rec[%d] = %q, want %q (all=%+v)", i, payload2.Data[i].Name, wantName, payload2.Data)
 		}
+	}
+}
+
+func TestProductHandler_AutomotiveAndAttributeHardening(t *testing.T) {
+	db := newTestDB(t)
+	hUser, hStore := merchantFixtures(t, db)
+	hApp := merchantApp(db, hStore, hUser)
+
+	// 1. Create automotive item with marketplace links + HTML in attribute
+	autoResp := call(t, hApp, "POST", "/products", map[string]any{
+		"name":         "Honda Civic Turbo",
+		"product_type": "automotive",
+		"price":        420000000,
+		"attributes": map[string]any{
+			"vehicle_type":  "Mobil",
+			"warranty_info": "<img src=x onerror=alert(1)>Garansi Mesin",
+		},
+		"detailed_info": map[string]any{
+			"purchase_links":   []map[string]string{{"platform": "Shopee", "url": "https://shopee.co.id/car"}},
+			"shopee_url":       "https://shopee.co.id/car",
+			"vehicle_location": "Bandung",
+		},
+	})
+	if autoResp.Status != fiber.StatusCreated && autoResp.Status != fiber.StatusOK {
+		t.Fatalf("create automotive status = %d body=%s", autoResp.Status, autoResp.Raw)
+	}
+	var autoCreated models.Product
+	if err := db.Where("name = ?", "Honda Civic Turbo").First(&autoCreated).Error; err != nil {
+		t.Fatalf("automotive product not persisted: %v", err)
+	}
+	var autoD map[string]any
+	_ = json.Unmarshal(autoCreated.DetailedInfo, &autoD)
+	if _, exists := autoD["purchase_links"]; exists {
+		t.Errorf("automotive create must strip purchase_links: %#v", autoD)
+	}
+	if _, exists := autoD["shopee_url"]; exists {
+		t.Errorf("automotive create must strip shopee_url: %#v", autoD)
+	}
+	if autoD["vehicle_location"] != "Bandung" {
+		t.Errorf("automotive vehicle_location lost: %#v", autoD)
+	}
+	var autoA map[string]any
+	_ = json.Unmarshal(autoCreated.Attributes, &autoA)
+	if autoA["warranty_info"] != "Garansi Mesin" {
+		t.Errorf("automotive warranty_info not sanitized: %#v", autoA["warranty_info"])
+	}
+
+	// 2. Create physical item with valid + internal marketplace links, then retype to automotive without detailed_info
+	physResp := call(t, hApp, "POST", "/products", map[string]any{
+		"name":         "Barang Retype ke Otomotif",
+		"product_type": "physical",
+		"price":        150000,
+		"detailed_info": map[string]any{
+			"purchase_links": []map[string]string{
+				{"platform": "Internal", "url": "/admin/settings"},
+				{"platform": "Tokopedia", "url": "https://tokopedia.com/item-ok"},
+			},
+			"tokopedia_url": "https://tokopedia.com/item-ok",
+		},
+	})
+	if physResp.Status != fiber.StatusCreated && physResp.Status != fiber.StatusOK {
+		t.Fatalf("create physical status = %d body=%s", physResp.Status, physResp.Raw)
+	}
+	var physCreated models.Product
+	if err := db.Where("name = ?", "Barang Retype ke Otomotif").First(&physCreated).Error; err != nil {
+		t.Fatalf("physical product not persisted: %v", err)
+	}
+	var physD map[string]any
+	_ = json.Unmarshal(physCreated.DetailedInfo, &physD)
+	if links, ok := physD["purchase_links"].([]any); !ok || len(links) != 1 {
+		t.Fatalf("physical create should keep only external link, got %#v", physD["purchase_links"])
+	}
+
+	retypeResp := call(t, hApp, "PUT", "/products/"+strconv.FormatUint(uint64(physCreated.ID), 10), map[string]any{
+		"product_type": "automotive",
+	})
+	if retypeResp.Status != fiber.StatusOK {
+		t.Fatalf("retype physical->automotive status = %d body=%s", retypeResp.Status, retypeResp.Raw)
+	}
+	var retyped models.Product
+	if err := db.First(&retyped, physCreated.ID).Error; err != nil {
+		t.Fatalf("reload retyped product: %v", err)
+	}
+	var retypedD map[string]any
+	_ = json.Unmarshal(retyped.DetailedInfo, &retypedD)
+	if _, exists := retypedD["purchase_links"]; exists {
+		t.Errorf("retype to automotive must strip existing purchase_links: %#v", retypedD)
+	}
+	if _, exists := retypedD["tokopedia_url"]; exists {
+		t.Errorf("retype to automotive must strip existing tokopedia_url: %#v", retypedD)
 	}
 }
