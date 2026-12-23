@@ -1,4 +1,5 @@
 import { PolicyHeading } from '../../../../shared/auth/PolicyHeading';
+import { canManageDetailItem } from '../../../../shared/auth/storeOwnership';
 import { AlertTriangle, Download, ExternalLink, ShieldCheck, Edit3, Info, Sparkles, CheckCircle2, SlidersHorizontal, Check, Search, X, Store, Package, Share2, ChevronRight, LogOut, Archive, ShieldAlert, Layers, ArrowUpDown, Shield, Scale, MessageCircle, Save, Trash2, HardDriveDownload, FileSpreadsheet, FileCode, Loader2, Sun, Moon } from 'lucide-react';
 import { isDarkThemeName } from '../../../../shared/theme/merchantAdminTheme';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
@@ -1743,31 +1744,50 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   </button>
                 )}
 
-                {/* Option 2: Kelola Inventaris for Store (Owner), or Archive / Unarchive for Item (Owner), or Laporkan for Public */}
-                {(isPublicPreviewMode && isStoreOwner) ? (
-                  actionMenuData.type === 'store' ? (
-                    <button
-                      type="button"
-                      className="action-menu-btn"
-                      onClick={() => {
-                        setActionMenuData(null);
-                        setActiveTab('admin');
-                        setAdminSubTab('items');
-                        const slug = storeSlug || getStoreSlug();
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                      }}
-                    >
-                      <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))' }}>
-                        <Package size={18} />
-                      </div>
-                      <div className="action-menu-text-box">
-                        <span className="action-menu-title" style={{ color: 'var(--primary-strong, var(--primary))' }}>Kelola Inventaris & Katalog</span>
-                        <span className="action-menu-desc">Atur daftar item katalog, tambah item baru, atau kelola kategori</span>
-                      </div>
-                      <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} />
-                    </button>
-                  ) : (
-                    (actionMenuData.item as any)?.is_active !== false ? (
+                {/* Option 2: Kelola Inventaris for Store (Owner), or Archive / Unarchive for Item (Owner in Admin/Preview), or Laporkan for Public */}
+                {(() => {
+                  const isAdminTab = activeTab === 'admin';
+                  const isStoreOwnerAction = actionMenuData.type === 'store'
+                    && Boolean(isStoreOwner)
+                    && (isPublicPreviewMode || isAdminTab);
+                  const isItemOwnerAction = actionMenuData.type === 'item'
+                    && canManageDetailItem({
+                      isPublicStorefront: !isAdminTab && !isPublicPreviewMode,
+                      isAdminView: isAdminTab,
+                      isPreviewAuthorized: Boolean(isPublicPreviewMode),
+                      isVerifiedStoreOwner: Boolean(isStoreOwner),
+                      item: actionMenuData.item,
+                      activeStoreId: settings?.id,
+                      activeStoreSlug: storeSlug || getStoreSlug() || '',
+                    });
+
+                  if (isStoreOwnerAction) {
+                    return (
+                      <button
+                        type="button"
+                        className="action-menu-btn"
+                        onClick={() => {
+                          setActionMenuData(null);
+                          setActiveTab('admin');
+                          setAdminSubTab('items');
+                          const slug = storeSlug || getStoreSlug();
+                          if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
+                        }}
+                      >
+                        <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))' }}>
+                          <Package size={18} />
+                        </div>
+                        <div className="action-menu-text-box">
+                          <span className="action-menu-title" style={{ color: 'var(--primary-strong, var(--primary))' }}>Kelola Inventaris & Katalog</span>
+                          <span className="action-menu-desc">Atur daftar item katalog, tambah item baru, atau kelola kategori</span>
+                        </div>
+                        <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} />
+                      </button>
+                    );
+                  }
+
+                  if (isItemOwnerAction) {
+                    return (actionMenuData.item as any)?.is_active !== false ? (
                       <button
                         type="button"
                         className="action-menu-btn"
@@ -1805,40 +1825,46 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                         </div>
                         <ChevronRight size={16} style={{ color: 'var(--text-muted)' }} />
                       </button>
-                    )
-                  )
-                ) : (
-                  <button
-                    type="button"
-                    className="action-menu-btn danger-menu-btn"
-                    onClick={() => {
-                      const savedData = actionMenuData;
-                      setActionMenuData(null);
-                      const initialReasons = getCatalogReportReasons(savedData.type as any, savedData.item);
-                      setReportReason(initialReasons[0]?.id || 'other');
-                      setReportNotes('');
-                      setReportEmail(resolveLoggedInReporterEmail());
-                      setTimeout(() => {
-                        setReportModalData(savedData);
-                      }, 80);
-                    }}
-                  >
-                    <div className="action-menu-icon-box report-icon-box">
-                      <ShieldAlert size={18} />
-                    </div>
-                    <div className="action-menu-text-box">
-                      <span className="action-menu-title" style={{ color: 'var(--status-closed-text, #991b1b)' }}>
-                        {actionMenuData.type === 'store' ? 'Laporkan Katalog Ini' : 'Laporkan Item Ini'}
-                      </span>
-                      <span className="action-menu-desc">
-                        {actionMenuData.type === 'store'
-                          ? 'Laporkan jika katalog memuat konten, komoditas, atau layanan terlarang'
-                          : 'Laporkan jika item palsu, berbahaya, menyesatkan, atau melanggar aturan'}
-                      </span>
-                    </div>
-                    <ChevronRight size={16} style={{ color: 'var(--status-closed-text, #991b1b)' }} />
-                  </button>
-                )}
+                    );
+                  }
+
+                  if (isAdminTab) {
+                    return null;
+                  }
+
+                  return (
+                    <button
+                      type="button"
+                      className="action-menu-btn danger-menu-btn"
+                      onClick={() => {
+                        const savedData = actionMenuData;
+                        setActionMenuData(null);
+                        const initialReasons = getCatalogReportReasons(savedData.type as any, savedData.item);
+                        setReportReason(initialReasons[0]?.id || 'other');
+                        setReportNotes('');
+                        setReportEmail(resolveLoggedInReporterEmail());
+                        setTimeout(() => {
+                          setReportModalData(savedData);
+                        }, 80);
+                      }}
+                    >
+                      <div className="action-menu-icon-box report-icon-box">
+                        <ShieldAlert size={18} />
+                      </div>
+                      <div className="action-menu-text-box">
+                        <span className="action-menu-title" style={{ color: 'var(--status-closed-text, #991b1b)' }}>
+                          {actionMenuData.type === 'store' ? 'Laporkan Katalog Ini' : 'Laporkan Item Ini'}
+                        </span>
+                        <span className="action-menu-desc">
+                          {actionMenuData.type === 'store'
+                            ? 'Laporkan jika katalog memuat konten, komoditas, atau layanan terlarang'
+                            : 'Laporkan jika item palsu, berbahaya, menyesatkan, atau melanggar aturan'}
+                        </span>
+                      </div>
+                      <ChevronRight size={16} style={{ color: 'var(--status-closed-text, #991b1b)' }} />
+                    </button>
+                  );
+                })()}
               </div>
             )}
 
