@@ -1330,7 +1330,7 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		})
 	}
 
-	// Optional product_type / specialization filter (allowlisted against 7 catalog types)
+	// Optional product_type / specialization filter (allowlisted against 8 catalog types)
 	pType := strings.ToLower(strings.TrimSpace(c.Query("product_type")))
 	pTypeKey := "all"
 	if pType != "" && pType != "all" {

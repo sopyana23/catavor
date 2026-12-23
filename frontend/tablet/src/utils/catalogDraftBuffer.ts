@@ -4,7 +4,7 @@
  * 
  * Menjamin:
  * 1. Data kanonikal (nama, harga, deskripsi, foto, link) tetap utuh saat ganti tipe.
- * 2. Atribut dan sub-kategori spesifik masing-masing dari 7 tipe katalog terisolasi di memori.
+ * 2. Atribut dan sub-kategori spesifik masing-masing dari 8 tipe katalog terisolasi di memori.
  * 3. Restorasi sempurna saat bolak-balik tipe katalog (A -> B -> A).
  */
 
@@ -166,7 +166,7 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
 }
 
 /**
- * Membuat buffer draf awal untuk ke-7 tipe katalog.
+ * Membuat buffer draf awal untuk ke-8 tipe katalog.
  * Jika initialType disediakan bersama data awal (misal saat mode Edit),
  * slot untuk initialType tersebut akan diisi dengan data awal yang ada.
  */

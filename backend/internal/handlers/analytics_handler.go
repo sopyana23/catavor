@@ -1013,7 +1013,7 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 	topSummary := make([]TopProductSummary, len(products))
 	categoryMap := make(map[string]*CategoryMetricSummary)
 
-	// Map for product type breakdown (aligned with all 7 catalog types)
+	// Map for product type breakdown (aligned with all 8 catalog types)
 	typeNames := map[string]string{
 		"physical": "Produk Fisik",
 		"service":  "Layanan / Jasa",

@@ -123,7 +123,7 @@ function isValidHttpUrl(raw: string): boolean {
 }
 
 /**
- * Validates every required (`*`) field in the catalog item form across all 7 catalog types.
+ * Validates every required (`*`) field in the catalog item form across all 8 catalog types.
  * Returns field-keyed Indonesian error messages matching UI order so focus & scroll target
  * the first offending field cleanly without redundant duplicate banners.
  */

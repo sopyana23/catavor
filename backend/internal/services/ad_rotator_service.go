@@ -20,7 +20,7 @@ import (
 // AD ROTATOR SERVICE (WEIGHTED TIME-SLICED SHUFFLE ENGINE)
 // =========================================================================================
 // Service ini menangani:
-// 1. Ekstraksi kampanye iklan aktif per slot dan per sektor industri (7 format katalog).
+// 1. Ekstraksi kampanye iklan aktif per slot dan per sektor industri (8 format katalog).
 // 2. Algoritma Rotasi Berbobot (Weighted Pseudo-Random Shuffling) berbasis Session Seed:
 //    - Anti-Monopoli: Posisi teratas berputar secara berkala (tiap jam / per sesi unik pengunjung).
 //    - Bobot Proporsional: Pengiklan dengan paket/bobot lebih tinggi memiliki probabilitas lebih sering tampil.

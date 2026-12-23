@@ -33,7 +33,7 @@ export interface CatalogCardItemLike {
 
 /**
  * Formats the single-line domain specification subtitle for catalog cards
- * across all 7 Catavor product types (physical, food, digital, service, plant, fauna, property).
+ * across all 8 Catavor product types (physical, food, digital, service, plant, fauna, property, automotive).
  */
 export function formatCatalogCardSpecLine(item: CatalogCardItemLike | null | undefined): string {
   if (!item) return '';

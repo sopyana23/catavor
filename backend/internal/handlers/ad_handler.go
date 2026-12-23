@@ -33,7 +33,7 @@ import (
 // Handler ini melayani 3 tingkatan akses:
 // 1. PUBLIC:
 //    - GET  /api/public/showcase/featured        (Showcase profil toko & item unggulan beranda)
-//    - GET  /api/public/showcase/by-sector/:type (Showcase tertarget 7 format katalog)
+//    - GET  /api/public/showcase/by-sector/:type (Showcase tertarget 8 format katalog)
 //    - GET  /api/public/ads/click               (Redirect aman via token HMAC & anti-fraud)
 //    - POST /api/public/ads/impressions/batch    (Batch telemetri impresi client-side)
 // 2. MERCHANT (AuthRequired + StoreOwnerRequired):
@@ -133,7 +133,7 @@ func (h *AdHandler) GetFeaturedShowcase(c *fiber.Ctx) error {
 	})
 }
 
-// GetSectorShowcase menyajikan produk unggulan bersponsor & organik khusus untuk 1 dari 7 sektor format katalog.
+// GetSectorShowcase menyajikan produk unggulan bersponsor & organik khusus untuk 1 dari 8 sektor format katalog.
 func (h *AdHandler) GetSectorShowcase(c *fiber.Ctx) error {
 	if !isMerchantSponsoredAdsEnabled() {
 		return c.JSON(fiber.Map{

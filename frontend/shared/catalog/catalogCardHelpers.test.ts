@@ -6,7 +6,7 @@ import {
 } from './catalogCardHelpers.ts';
 
 describe('catalogCardHelpers', () => {
-  it('formats 1-line specification summaries across all 7 catalog types cleanly', () => {
+  it('formats 1-line specification summaries across all 8 catalog types cleanly', () => {
     assert.equal(
       formatCatalogCardSpecLine({
         id: 1,

@@ -813,7 +813,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     return `${linePath} L ${last.x.toFixed(1)} ${bottomY} L ${first.x.toFixed(1)} ${bottomY} Z`;
   };
 
-  // Product type tabs definitions (7 Catalog Types)
+  // Product type tabs definitions (8 Catalog Types)
   const productTypeTabs = [
     { key: 'all', label: 'Semua Tipe', icon: Layers },
     { key: 'physical', label: 'Barang Fisik', icon: ShoppingBag },

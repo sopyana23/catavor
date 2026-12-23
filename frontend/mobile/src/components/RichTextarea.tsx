@@ -1779,7 +1779,7 @@ const condenseMobileTitle = (rawLabel?: string): string => {
   if (!rawLabel) return 'Editor Teks';
   const clean = rawLabel.replace(/[\s*]+$/, '').trim();
 
-  // 1. Direct high-precision dictionary mapping for all 7 catalog types and store settings
+  // 1. Direct high-precision dictionary mapping for all 8 catalog types and store settings
   const knownMap: Record<string, string> = {
     // Physical
     'Pengiriman & Ketentuan Packing (Ekspedisi / Kurir)': 'Ketentuan Pengiriman',

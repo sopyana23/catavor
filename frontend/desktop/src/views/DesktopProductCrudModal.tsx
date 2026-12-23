@@ -801,7 +801,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   }}
                 />
 
-                {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 7 Tipe Katalog) */}
+                {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 8 Tipe Katalog) */}
                 <div className="form-group" data-field-key="conservation_status" style={{ marginBottom: 0 }}>
                   <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span>Status Ketersediaan &amp; Pemesanan *</span>

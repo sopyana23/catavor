@@ -991,7 +991,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       )}
                     </div>
 
-                    {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 7 Tipe Katalog) */}
+                    {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 8 Tipe Katalog) */}
                     <div data-field-key="conservation_status">
                       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                         <span>Status Ketersediaan &amp; Pemesanan *</span>
