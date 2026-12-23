@@ -34,7 +34,7 @@ func NewCategoryHandler(db *gorm.DB, args ...interface{}) *CategoryHandler {
 
 func isValidCatalogProductType(pType string) bool {
 	switch strings.ToLower(strings.TrimSpace(pType)) {
-	case "physical", "food", "service", "digital", "property", "fauna", "plant":
+	case "physical", "food", "service", "digital", "property", "fauna", "plant", "automotive":
 		return true
 	default:
 		return false

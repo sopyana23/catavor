@@ -35,6 +35,8 @@ func formatProductType(pType string) string {
 		return "Satwa & Fauna"
 	case "plant":
 		return "Tanaman & Flora"
+	case "automotive":
+		return "Otomotif & Kendaraan"
 	default:
 		return "Produk Fisik"
 	}

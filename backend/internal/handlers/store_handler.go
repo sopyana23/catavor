@@ -1335,7 +1335,7 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 	pTypeKey := "all"
 	if pType != "" && pType != "all" {
 		switch pType {
-		case "physical", "food", "digital", "service", "plant", "fauna", "property":
+		case "physical", "food", "digital", "service", "plant", "fauna", "property", "automotive":
 			pTypeKey = pType
 		default:
 			return c.JSON(fiber.Map{
@@ -2486,7 +2486,8 @@ var DefaultMasterCategories = map[string][]string{
 	"digital":  {"E-Book & PDF", "Template Dokumen & Notion", "Desain Grafis & UI Kit", "Source Code & Script", "Audio & Musik", "Preset & Filter", "Video & Aset 3D", "Lisensi Software", "Lainnya"},
 	"fauna":    {"Ikan Hias", "Reptil & Amfibi", "Burung & Unggas", "Mamalia Kecil", "Kucing & Anjing", "Invertebrata & Serangga", "Lainnya"},
 	"property": {"Rumah Tinggal (Landed House)", "Apartemen & Kondominium", "Tanah & Kavling", "Ruko & Komersial", "Villa & Resort", "Gudang & Pabrik", "Kost & Kontrakan", "Lainnya"},
-	"plant":    {"Tanaman Hias Daun", "Tanaman Bunga & Anggrek", "Bibit Buah & Pohon", "Kaktus & Sukulen", "Bonsai & Tanaman Seni", "Tanaman Herbal & Rempah", "Aquascape & Tanaman Air", "Lainnya"},
+	"plant":      {"Tanaman Hias Daun", "Tanaman Bunga & Anggrek", "Bibit Buah & Pohon", "Kaktus & Sukulen", "Bonsai & Tanaman Seni", "Tanaman Herbal & Rempah", "Aquascape & Tanaman Air", "Lainnya"},
+	"automotive": {"Mobil Bekas", "Mobil Baru", "Motor Bekas", "Motor Baru", "Kendaraan Listrik (EV)", "Kendaraan Niaga & Pickup", "Truk, Bus & Alat Berat", "Sepeda & ATV", "Lainnya"},
 }
 
 // --- Master Category cache (DB-backed, single source of truth) ---

@@ -15,7 +15,7 @@ type SearchAnalytics struct {
 	Keyword      string    `gorm:"size:255;not null;index:idx_search_keyword_date,priority:1" json:"keyword"`
 	CleanKeyword string    `gorm:"size:255;not null;index" json:"clean_keyword"` // lowercase, stripped symbols
 	CategorySlug string    `gorm:"size:100;index" json:"category_slug,omitempty"`
-	ProductType  string    `gorm:"size:50;default:'all';index" json:"product_type"` // physical, food, service, digital, property, plant, fauna, all
+	ProductType  string    `gorm:"size:50;default:'all';index" json:"product_type"` // physical, food, service, digital, property, plant, fauna, automotive, all
 	City         string    `gorm:"size:100;default:'Indonesia';index" json:"city"`  // Coarse anonymous city (no GPS or street addresses)
 	ResultCount  int       `gorm:"default:0" json:"result_count"`
 	IsZeroResult bool      `gorm:"default:false;index:idx_search_zero_result;index:idx_search_zero_date,priority:1" json:"is_zero_result"`                                                                            // Critical for Demand Gap analysis

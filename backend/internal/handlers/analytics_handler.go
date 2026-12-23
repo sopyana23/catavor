@@ -1022,6 +1022,7 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 		"property": "Properti & Listing",
 		"fauna":    "Satwa & Fauna",
 		"plant":    "Tanaman & Flora",
+		"automotive": "Otomotif & Kendaraan",
 	}
 
 	prodTypeMap := make(map[string]*ProductTypeMetricSummary)
@@ -1492,6 +1493,7 @@ func (h *AnalyticsHandler) GetStoreAnalyticsProducts(c *fiber.Ctx) error {
 		"food":     0,
 		"property": 0,
 		"fauna":    0,
+		"automotive": 0,
 	}
 
 	for _, tc := range typeCounts {
@@ -2005,7 +2007,7 @@ func (h *AnalyticsHandler) TrackSearchEvent(c *fiber.Ctx) error {
 	}
 	pType := strings.ToLower(strings.TrimSpace(req.ProductType))
 	switch pType {
-	case "all", "physical", "food", "digital", "service", "plant", "fauna", "property":
+	case "all", "physical", "food", "digital", "service", "plant", "fauna", "property", "automotive":
 	default:
 		pType = "all"
 	}

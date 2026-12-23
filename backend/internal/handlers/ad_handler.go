@@ -153,7 +153,7 @@ func (h *AdHandler) GetSectorShowcase(c *fiber.Ctx) error {
 	pType := strings.ToLower(strings.TrimSpace(c.Params("product_type")))
 	validTypes := map[string]bool{
 		"food": true, "physical": true, "fauna": true, "plant": true,
-		"service": true, "digital": true, "property": true, "all": true,
+		"service": true, "digital": true, "property": true, "automotive": true, "all": true,
 	}
 	if !validTypes[pType] {
 		pType = "all"

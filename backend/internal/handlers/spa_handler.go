@@ -979,7 +979,8 @@ func buildStorefrontFilterOGSummary(c *fiber.Ctx) (string, string) {
 		"service":  "Jasa & Layanan",
 		"plant":    "Tanaman & Botani",
 		"fauna":    "Fauna & Satwa",
-		"property": "Properti & Ruang",
+		"property":   "Properti & Ruang",
+		"automotive": "Otomotif & Kendaraan",
 	}
 	vals := url.Values{}
 	var parts []string

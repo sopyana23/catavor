@@ -167,7 +167,8 @@ func TestProduct_GetEffectiveCategory(t *testing.T) {
 		{name: "type_physical", product: Product{ProductType: "physical"}, want: "Produk Fisik"},
 		{name: "type_plant", product: Product{ProductType: "plant"}, want: "Tanaman & Flora"},
 		{name: "type_fauna", product: Product{ProductType: "fauna"}, want: "Satwa & Fauna"},
-		{name: "type_custom", product: Product{ProductType: "automotive"}, want: "Automotive"},
+		{name: "type_automotive", product: Product{ProductType: "automotive"}, want: "Otomotif & Kendaraan"},
+		{name: "type_custom", product: Product{ProductType: "collectible"}, want: "Collectible"},
 		{name: "default_umum", product: Product{}, want: "Umum"},
 	}
 	for _, tc := range cases {

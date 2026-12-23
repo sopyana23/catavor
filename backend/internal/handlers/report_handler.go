@@ -1662,6 +1662,8 @@ func mapProductTypeLabel(pType string) string {
 		return "Kuliner / Makanan & Minuman"
 	case "property":
 		return "Properti"
+	case "automotive":
+		return "Otomotif & Kendaraan"
 	default:
 		if pType != "" {
 			return pType

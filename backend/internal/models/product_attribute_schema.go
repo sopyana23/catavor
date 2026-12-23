@@ -19,6 +19,11 @@ var ProductAttributeSchema = map[string][]string{
 	"property": {"property_type", "transaction_type", "land_area", "building_area", "bedrooms", "bathrooms",
 		"carport", "floors", "facing", "certificate", "furnishing", "electricity", "water_source", "facilities",
 		"property_location", "min_order", "max_order", "stock", "stock_qty"},
+	"automotive": {"vehicle_type", "transaction_type", "vehicle_condition", "brand", "model_name", "variant_trim",
+		"year", "color", "mileage_km", "transmission", "fuel_type", "engine_cc", "battery_kwh",
+		"stnk_status", "tax_expiry", "bpkb_status", "plate_code", "ownership_history",
+		"vehicle_location", "warranty_info", "credit_info", "facilities",
+		"min_order", "max_order", "stock", "stock_qty"},
 }
 
 // ValidProductType melaporkan apakah tipe item dikenal skema.

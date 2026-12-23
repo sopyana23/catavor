@@ -245,6 +245,7 @@ func hasExplicitWAEnabled(pType string, attrs, detailed map[string]interface{}) 
 	if checkBool(attrs, "enable_wa_direct") || checkBool(detailed, "enable_wa_direct") {
 		return true
 	}
+	// Note: 'automotive' intentionally allows optional enable_wa_rekber (default unchecked in UI).
 	if pType != "property" && (checkBool(attrs, "enable_wa_rekber") || checkBool(detailed, "enable_wa_rekber")) {
 		return true
 	}
@@ -268,6 +269,11 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 		"length": true, "width": true, "height": true,
 		"shipping_terms": true, "warranty_info": true, "shipping_coverage": true,
 		"conservation_status": true, "whatsapp_contact_id": true, "custom_shop_name": true,
+		"vehicle_type": true, "transaction_type": true, "vehicle_condition": true,
+		"brand": true, "model_name": true, "variant_trim": true, "year": true, "color": true,
+		"mileage_km": true, "transmission": true, "fuel_type": true, "engine_cc": true, "battery_kwh": true,
+		"stnk_status": true, "tax_expiry": true, "bpkb_status": true, "plate_code": true,
+		"ownership_history": true, "vehicle_location": true, "credit_info": true, "facilities": true,
 	}
 
 	for k, v := range raw {
@@ -2155,6 +2161,8 @@ func relatedCatalogTypes(productType string) []string {
 		return []string{"digital", "property"}
 	case "property":
 		return []string{"service"}
+	case "automotive":
+		return []string{"service", "physical"}
 	default:
 		return nil
 	}

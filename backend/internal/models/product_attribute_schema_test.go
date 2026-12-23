@@ -19,6 +19,11 @@ func TestProductAttributeSchemaCoverage(t *testing.T) {
 		"property": {"property_type", "transaction_type", "land_area", "building_area", "bedrooms",
 			"bathrooms", "carport", "floors", "facing", "certificate", "furnishing", "electricity",
 			"water_source", "facilities", "property_location", "min_order", "max_order", "stock", "stock_qty"},
+		"automotive": {"vehicle_type", "transaction_type", "vehicle_condition", "brand", "model_name", "variant_trim",
+			"year", "color", "mileage_km", "transmission", "fuel_type", "engine_cc", "battery_kwh",
+			"stnk_status", "tax_expiry", "bpkb_status", "plate_code", "ownership_history",
+			"vehicle_location", "warranty_info", "credit_info", "facilities",
+			"min_order", "max_order", "stock", "stock_qty"},
 	}
 
 	for pType, keys := range frontend {
@@ -89,6 +94,23 @@ func TestFilterProductAttributes(t *testing.T) {
 		}
 	})
 
+	t.Run("automotive mempertahankan key sah dan menolak key tipe lain", func(t *testing.T) {
+		in := map[string]interface{}{
+			"vehicle_type": "Mobil", "year": 2022, "mileage_km": 28500, "transmission": "CVT",
+			"land_area": "120", "portion_size": "1 porsi",
+		}
+		out := FilterProductAttributes("automotive", in)
+		if out["vehicle_type"] != "Mobil" || out["year"] != 2022 || out["mileage_km"] != 28500 || out["transmission"] != "CVT" {
+			t.Fatalf("atribut sah automotive hilang: %#v", out)
+		}
+		if _, bad := out["land_area"]; bad {
+			t.Error("land_area (milik property) lolos ke automotive")
+		}
+		if _, bad := out["portion_size"]; bad {
+			t.Error("portion_size (milik food) lolos ke automotive")
+		}
+	})
+
 	t.Run("input nil aman", func(t *testing.T) {
 		if out := FilterProductAttributes("physical", nil); len(out) != 0 {
 			t.Errorf("nil harus jadi kosong, dapat %#v", out)
@@ -98,7 +120,7 @@ func TestFilterProductAttributes(t *testing.T) {
 
 // TestValidProductType — tipe resmi ada, sampah tidak.
 func TestValidProductType(t *testing.T) {
-	for _, p := range []string{"physical", "food", "service", "digital", "fauna", "plant", "property"} {
+	for _, p := range []string{"physical", "food", "service", "digital", "fauna", "plant", "property", "automotive"} {
 		if !ValidProductType(p) {
 			t.Errorf("%q seharusnya valid", p)
 		}
