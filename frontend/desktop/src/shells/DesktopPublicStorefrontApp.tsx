@@ -468,6 +468,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
               getRecommendations={ctrl.getRecommendations}
               getStoreSlug={ctrl.getStoreSlug}
               handleCloseDetail={ctrl.handleCloseDetail}
+              handleSafeExternalRedirect={handleSafeExternalRedirect}
               handleShareItem={ctrl.handleShareItem}
               isPublicPreviewMode={false}
               isStoreOwner={false}

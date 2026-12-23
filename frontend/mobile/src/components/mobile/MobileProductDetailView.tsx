@@ -1004,7 +1004,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       }
                       if (singleKind === 'marketplace' && singleLink) {
                         const sec = checkUrlSecurity(singleLink.url);
-                        if (!sec.isSafe) {
+                        if (!sec.isSafe || sec.sanitizedUrl === '#') {
                           showToast('Tautan toko online tidak valid atau diblokir.', 'error');
                           return;
                         }
@@ -1013,7 +1013,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                         } else {
                           trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: singleLink.platform, product_name: selectedFauna.name });
                         }
-                        window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
+                        handleSafeExternalRedirect(sec.sanitizedUrl);
                         return;
                       }
                       setShowMarketplacesSubMenu(false);

@@ -149,4 +149,27 @@ test('renamed slug aliases support chains, case-insensitivity, and rename-back w
   // Self-rename is ignored
   recordRenamedSlugAlias('toko-x', 'toko-x', session);
   assert.equal(resolveRenamedSlugAlias('toko-x', session), null);
+
+  // Regex metacharacters in slug are escaped literally and do not match arbitrary paths
+  const origWindow = (globalThis as any).window;
+  let replacedPath: string | null = null;
+  try {
+    recordRenamedSlugAlias('toko.a+1', 'toko-baru', session);
+    (globalThis as any).window = {
+      location: { pathname: '/tokoxa1/admin', search: '', hash: '' },
+      history: {
+        state: {},
+        replaceState: (_s: any, _t: string, url: string) => { replacedPath = url; },
+      },
+    };
+    assert.equal(rewriteRenamedSlugInCurrentUrl('toko.a+1', session), 'toko-baru');
+    assert.equal(replacedPath, null);
+
+    (globalThis as any).window.location.pathname = '/toko.a+1/admin';
+    assert.equal(rewriteRenamedSlugInCurrentUrl('toko.a+1', session), 'toko-baru');
+    assert.equal(replacedPath, '/toko-baru/admin');
+  } finally {
+    if (origWindow === undefined) delete (globalThis as any).window;
+    else (globalThis as any).window = origWindow;
+  }
 });

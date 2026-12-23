@@ -381,7 +381,8 @@ export function rewriteRenamedSlugInCurrentUrl(
   if (typeof window !== 'undefined') {
     try {
       const currentPath = window.location.pathname;
-      const re = new RegExp(`^/(u/)?${clean}(?=/|$)`, 'i');
+      const escapedClean = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`^/(u/)?${escapedClean}(?=/|$)`, 'i');
       if (re.test(currentPath)) {
         const updatedPath = currentPath.replace(re, `/$1${canonical}`);
         if (updatedPath !== currentPath) {

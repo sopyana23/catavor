@@ -37,6 +37,7 @@ export interface DesktopProductDetailViewProps {
   getRecommendations: any;
   getStoreSlug: () => string | null;
   handleCloseDetail: any;
+  handleSafeExternalRedirect: (rawUrl?: string, e?: React.MouseEvent) => void;
   handleShareItem: any;
   isPublicPreviewMode: any;
   isStoreOwner: any;
@@ -82,6 +83,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
   getRecommendations,
   getStoreSlug,
   handleCloseDetail,
+  handleSafeExternalRedirect,
   handleShareItem,
   isPublicPreviewMode,
   isStoreOwner,
@@ -1494,7 +1496,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       }
                       if (singleKind === 'marketplace' && singleLink) {
                         const sec = checkUrlSecurity(singleLink.url);
-                        if (!sec.isSafe) {
+                        if (!sec.isSafe || sec.sanitizedUrl === '#') {
                           showToast('Tautan toko online tidak valid atau diblokir.', 'error');
                           return;
                         }
@@ -1503,7 +1505,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         } else {
                           trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: singleLink.platform, product_name: selectedFauna.name });
                         }
-                        window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
+                        handleSafeExternalRedirect(sec.sanitizedUrl);
                         return;
                       }
                       const minVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;

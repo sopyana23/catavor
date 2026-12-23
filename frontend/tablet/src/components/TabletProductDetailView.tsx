@@ -1213,11 +1213,8 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   return;
                 }
                 if (singleKind === 'marketplace' && singleLink) {
-                  const fullUrl = singleLink.url.startsWith('http://') || singleLink.url.startsWith('https://')
-                    ? singleLink.url
-                    : `https://${singleLink.url}`;
-                  const sec = checkUrlSecurity(fullUrl);
-                  if (!sec.isSafe) {
+                  const sec = checkUrlSecurity(singleLink.url);
+                  if (!sec.isSafe || sec.sanitizedUrl === '#') {
                     showToast('Tautan toko online tidak valid atau diblokir.', 'error');
                     return;
                   }
@@ -1229,7 +1226,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       platform: singleLink.platform,
                     });
                   }
-                  window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
+                  handleSafeExternalRedirect(sec.sanitizedUrl);
                   return;
                 }
                 setPurchaseQty(minOrderVal);

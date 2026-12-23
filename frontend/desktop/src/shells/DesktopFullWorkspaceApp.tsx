@@ -2729,6 +2729,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               getRecommendations={getRecommendations}
               getStoreSlug={getStoreSlug}
               handleCloseDetail={handleCloseDetail}
+              handleSafeExternalRedirect={handleSafeExternalRedirect}
               handleShareItem={handleShareItem}
               isPublicPreviewMode={isPublicPreviewMode}
               isStoreOwner={effectiveStoreOwner}
