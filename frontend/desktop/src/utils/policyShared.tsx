@@ -82,11 +82,11 @@ export const FALLBACK_POLICY_SECTIONS: PolicyDoc[] = [
     articles: [
       {
         number: 'Pasal 1',
-        heading: 'Kedudukan Hukum Platform & Ekosistem 7 Tipe Katalog',
+        heading: 'Kedudukan Hukum Platform & Ekosistem 8 Tipe Katalog',
         content: 'Platform Catavor bertindak semata-mata sebagai penyedia infrastruktur teknologi etalase katalog digital multi-tenant, manajemen inventaris, dan sarana komunikasi pemesanan mandiri. Catavor bukan merupakan penjual langsung, produsen, penyedia jasa, maupun perantara kepempekatan atas item yang dipublikasikan oleh masing-masing pengelola profil katalog.',
         highlights: [
           'Catavor menyediakan infrastruktur profil katalog dan biolink resmi bisnis mandiri tanpa campur tangan kepemilikan barang.',
-          'Platform mendukung 7 karakteristik katalog unik: Produk Fisik (physical), Kuliner (food), Produk Digital (digital), Jasa (service), Tanaman Hias (plant), Hewan (fauna), dan Properti (property).',
+          'Platform mendukung 8 karakteristik katalog unik: Produk Fisik (physical), Kuliner (food), Produk Digital (digital), Jasa (service), Tanaman Hias (plant), Hewan (fauna), Properti (property), dan Otomotif (automotive).',
           'Hubungan jual-beli, akad jasa, serta perikatan perdata terjalin langsung antara pengelola profil katalog dengan pembeli/konsumen akhir.',
           'Catavor tidak bertanggung jawab atas sengketa perdata yang timbul akibat wanprestasi atau ingkar janji antar-pihak di luar sistem Rekber resmi mitra platform.'
         ]
@@ -103,13 +103,14 @@ export const FALLBACK_POLICY_SECTIONS: PolicyDoc[] = [
       },
       {
         number: 'Pasal 3',
-        heading: 'Kewajiban Integritas Data & Aturan Khusus 7 Tipe Katalog',
+        heading: 'Kewajiban Integritas Data & Aturan Khusus 8 Tipe Katalog',
         content: 'Pengelola profil katalog wajib menjamin bahwa seluruh data item—termasuk nama, spesifikasi, harga satuan Rupiah, status stok, foto dokumentasi, dan ketentuan garansi—adalah akurat, sah, dan tidak menyesatkan (anti-misleading). Pengelola wajib mematuhi ketentuan spesifik pada masing-masing domain katalog.',
         highlights: [
           'Kuliner (food): Wajib menjamin higienitas pangan, mencantumkan bahan pemicu alergi (allergen disclosure), masa kadaluwarsa, dan status kehalalan.',
           'Produk Digital (digital) & Jasa (service): Wajib menjamin keaslian lisensi perangkat lunak, hak kekayaan intelektual (HAKI), serta kejelasan ruang lingkup pengerjaan (Scope of Work).',
           'Tanaman (plant) & Fauna (fauna): Wajib memastikan komoditas non-dilindungi, kepemilikan dokumen karantina/BKSDA resmi, serta standar garansi hidup saat tiba (Live Arrival Guarantee / DOA).',
-          'Properti (property): Wajib memastikan keabsahan sertifikat kepemilikan (SHM/SHGB/AJB) dan transparansi informasi perizinan mendirikan bangunan.'
+          'Properti (property): Wajib memastikan keabsahan sertifikat kepemilikan (SHM/SHGB/AJB) dan transparansi informasi perizinan mendirikan bangunan.',
+          'Otomotif (automotive): Wajib memastikan kejelasan kondisi unit, status legalitas dokumen kendaraan (STNK/BPKB/pajak bila relevan), dan skema transaksi (jual, kredit, atau sewa).'
         ]
       },
       {
