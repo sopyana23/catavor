@@ -982,6 +982,7 @@ useEffect(() => {
         return {
           ...prev,
           product_type: type,
+          enable_wa_rekber: (type === 'property' || type === 'automotive') ? false : prev.enable_wa_rekber,
           class: targetDraft.class || typeConfig.defaultCategory,
           shipping_coverage: targetDraft.shipping_coverage || typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia',
           conservation_status: targetDraft.conservation_status || getAvailabilityStatusOptions(type)[0].value,

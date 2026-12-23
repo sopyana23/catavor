@@ -85,8 +85,13 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
     case 'service':
       return {
         duration: '',
-        service_location: 'Datang ke Toko',
-        service_area: ''
+        service_location: '',
+        service_area: '',
+        price_unit: '',
+        service_hours: '',
+        response_time: '',
+        service_notes: '',
+        warranty_info: ''
       };
     case 'plant':
       return {
@@ -151,7 +156,9 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
         vehicle_location: '',
         warranty_info: '',
         credit_info: '',
-        facilities: ''
+        facilities: '',
+        price_unit: '',
+        rental_scheme: ''
       };
     default:
       return {};

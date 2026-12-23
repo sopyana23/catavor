@@ -7,11 +7,18 @@ import {
   AUTOMOTIVE_BPKB_OPTIONS,
   AUTOMOTIVE_CONDITION_OPTIONS,
   AUTOMOTIVE_FUEL_OPTIONS,
+  AUTOMOTIVE_PRICE_UNIT_OPTIONS,
+  AUTOMOTIVE_RENTAL_SCHEME_OPTIONS,
   AUTOMOTIVE_STNK_OPTIONS,
   AUTOMOTIVE_TRANSACTION_OPTIONS,
   AUTOMOTIVE_TRANSMISSION_OPTIONS,
   AUTOMOTIVE_VEHICLE_TYPE_OPTIONS,
 } from '../../../../shared/catalog/automotiveOptions';
+import {
+  SERVICE_PRICE_UNIT_OPTIONS,
+  getServiceLocationOptions,
+  isOnlineServiceLocation,
+} from '../../../../shared/catalog/serviceOptions';
 import { snapshotTypeDraft } from '../../utils/catalogDraftBuffer';
 import { CatalogFieldError, CatalogFreePriceSwitch } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
@@ -979,44 +986,33 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                 {/* 4. JASA & LAYANAN */}
                 {crudForm.product_type === 'service' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.65rem' }}>
-                    <div className="form-group" data-field-key="attr_duration" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Durasi Pengerjaan *</label>
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder="Contoh: 1-2 Jam / 3 Hari Kerja / 1 Sesi"
-                        value={crudForm.attributes.duration || ''}
-                        onChange={(e) => {
-                          setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, duration: e.target.value } });
-                          if (e.target.value.trim()) clearCrudFieldError('attr_duration');
-                        }}
-                        style={catalogInvalidInputStyle(crudFieldErrors.attr_duration)}
-                      />
-                      <CatalogFieldError message={crudFieldErrors.attr_duration} />
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', padding: '0.55rem 0.75rem', borderRadius: '0.45rem', backgroundColor: 'rgba(217, 119, 6, 0.08)', border: '1px solid rgba(217, 119, 6, 0.2)', fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                      <Lightbulb size={14} style={{ color: '#d97706', flexShrink: 0, marginTop: '0.1rem' }} />
+                      <span>Semua field di bawah bersifat <strong>opsional</strong> — field kosong otomatis disembunyikan dari pembeli. Rincian lengkap (rute, paket, syarat, biaya tambahan) tulis di <strong>Deskripsi Lengkap</strong>.</span>
                     </div>
+
                     <div className="form-group" data-field-key="attr_service_location" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Metode Layanan *</label>
+                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Metode Layanan (Opsional)</label>
                       <button
                         type="button"
                         onClick={() => {
+                          const locOpts = getServiceLocationOptions(crudForm.attributes.service_location);
                           setCrudDropdownPicker({
                             title: 'Pilih Metode Layanan',
                             icon: MapPin,
                             options: [
-                              { value: 'Datang ke Toko', label: 'Datang ke Toko', desc: 'Klien datang langsung ke outlet / workshop' },
-                              { value: 'Home Visit (Ke Rumah)', label: 'Home Visit (Ke Rumah)', desc: 'Penyedia jasa datang ke lokasi / rumah klien' },
-                              { value: 'Online', label: 'Online / Jarak Jauh', desc: 'Layanan digital via internet / remote' }
+                              { value: '', label: 'Kosongkan / Tidak Ditampilkan' },
+                              ...locOpts.map((opt) => ({ value: opt.value, label: opt.label, desc: opt.description }))
                             ],
-                            selectedValue: crudForm.attributes.service_location || 'Datang ke Toko',
+                            selectedValue: crudForm.attributes.service_location || '',
                             onSelect: (val: any) => {
                               setCrudForm((prev: any) => {
-                                const nextArea = val === 'Online' && !(prev.attributes?.service_area || '').trim()
+                                const nextArea = isOnlineServiceLocation(val) && !(prev.attributes?.service_area || '').trim()
                                   ? 'Seluruh Indonesia (Online)'
                                   : prev.attributes?.service_area;
                                 return { ...prev, attributes: { ...prev.attributes, service_location: val, service_area: nextArea } };
                               });
                               clearCrudFieldError('attr_service_location');
-                              if (val === 'Online') clearCrudFieldError('attr_service_area');
                             }
                           });
                         }}
@@ -1031,33 +1027,122 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                           gap: '0.45rem',
                           cursor: 'pointer',
                           textAlign: 'left',
-                          color: 'var(--text-primary)',
+                          color: crudForm.attributes.service_location ? 'var(--text-primary)' : 'var(--text-muted)',
                           backgroundColor: 'var(--bg-deep)',
-                          border: '1px solid var(--border-light)',
-                          ...catalogInvalidInputStyle(crudFieldErrors.attr_service_location)
+                          border: '1px solid var(--border-light)'
                         }}
                       >
-                        <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
-                          {crudForm.attributes.service_location || 'Datang ke Toko'}
+                        <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: crudForm.attributes.service_location ? 600 : 400, minWidth: 0, flex: 1 }}>
+                          {crudForm.attributes.service_location || 'Pilih metode (opsional)'}
                         </span>
                         <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
                       </button>
-                      <CatalogFieldError message={crudFieldErrors.attr_service_location} />
                     </div>
+
                     <div className="form-group" data-field-key="attr_service_area" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Area Jangkauan *</label>
+                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Area Jangkauan (Opsional)</label>
                       <input
                         type="text"
                         className="form-input"
-                        placeholder={crudForm.attributes.service_location === 'Online' ? 'Contoh: Seluruh Indonesia (Online)' : 'Contoh: Jabodetabek / Bandung Kota / Surabaya'}
+                        placeholder={isOnlineServiceLocation(crudForm.attributes.service_location) ? 'Contoh: Seluruh Indonesia (Online)' : 'Contoh: Jabodetabek & Tol / Radius 50 km'}
                         value={crudForm.attributes.service_area || ''}
-                        onChange={(e) => {
-                          setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_area: e.target.value } });
-                          if (e.target.value.trim()) clearCrudFieldError('attr_service_area');
-                        }}
-                        style={catalogInvalidInputStyle(crudFieldErrors.attr_service_area)}
+                        onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_area: e.target.value } })}
                       />
-                      <CatalogFieldError message={crudFieldErrors.attr_service_area} />
+                    </div>
+
+                    <div className="form-group" data-field-key="attr_price_unit" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Satuan Tarif (Opsional)</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCrudDropdownPicker({
+                            title: 'Pilih Satuan Tarif',
+                            icon: Layers,
+                            options: [
+                              { value: '', label: 'Kosongkan / Tarif Standar' },
+                              ...SERVICE_PRICE_UNIT_OPTIONS.map((opt) => ({ value: opt, label: opt }))
+                            ],
+                            selectedValue: crudForm.attributes.price_unit || '',
+                            onSelect: (val: any) => setCrudForm((prev: any) => ({ ...prev, attributes: { ...prev.attributes, price_unit: val } }))
+                          });
+                        }}
+                        className="form-input"
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.52rem 0.85rem',
+                          fontSize: '0.85rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.45rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          color: crudForm.attributes.price_unit ? 'var(--text-primary)' : 'var(--text-muted)',
+                          backgroundColor: 'var(--bg-deep)',
+                          border: '1px solid var(--border-light)'
+                        }}
+                      >
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: crudForm.attributes.price_unit ? 600 : 400 }}>
+                          {crudForm.attributes.price_unit || 'Pilih satuan tarif (opsional)'}
+                        </span>
+                        <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                      <div className="form-group" data-field-key="attr_duration" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ marginBottom: '0.35rem' }}>Estimasi Durasi (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="1-2 Jam / Per Rute"
+                          value={crudForm.attributes.duration || ''}
+                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, duration: e.target.value } })}
+                        />
+                      </div>
+                      <div className="form-group" data-field-key="attr_response_time" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ marginBottom: '0.35rem' }}>Estimasi Respon (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="±30-45 Menit"
+                          value={crudForm.attributes.response_time || ''}
+                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, response_time: e.target.value } })}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group" data-field-key="attr_service_hours" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Jam Layanan / Ketersediaan (Opsional)</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Contoh: Siaga 24 Jam / Senin-Sabtu 08:00-17:00 WIB"
+                        value={crudForm.attributes.service_hours || ''}
+                        onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_hours: e.target.value } })}
+                      />
+                    </div>
+
+                    <div className="form-group" data-field-key="attr_service_notes" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Ketentuan Singkat / Termasuk (Opsional)</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Contoh: Termasuk supir & BBM / Survei gratis / DP 20%"
+                        value={crudForm.attributes.service_notes || ''}
+                        onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_notes: e.target.value } })}
+                      />
+                    </div>
+
+                    <div className="form-group" data-field-key="attr_warranty_info" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ marginBottom: '0.35rem' }}>Garansi / Jaminan Layanan (Opsional)</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Contoh: Garansi hasil 7 hari / Asuransi unit saat angkut"
+                        value={crudForm.attributes.warranty_info || ''}
+                        onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, warranty_info: e.target.value } })}
+                      />
                     </div>
                   </div>
                 )}
@@ -1381,6 +1466,8 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                     {[
                       { key: 'vehicle_type', label: 'Jenis Kendaraan / Unit', placeholder: 'Pilih jenis (opsional)', title: 'Pilih Jenis Kendaraan', icon: Car, options: AUTOMOTIVE_VEHICLE_TYPE_OPTIONS },
                       { key: 'transaction_type', label: 'Tipe Transaksi', placeholder: 'Pilih transaksi (opsional)', title: 'Pilih Tipe Transaksi', icon: ShieldCheck, options: AUTOMOTIVE_TRANSACTION_OPTIONS },
+                      { key: 'price_unit', label: 'Satuan Harga', placeholder: 'Harga unit / per hari (opsional)', title: 'Pilih Satuan Harga', icon: Layers, options: AUTOMOTIVE_PRICE_UNIT_OPTIONS },
+                      { key: 'rental_scheme', label: 'Skema Sewa', placeholder: 'Lepas kunci / dengan supir (opsional)', title: 'Pilih Skema Sewa', icon: ShieldCheck, options: AUTOMOTIVE_RENTAL_SCHEME_OPTIONS },
                       { key: 'vehicle_condition', label: 'Kondisi Unit', placeholder: 'Pilih kondisi (opsional)', title: 'Pilih Kondisi Unit', icon: CheckCircle, options: AUTOMOTIVE_CONDITION_OPTIONS },
                       { key: 'transmission', label: 'Transmisi', placeholder: 'Pilih transmisi (opsional)', title: 'Pilih Transmisi', icon: Settings2, options: AUTOMOTIVE_TRANSMISSION_OPTIONS },
                       { key: 'fuel_type', label: 'Bahan Bakar / Penggerak', placeholder: 'Pilih bahan bakar (opsional)', title: 'Pilih Bahan Bakar', icon: Fuel, options: AUTOMOTIVE_FUEL_OPTIONS },
@@ -2585,14 +2672,14 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                           gap: '0.65rem',
                           padding: '0.75rem 0.85rem',
                           borderRadius: '0.55rem',
-                          border: `1px solid ${crudForm.enable_wa_rekber !== false ? 'var(--primary)' : 'var(--border-light)'}`,
-                          backgroundColor: crudForm.enable_wa_rekber !== false ? 'var(--primary-glow)' : 'rgba(255,255,255,0.02)',
+                          border: `1px solid ${(crudForm.product_type === 'automotive' ? crudForm.enable_wa_rekber === true : crudForm.enable_wa_rekber !== false) ? 'var(--primary)' : 'var(--border-light)'}`,
+                          backgroundColor: (crudForm.product_type === 'automotive' ? crudForm.enable_wa_rekber === true : crudForm.enable_wa_rekber !== false) ? 'var(--primary-glow)' : 'rgba(255,255,255,0.02)',
                           cursor: 'pointer'
                         }}
                       >
                         <input
                           type="checkbox"
-                          checked={crudForm.enable_wa_rekber !== false}
+                          checked={crudForm.product_type === 'automotive' ? crudForm.enable_wa_rekber === true : crudForm.enable_wa_rekber !== false}
                           onChange={(e) => {
                             setCrudForm({ ...crudForm, enable_wa_rekber: e.target.checked });
                             if (inlineStoreWaError) setInlineStoreWaError(null);

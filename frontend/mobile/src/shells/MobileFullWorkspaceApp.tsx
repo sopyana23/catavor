@@ -1,4 +1,5 @@
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { formatPriceWithUnit } from '../../../shared/catalog/measurementHelpers';
 import { useMobileNotificationsAndAudit } from '../hooks/useMobileNotificationsAndAudit'
 import { useMobileCatalogAndStores } from '../hooks/useMobileCatalogAndStores'
 import { useMobileRouteAndPopstateSync } from '../hooks/useMobileRouteAndPopstateSync'
@@ -468,7 +469,7 @@ function App() {
     const pType = (product?.product_type || 'physical') as string;
     const storeTitle = shopSettings?.store_title || 'Catavor';
     const prodName = product?.name || 'Item';
-    const prodPrice = formatRupiah(product?.price || 0);
+    const prodPrice = formatPriceWithUnit(product?.price || 0, product?.attributes?.price_unit, formatRupiah);
     const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
     const rekberDomain = getCleanDomain(rekberUrl);
     const rekberWA = (pSettings?.rekber_wa_number || '62811220227').trim();
