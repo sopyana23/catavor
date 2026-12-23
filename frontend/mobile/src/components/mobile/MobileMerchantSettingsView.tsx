@@ -1927,7 +1927,8 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 { id: 'digital', label: 'Digital', desc: 'E-book, template, software & aset' },
                                                 { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan & hewan hidup' },
                                                 { id: 'plant', label: 'Tanaman', desc: 'Tanaman hias, bibit & perkebunan' },
-                                                { id: 'property', label: 'Properti', desc: 'Rumah, kavling, ruko & apartemen' }
+                                                { id: 'property', label: 'Properti', desc: 'Rumah, kavling, ruko & apartemen' },
+                                                { id: 'automotive', label: 'Otomotif', desc: 'Mobil, motor, EV, niaga & unit lainnya' }
                                               ];
                                               const activeTypeDef = typeDefinitions.find(t => t.id === masterCategoryContextTab) || typeDefinitions[0];
 

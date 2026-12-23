@@ -1361,7 +1361,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     </button>
                     {availableProductTypes.map((t: any) => {
                       const isSelected = adminProductTypeFilter === t;
-                      const label = t === 'physical' ? 'Barang' : t === 'property' ? 'Properti' : t === 'food' ? 'Kuliner' : t === 'service' ? 'Jasa' : t === 'digital' ? 'Digital' : t === 'plant' ? 'Tanaman' : 'Hewan';
+                      const label = t === 'physical' ? 'Barang' : t === 'property' ? 'Properti' : t === 'automotive' ? 'Otomotif' : t === 'food' ? 'Kuliner' : t === 'service' ? 'Jasa' : t === 'digital' ? 'Digital' : t === 'plant' ? 'Tanaman' : 'Hewan';
                       return (
                         <button
                           key={t}

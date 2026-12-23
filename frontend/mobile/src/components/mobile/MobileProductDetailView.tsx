@@ -686,17 +686,22 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     {selectedFauna.attributes.transaction_type}
                   </span>
                 )}
+                {selectedFauna.product_type === 'automotive' && selectedFauna.attributes?.transaction_type && (
+                  <span className="catavor-detail-tag">
+                    {selectedFauna.attributes.transaction_type}
+                  </span>
+                )}
                 {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
                   <span className="catavor-detail-tag">
                     {selectedFauna.attributes.halal_status}
                   </span>
                 )}
-                {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
+                {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && selectedFauna.product_type !== 'automotive' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
                   <span className="catavor-detail-tag">
                     {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
                   </span>
                 )}
-                {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
+                {selectedFauna.product_type !== 'property' && selectedFauna.product_type !== 'automotive' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
                   <span className="catavor-detail-tag">
                     {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
                   </span>
@@ -711,7 +716,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
             <ProductDescriptionView 
               description={selectedFauna.description} 
               isMobile={true} 
-              title={selectedFauna.product_type === 'plant' ? 'Deskripsi & Karakteristik Tanaman' : (selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Hewan' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi')))))}
+              title={selectedFauna.product_type === 'plant' ? 'Deskripsi & Karakteristik Tanaman' : (selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'automotive' ? 'Deskripsi & Detail Unit' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Hewan' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi'))))))}
             />
 
             {/* Important Information with Dynamic Contextual Action Buttons */}
@@ -737,7 +742,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               <div className="catavor-detail-video-section" style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border-light)' }}>
                 <VideoPlayerEmbed 
                   url={selectedFauna.video_url} 
-                  title={selectedFauna.product_type === 'plant' ? 'Video Kondisi & Review Tanaman' : (selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan / Feeding Video' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Hasil Kerja' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing')))))} 
+                  title={selectedFauna.product_type === 'plant' ? 'Video Kondisi & Review Tanaman' : (selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'automotive' ? 'Video Walkaround & Review Unit' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan / Feeding Video' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Hasil Kerja' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing'))))))}
                   onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name })}
                 />
               </div>
@@ -930,7 +935,161 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       <ShieldAlert size={16} />
                       <span>{getItemModerationMeta((selectedFauna as any).moderation_status)!.label}</span>
                     </button>
-                  ) : (
+                  ) : selectedFauna.product_type === 'automotive' ? (() => {
+                    const autoRekberRaw = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+                      ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+                      : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : false);
+                    const autoDirectRaw = selectedFauna.detailed_info?.enable_wa_direct !== undefined
+                      ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
+                      : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
+                    const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
+                    const hasPhone = Boolean(itemWA.cleanNumber);
+                    const showDirect = hasPhone && settings.enable_wa_direct !== false && autoDirectRaw;
+                    const showRekber = hasPhone && settings.enable_wa_rekber !== false && autoRekberRaw && platformSettings.rekber_enabled !== '0';
+                    const openDirectAutoWA = () => {
+                      if (!itemWA.cleanNumber) {
+                        showToast('Nomor WhatsApp penjual belum dikonfigurasi.', 'error');
+                        return;
+                      }
+                      if (isPublicPreviewMode) {
+                        showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
+                      } else {
+                        trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                      }
+                      const a = selectedFauna.attributes || {};
+                      const infoParts = [
+                        a.year ? `Tahun ${a.year}` : '',
+                        a.transmission ? String(a.transmission) : '',
+                        a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== ''
+                          ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km`
+                          : '',
+                        a.vehicle_location ? String(a.vehicle_location) : '',
+                      ].filter(Boolean);
+                      const specLine = infoParts.length > 0 ? `\nInfo unit: ${infoParts.join(' \u2022 ')}` : '';
+                      const msg = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan unit otomotif berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})${specLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+                      window.open(buildWALink(itemWA.cleanNumber, msg), '_blank', 'noopener,noreferrer');
+                    };
+                    const openRekberAuto = () => {
+                      setShowMarketplacesSubMenu(false);
+                      setShowPurchaseOptions(true);
+                    };
+
+                    if (showDirect && showRekber) {
+                      return (
+                        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
+                          <button
+                            type="button"
+                            onClick={openRekberAuto}
+                            className="btn-secondary"
+                            style={{
+                              height: '44px',
+                              padding: '0 0.6rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.35rem',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              borderRadius: '0.6rem',
+                              border: '1px solid var(--border-light)',
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-primary)',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <ShieldCheck size={15} style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Via Rekber</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={openDirectAutoWA}
+                            className="btn-primary catavor-detail-cta-primary"
+                            style={{
+                              height: '44px',
+                              padding: '0 0.6rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.35rem',
+                              backgroundColor: 'var(--primary)',
+                              borderColor: 'var(--primary)',
+                              color: 'var(--on-primary, #ffffff)',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              borderRadius: '0.6rem',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              cursor: 'pointer',
+                              boxShadow: '0 4px 14px var(--primary-glow)'
+                            }}
+                          >
+                            <MessageCircle size={15} style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>WA Penjual</span>
+                          </button>
+                        </div>
+                      );
+                    }
+                    if (showRekber) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={openRekberAuto}
+                          className="btn-primary catavor-detail-cta-primary"
+                          style={{
+                            flex: 1,
+                            height: '44px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: 'var(--primary)',
+                            borderColor: 'var(--primary)',
+                            color: 'var(--on-primary, #ffffff)',
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            borderRadius: '0.6rem',
+                            gap: '0.45rem',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            boxShadow: '0 4px 14px var(--primary-glow)'
+                          }}
+                        >
+                          <ShieldCheck size={16} style={{ flexShrink: 0 }} />
+                          <span>Order via Rekber</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={openDirectAutoWA}
+                        className="btn-primary catavor-detail-cta-primary"
+                        style={{
+                          flex: 1,
+                          height: '44px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: 'var(--primary)',
+                          borderColor: 'var(--primary)',
+                          color: 'var(--on-primary, #ffffff)',
+                          fontSize: '0.88rem',
+                          fontWeight: 700,
+                          borderRadius: '0.6rem',
+                          gap: '0.45rem',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          boxShadow: '0 4px 14px var(--primary-glow)'
+                        }}
+                      >
+                        <MessageCircle size={16} style={{ flexShrink: 0 }} />
+                        <span>WA Langsung Penjual</span>
+                      </button>
+                    );
+                  })() : (
                     <button
                       type="button"
                       onClick={() => {
@@ -1099,11 +1258,16 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                 : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
 
               const isProperty = selectedFauna.product_type === 'property';
+              const isAutomotive = selectedFauna.product_type === 'automotive';
+              const effectiveItemRekber = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+                ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+                : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : !isAutomotive);
               const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
               const hasPhone = Boolean(itemWA.cleanNumber);
-              const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && isItemWARekberEnabled && platformSettings.rekber_enabled !== '0';
+              const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && effectiveItemRekber && platformSettings.rekber_enabled !== '0';
               const showDirectOption = hasPhone && settings.enable_wa_direct !== false && isItemWADirectEnabled;
-              const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
+              const visibleLinks = isAutomotive ? [] : normalizedLinks;
+              const hasAnyOptions = visibleLinks.length > 0 || showRekberOption || showDirectOption;
               const displayedSubView = activePurchaseSubView === 'root' ? lastPurchaseSubView : activePurchaseSubView;
               const isDrilledDown = activePurchaseSubView !== 'root';
               const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
@@ -1214,7 +1378,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                               </p>
 
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                                {normalizedLinks.length === 1 && (() => {
+                                {!isAutomotive && normalizedLinks.length === 1 && (() => {
                                   const singleLink = normalizedLinks[0];
                                   const sec = checkUrlSecurity(singleLink.url);
                                   return (
@@ -1244,7 +1408,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                   );
                                 })()}
 
-                                {normalizedLinks.length >= 2 && (
+                                {!isAutomotive && normalizedLinks.length >= 2 && (
                                   <button
                                     type="button"
                                     className="catavor-public-modal-card"
@@ -1558,7 +1722,161 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                   </button>
                                 </div>
                               </>
-                            ) : (
+                            ) : selectedFauna.product_type === 'automotive' ? (() => {
+                    const autoRekberRaw = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
+                      ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
+                      : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : false);
+                    const autoDirectRaw = selectedFauna.detailed_info?.enable_wa_direct !== undefined
+                      ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
+                      : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
+                    const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
+                    const hasPhone = Boolean(itemWA.cleanNumber);
+                    const showDirect = hasPhone && settings.enable_wa_direct !== false && autoDirectRaw;
+                    const showRekber = hasPhone && settings.enable_wa_rekber !== false && autoRekberRaw && platformSettings.rekber_enabled !== '0';
+                    const openDirectAutoWA = () => {
+                      if (!itemWA.cleanNumber) {
+                        showToast('Nomor WhatsApp penjual belum dikonfigurasi.', 'error');
+                        return;
+                      }
+                      if (isPublicPreviewMode) {
+                        showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
+                      } else {
+                        trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
+                      }
+                      const a = selectedFauna.attributes || {};
+                      const infoParts = [
+                        a.year ? `Tahun ${a.year}` : '',
+                        a.transmission ? String(a.transmission) : '',
+                        a.mileage_km !== undefined && a.mileage_km !== null && String(a.mileage_km).trim() !== ''
+                          ? `${Number(String(a.mileage_km).replace(/\D/g, '')).toLocaleString('id-ID')} km`
+                          : '',
+                        a.vehicle_location ? String(a.vehicle_location) : '',
+                      ].filter(Boolean);
+                      const specLine = infoParts.length > 0 ? `\nInfo unit: ${infoParts.join(' \u2022 ')}` : '';
+                      const msg = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan unit otomotif berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})${specLine}\n\nMohon info ketersediaan, detail kondisi, dan jadwal cek unit langsung. Terima kasih.`;
+                      window.open(buildWALink(itemWA.cleanNumber, msg), '_blank', 'noopener,noreferrer');
+                    };
+                    const openRekberAuto = () => {
+                      setShowMarketplacesSubMenu(false);
+                      setShowPurchaseOptions(true);
+                    };
+
+                    if (showDirect && showRekber) {
+                      return (
+                        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
+                          <button
+                            type="button"
+                            onClick={openRekberAuto}
+                            className="btn-secondary"
+                            style={{
+                              height: '44px',
+                              padding: '0 0.6rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.35rem',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              borderRadius: '0.6rem',
+                              border: '1px solid var(--border-light)',
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-primary)',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <ShieldCheck size={15} style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Via Rekber</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={openDirectAutoWA}
+                            className="btn-primary catavor-detail-cta-primary"
+                            style={{
+                              height: '44px',
+                              padding: '0 0.6rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.35rem',
+                              backgroundColor: 'var(--primary)',
+                              borderColor: 'var(--primary)',
+                              color: 'var(--on-primary, #ffffff)',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              borderRadius: '0.6rem',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              cursor: 'pointer',
+                              boxShadow: '0 4px 14px var(--primary-glow)'
+                            }}
+                          >
+                            <MessageCircle size={15} style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>WA Penjual</span>
+                          </button>
+                        </div>
+                      );
+                    }
+                    if (showRekber) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={openRekberAuto}
+                          className="btn-primary catavor-detail-cta-primary"
+                          style={{
+                            flex: 1,
+                            height: '44px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: 'var(--primary)',
+                            borderColor: 'var(--primary)',
+                            color: 'var(--on-primary, #ffffff)',
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            borderRadius: '0.6rem',
+                            gap: '0.45rem',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            boxShadow: '0 4px 14px var(--primary-glow)'
+                          }}
+                        >
+                          <ShieldCheck size={16} style={{ flexShrink: 0 }} />
+                          <span>Order via Rekber</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={openDirectAutoWA}
+                        className="btn-primary catavor-detail-cta-primary"
+                        style={{
+                          flex: 1,
+                          height: '44px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: 'var(--primary)',
+                          borderColor: 'var(--primary)',
+                          color: 'var(--on-primary, #ffffff)',
+                          fontSize: '0.88rem',
+                          fontWeight: 700,
+                          borderRadius: '0.6rem',
+                          gap: '0.45rem',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          boxShadow: '0 4px 14px var(--primary-glow)'
+                        }}
+                      >
+                        <MessageCircle size={16} style={{ flexShrink: 0 }} />
+                        <span>WA Langsung Penjual</span>
+                      </button>
+                    );
+                  })() : (
                               <>
                                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', margin: '0 0 0.55rem 0', padding: '0 1.25rem', lineHeight: 1.4, flexShrink: 0 }}>
                                   {actionConfig.marketplaceSubmenuIntro}

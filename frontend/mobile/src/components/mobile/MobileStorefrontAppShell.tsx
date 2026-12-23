@@ -253,6 +253,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     plant: 'Tanaman',
     fauna: 'Hewan',
     property: 'Properti',
+    automotive: 'Otomotif',
   };
 
   const sortLabelMap: Record<string, string> = {

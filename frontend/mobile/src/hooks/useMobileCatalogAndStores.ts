@@ -406,8 +406,8 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       const parts = p.split('/').filter(Boolean);
       const createIdx = parts.indexOf('create');
       const qType = (q.get('type') || q.get('catalog_type') || '').toLowerCase();
-      const hasSpecificType = (createIdx !== -1 && parts[createIdx + 1] && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(parts[createIdx + 1].toLowerCase())) ||
-        ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(qType);
+      const hasSpecificType = (createIdx !== -1 && parts[createIdx + 1] && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(parts[createIdx + 1].toLowerCase())) ||
+        ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(qType);
       return !hasSpecificType;
     }
     return false;
@@ -866,7 +866,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
   // Admin Inventory State & Server/Client-Side Filtering
   const [adminSearch, setAdminSearch] = useState<string>('')
-  const [adminProductTypeFilter, setAdminProductTypeFilter] = useState<'all' | 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant'>('all')
+  const [adminProductTypeFilter, setAdminProductTypeFilter] = useState<'all' | 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant' | 'automotive'>('all')
   const [adminClassFilter, setAdminClassFilter] = useState<string>('all')
   const [adminActiveFilter, setAdminActiveFilter] = useState<'all' | 'active' | 'archived'>('all')
   const [adminSortBy, setAdminSortBy] = useState<'newest' | 'oldest' | 'name_asc' | 'price_asc' | 'price_desc'>('newest')

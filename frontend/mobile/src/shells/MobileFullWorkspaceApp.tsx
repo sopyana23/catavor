@@ -484,6 +484,7 @@ function App() {
       plant: 'Tanaman',
       fauna: 'Hewan',
       property: 'Properti',
+      automotive: 'Otomotif',
     };
     const itemTypeLabel = typeLabels[pType] || 'Item';
 
@@ -1099,8 +1100,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const parts = p.split('/').filter(Boolean);
       const createIdx = parts.indexOf('create');
       const qType = (q.get('type') || q.get('catalog_type') || '').toLowerCase();
-      const hasSpecificType = (createIdx !== -1 && parts[createIdx + 1] && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(parts[createIdx + 1].toLowerCase())) ||
-        ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(qType);
+      const hasSpecificType = (createIdx !== -1 && parts[createIdx + 1] && ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(parts[createIdx + 1].toLowerCase())) ||
+        ['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(qType);
       return hasSpecificType ? 'fauna-editor' : 'product-type-selector';
     }
     if (hasEdit) {
@@ -2349,21 +2350,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const p = window.location.pathname.toLowerCase();
       const q = new URLSearchParams(window.location.search);
       const qType = (q.get('type') || q.get('catalog_type') || '').toLowerCase();
-      if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(qType)) {
+      if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(qType)) {
         initialType = qType as ItemCategoryType;
       } else {
         const parts = p.split('/').filter(Boolean);
         const createIdx = parts.indexOf('create');
         if (createIdx !== -1 && parts[createIdx + 1]) {
           const typeCandidate = parts[createIdx + 1].toLowerCase();
-          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(typeCandidate)) {
+          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(typeCandidate)) {
             initialType = typeCandidate as ItemCategoryType;
           }
         }
         const editIdx = parts.indexOf('edit');
         if (editIdx !== -1 && parts[editIdx + 1]) {
           const typeCandidate = parts[editIdx + 1].toLowerCase();
-          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(typeCandidate)) {
+          if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(typeCandidate)) {
             initialType = typeCandidate as ItemCategoryType;
           }
         }

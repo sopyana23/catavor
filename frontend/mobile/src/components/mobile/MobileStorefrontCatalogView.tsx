@@ -802,6 +802,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     ...(availableProductTypes.includes('digital') ? [{ id: 'digital', label: 'Digital', count: productTypeCounts['digital'] ?? 0 }] : []),
                                     ...(availableProductTypes.includes('fauna') ? [{ id: 'fauna', label: 'Hewan', count: productTypeCounts['fauna'] ?? 0 }] : []),
                                     ...(availableProductTypes.includes('property') ? [{ id: 'property', label: 'Properti', count: productTypeCounts['property'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('automotive') ? [{ id: 'automotive', label: 'Otomotif', count: productTypeCounts['automotive'] ?? 0 }] : []),
                                     ...(availableProductTypes.includes('plant') ? [{ id: 'plant', label: 'Tanaman', count: productTypeCounts['plant'] ?? 0 }] : []),
                                   ];
 

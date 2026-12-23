@@ -580,7 +580,7 @@ useEffect(() => {
             setAdminSubTab('items');
             if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
               const prodType = parts[4];
-              if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
+              if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(prodType)) {
                 if (latestView !== 'fauna-editor') {
                   resetCrudState(prodType as any);
                   setCrudMode('create');
@@ -1085,7 +1085,7 @@ useEffect(() => {
               setAdminSubTab('items');
               if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
                 const prodType = parts[4];
-                if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
+                if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant', 'automotive'].includes(prodType)) {
                   if (latestView !== 'fauna-editor') {
                     resetCrudState(prodType as any);
                     setCrudMode('create');

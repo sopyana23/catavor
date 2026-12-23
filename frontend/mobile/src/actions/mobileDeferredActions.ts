@@ -264,6 +264,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
     const isFauna = crudForm.product_type === 'fauna';
     const isPlant = crudForm.product_type === 'plant';
     const isProperty = crudForm.product_type === 'property';
+    const isAutomotive = crudForm.product_type === 'automotive';
     const isFood = crudForm.product_type === 'food';
     const isDigital = crudForm.product_type === 'digital';
     const effectiveAvailabilityStatus = selectedConservationStatus || crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value;
@@ -333,6 +334,15 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
           bedrooms: crudForm.attributes.bedrooms === '' || Number(crudForm.attributes.bedrooms) <= 0 ? '' : Number(crudForm.attributes.bedrooms),
           bathrooms: crudForm.attributes.bathrooms === '' || Number(crudForm.attributes.bathrooms) <= 0 ? '' : Number(crudForm.attributes.bathrooms),
         } : {}),
+        ...(isAutomotive ? {
+          year: crudForm.attributes.year ? String(crudForm.attributes.year).trim() : '',
+          mileage_km: crudForm.attributes.mileage_km !== undefined && crudForm.attributes.mileage_km !== null && String(crudForm.attributes.mileage_km).trim() !== ''
+            ? String(crudForm.attributes.mileage_km).replace(/\D/g, '')
+            : '',
+          engine_cc: crudForm.attributes.engine_cc !== undefined && crudForm.attributes.engine_cc !== null && String(crudForm.attributes.engine_cc).trim() !== ''
+            ? String(crudForm.attributes.engine_cc).replace(/\D/g, '')
+            : '',
+        } : {}),
         ...(isFood ? {
           storage_temp: normalizeStorageTempValue(crudForm.attributes.storage_temp) || 'Suhu Ruang',
         } : {}),
@@ -359,7 +369,9 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
         shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
         images: finalImageUrls,
         image_focus: finalImageFocus,
-        purchase_links: crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
+        purchase_links: isAutomotive
+          ? []
+          : crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
         enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
         enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
         whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
@@ -737,7 +749,7 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
     const maxOrderVal = (item.max_order !== null && item.max_order !== undefined) ? item.max_order : (item.attributes?.max_order ?? '');
     const isRekberEnabled = item.detailed_info?.enable_wa_rekber !== undefined
       ? Boolean(item.detailed_info.enable_wa_rekber)
-      : (item.attributes?.enable_wa_rekber !== undefined ? Boolean(item.attributes.enable_wa_rekber) : true);
+      : (item.attributes?.enable_wa_rekber !== undefined ? Boolean(item.attributes.enable_wa_rekber) : itemType !== 'automotive');
     const isDirectEnabled = item.detailed_info?.enable_wa_direct !== undefined
       ? Boolean(item.detailed_info.enable_wa_direct)
       : (item.attributes?.enable_wa_direct !== undefined ? Boolean(item.attributes.enable_wa_direct) : true);
@@ -842,7 +854,26 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
         plant_height: plantM.plant_height,
         pot_size: plantM.pot_size,
         protection_status: item.attributes?.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)',
-        delivery_condition: item.attributes?.delivery_condition || 'Kirim Bersama Pot & Media Tanam'
+        delivery_condition: item.attributes?.delivery_condition || 'Kirim Bersama Pot & Media Tanam',
+        vehicle_type: item.attributes?.vehicle_type ?? '',
+        vehicle_condition: item.attributes?.vehicle_condition ?? '',
+        model_name: item.attributes?.model_name ?? '',
+        variant_trim: item.attributes?.variant_trim ?? '',
+        year: item.attributes?.year !== undefined && item.attributes?.year !== null ? String(item.attributes.year) : '',
+        color: item.attributes?.color ?? '',
+        mileage_km: item.attributes?.mileage_km !== undefined && item.attributes?.mileage_km !== null ? String(item.attributes.mileage_km) : '',
+        transmission: item.attributes?.transmission ?? '',
+        fuel_type: item.attributes?.fuel_type ?? '',
+        engine_cc: item.attributes?.engine_cc !== undefined && item.attributes?.engine_cc !== null ? String(item.attributes.engine_cc) : '',
+        battery_kwh: item.attributes?.battery_kwh ?? '',
+        stnk_status: item.attributes?.stnk_status ?? '',
+        tax_expiry: item.attributes?.tax_expiry ?? '',
+        bpkb_status: item.attributes?.bpkb_status ?? '',
+        plate_code: item.attributes?.plate_code ?? '',
+        ownership_history: item.attributes?.ownership_history ?? '',
+        vehicle_location: item.attributes?.vehicle_location ?? '',
+        warranty_info: item.attributes?.warranty_info ?? item.detailed_info?.warranty_info ?? '',
+        credit_info: item.attributes?.credit_info ?? ''
       }
     })
     typeDraftsRef.current = createInitialTypeDrafts(

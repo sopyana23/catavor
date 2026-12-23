@@ -1,4 +1,4 @@
-import { ArrowLeft, Package, ChevronRight, Utensils, FileCode, Wrench, Sprout, PawPrint, Building2 } from 'lucide-react';
+import { ArrowLeft, Package, ChevronRight, Utensils, FileCode, Wrench, Sprout, PawPrint, Building2, Car } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
 import './MobileMerchantHeader.css';
 
@@ -10,6 +10,7 @@ const types = [
   { id: 'plant', icon: Sprout, label: 'Tanaman', example: 'Tanaman hias, bibit, atau bunga' },
   { id: 'fauna', icon: PawPrint, label: 'Hewan', example: 'Ikan hias, burung, atau hewan peliharaan' },
   { id: 'property', icon: Building2, label: 'Properti & Real Estate', example: 'Rumah, tanah, atau ruang usaha' },
+  { id: 'automotive', icon: Car, label: 'Otomotif', example: 'Mobil, motor, EV, niaga, atau unit lainnya' },
 ] as const;
 
 export interface MobileProductTypeSelectorViewProps {
