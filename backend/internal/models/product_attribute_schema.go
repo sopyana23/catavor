@@ -12,7 +12,8 @@ package models
 var ProductAttributeSchema = map[string][]string{
 	"physical": {"brand", "material", "condition", "weight", "weight_unit", "length_cm", "width_cm", "height_cm", "min_order", "max_order", "variant", "stock", "stock_qty"},
 	"food":     {"halal_status", "expired_info", "storage_temp", "variant", "min_order", "max_order", "portion_size", "prep_time", "delivery_condition", "stock", "stock_qty"},
-	"service":  {"duration", "service_area", "service_location", "min_order", "max_order", "stock", "stock_qty"},
+	"service": {"duration", "service_area", "service_location", "price_unit", "service_hours",
+		"response_time", "service_notes", "warranty_info", "min_order", "max_order", "stock", "stock_qty"},
 	"digital":  {"file_format", "file_size", "license_type", "min_order", "max_order", "delivery_condition", "stock", "stock_qty"},
 	"fauna":    {"habitat", "diet", "min_order", "max_order", "age", "lifespan", "native_region", "weight", "length", "width", "height", "delivery_condition", "stock", "stock_qty"},
 	"plant":    {"habitat", "diet", "sunlight", "watering", "light_requirement", "growing_media", "watering_frequency", "plant_legality", "plant_size", "plant_height", "pot_size", "planting_medium", "water_source", "protection_status", "delivery_condition", "min_order", "max_order", "stock", "stock_qty"},
@@ -23,6 +24,7 @@ var ProductAttributeSchema = map[string][]string{
 		"year", "color", "mileage_km", "transmission", "fuel_type", "engine_cc", "battery_kwh",
 		"stnk_status", "tax_expiry", "bpkb_status", "plate_code", "ownership_history",
 		"vehicle_location", "warranty_info", "credit_info", "facilities",
+		"price_unit", "rental_scheme",
 		"min_order", "max_order", "stock", "stock_qty"},
 }
 

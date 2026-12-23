@@ -274,6 +274,8 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 		"mileage_km": true, "transmission": true, "fuel_type": true, "engine_cc": true, "battery_kwh": true,
 		"stnk_status": true, "tax_expiry": true, "bpkb_status": true, "plate_code": true,
 		"ownership_history": true, "vehicle_location": true, "credit_info": true, "facilities": true,
+		"price_unit": true, "rental_scheme": true,
+		"service_hours": true, "response_time": true, "service_notes": true,
 	}
 
 	for k, v := range raw {

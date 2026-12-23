@@ -10,7 +10,8 @@ func TestProductAttributeSchemaCoverage(t *testing.T) {
 	frontend := map[string][]string{
 		"physical": {"brand", "material", "condition", "weight", "weight_unit", "length_cm", "width_cm", "height_cm", "min_order", "max_order", "variant", "stock", "stock_qty"},
 		"food":     {"halal_status", "expired_info", "storage_temp", "variant", "min_order", "max_order", "portion_size", "prep_time", "delivery_condition", "stock", "stock_qty"},
-		"service":  {"duration", "service_area", "service_location", "min_order", "max_order", "stock", "stock_qty"},
+		"service": {"duration", "service_area", "service_location", "price_unit", "service_hours",
+			"response_time", "service_notes", "warranty_info", "min_order", "max_order", "stock", "stock_qty"},
 		"digital":  {"file_format", "file_size", "license_type", "min_order", "max_order", "delivery_condition", "stock", "stock_qty"},
 		"fauna":    {"habitat", "diet", "min_order", "max_order", "age", "lifespan", "native_region", "weight", "length", "width", "height", "delivery_condition", "stock", "stock_qty"},
 		"plant": {"habitat", "diet", "sunlight", "watering", "light_requirement", "growing_media",
@@ -23,6 +24,7 @@ func TestProductAttributeSchemaCoverage(t *testing.T) {
 			"year", "color", "mileage_km", "transmission", "fuel_type", "engine_cc", "battery_kwh",
 			"stnk_status", "tax_expiry", "bpkb_status", "plate_code", "ownership_history",
 			"vehicle_location", "warranty_info", "credit_info", "facilities",
+			"price_unit", "rental_scheme",
 			"min_order", "max_order", "stock", "stock_qty"},
 	}
 
@@ -108,6 +110,40 @@ func TestFilterProductAttributes(t *testing.T) {
 		}
 		if _, bad := out["portion_size"]; bad {
 			t.Error("portion_size (milik food) lolos ke automotive")
+		}
+	})
+
+	t.Run("service mempertahankan key global baru dan menolak key tipe lain", func(t *testing.T) {
+		in := map[string]interface{}{
+			"service_location": "Panggilan ke Lokasi Klien (On-Site)",
+			"service_hours":    "Siaga 24 Jam",
+			"price_unit":       "Mulai Dari",
+			"response_time":    "30-45 menit",
+			"service_notes":    "Tarif dasar belum termasuk tol",
+			"mileage_km":       28500,
+		}
+		out := FilterProductAttributes("service", in)
+		if out["service_hours"] != "Siaga 24 Jam" || out["price_unit"] != "Mulai Dari" || out["response_time"] != "30-45 menit" || out["service_notes"] != "Tarif dasar belum termasuk tol" {
+			t.Fatalf("atribut global service hilang: %#v", out)
+		}
+		if _, bad := out["mileage_km"]; bad {
+			t.Error("mileage_km (milik automotive) lolos ke service")
+		}
+	})
+
+	t.Run("automotive mempertahankan price_unit dan rental_scheme", func(t *testing.T) {
+		in := map[string]interface{}{
+			"transaction_type": "Sewa / Rental",
+			"price_unit":       "Per Hari",
+			"rental_scheme":    "Dengan Supir",
+			"service_hours":    "24 Jam",
+		}
+		out := FilterProductAttributes("automotive", in)
+		if out["price_unit"] != "Per Hari" || out["rental_scheme"] != "Dengan Supir" {
+			t.Fatalf("atribut rental automotive hilang: %#v", out)
+		}
+		if _, bad := out["service_hours"]; bad {
+			t.Error("service_hours (milik service) lolos ke automotive")
 		}
 	})
 
