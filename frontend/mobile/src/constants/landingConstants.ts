@@ -1,4 +1,4 @@
-import { Briefcase, Building2, FileCode, Leaf, Package, PawPrint, Utensils } from 'lucide-react';
+import { Briefcase, Building2, Car, FileCode, Leaf, Package, PawPrint, Utensils } from 'lucide-react';
 
 export const CATALOG_TYPES_INFO = [
   {
@@ -78,6 +78,17 @@ export const CATALOG_TYPES_INFO = [
     borderColor: '#99f6e4',
     examples: 'Rumah Cluster, Ruko Komersial, Tanah Kavling, Paviliun',
   },
+  {
+    id: 'automotive',
+    name: 'Otomotif & Kendaraan',
+    tagline: 'Mobil, Motor, EV, Niaga, Jual-Beli & Rental Unit',
+    description: 'Listing otomotif fleksibel dengan atribut opsional: tahun, kilometer, transmisi, bahan bakar, status STNK/BPKB, hingga skema sewa per hari.',
+    icon: Car,
+    color: '#1d4ed8',
+    bgColor: '#eff6ff',
+    borderColor: '#bfdbfe',
+    examples: 'Mobil Bekas, Motor Baru, Kendaraan Listrik (EV), Rental Mobil',
+  },
 ];
 
 export const LANDING_INDUSTRIES = CATALOG_TYPES_INFO;
@@ -100,8 +111,8 @@ export const LANDING_FAQS = [
     a: '0% Komisi! Catavor tidak memotong sepeser pun dari nominal penjualan Anda. Seluruh pembayaran dari pembeli dan data pelanggan 100% menjadi milik Anda seutuhnya.',
   },
   {
-    q: 'Apa keunggulan 7 format katalog di Catavor dibanding biolink biasa?',
-    a: 'Biolink biasa hanya berupa daftar link teks statis. Catavor menyediakan formulir atribut khusus sesuai industrinya: bobot & bahan untuk barang fisik, masa simpan & suhu untuk kuliner, durasi pengerjaan untuk jasa, spesifikasi file & lisensi untuk produk digital, taksonomi latin untuk hewan & tanaman hias, serta legalitas sertifikat & luas tanah/bangunan untuk properti.',
+    q: 'Apa keunggulan 8 format katalog di Catavor dibanding biolink biasa?',
+    a: 'Biolink biasa hanya berupa daftar link teks statis. Catavor menyediakan formulir atribut khusus sesuai industrinya: bobot & bahan untuk barang fisik, masa simpan & suhu untuk kuliner, jam layanan & jangkauan untuk jasa, spesifikasi file & lisensi untuk produk digital, taksonomi latin untuk hewan & tanaman hias, legalitas sertifikat & luas tanah/bangunan untuk properti, serta spesifikasi kendaraan, surat, dan skema jual/sewa untuk otomotif.',
   },
   {
     q: 'Apakah saya bisa mengubah foto, harga, atau menambah produk kapan saja?',

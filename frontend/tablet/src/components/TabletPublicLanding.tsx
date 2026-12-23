@@ -21,6 +21,7 @@ import {
   PawPrint,
   Leaf,
   Building2,
+  Car,
   Palette,
   PackageCheck,
   Globe,
@@ -119,6 +120,17 @@ const CATALOG_TYPES_INFO = [
     bgColor: 'rgba(13, 148, 136, 0.1)',
     borderColor: 'rgba(13, 148, 136, 0.25)',
     examples: 'Rumah Cluster, Ruko Komersial, Tanah Kavling, Paviliun'
+  },
+  {
+    id: 'automotive',
+    name: 'Otomotif & Kendaraan',
+    tagline: 'Mobil, Motor, EV, Niaga, Jual-Beli & Rental Unit',
+    description: 'Listing otomotif fleksibel dengan atribut opsional: tahun, kilometer, transmisi, bahan bakar, status STNK/BPKB, hingga skema sewa per hari.',
+    icon: Car,
+    color: '#1d4ed8',
+    bgColor: 'rgba(37, 99, 235, 0.1)',
+    borderColor: 'rgba(37, 99, 235, 0.25)',
+    examples: 'Mobil Bekas, Motor Baru, Kendaraan Listrik (EV), Rental Mobil'
   }
 ];
 
@@ -140,8 +152,8 @@ const LANDING_FAQS = [
     a: '0% Komisi! Catavor tidak memotong sepeser pun dari nominal penjualan Anda. Seluruh pembayaran dari pembeli dan data pelanggan 100% menjadi milik Anda seutuhnya.'
   },
   {
-    q: 'Apa keunggulan 7 format katalog di Catavor dibanding biolink biasa?',
-    a: 'Biolink biasa hanya berupa daftar link teks statis. Catavor menyediakan formulir atribut khusus sesuai industrinya: bobot & bahan untuk barang fisik, masa simpan & suhu untuk kuliner, durasi pengerjaan untuk jasa, spesifikasi file & lisensi untuk produk digital, taksonomi latin untuk hewan & tanaman hias, serta legalitas sertifikat & luas tanah/bangunan untuk properti.'
+    q: 'Apa keunggulan 8 format katalog di Catavor dibanding biolink biasa?',
+    a: 'Biolink biasa hanya berupa daftar link teks statis. Catavor menyediakan formulir atribut khusus sesuai industrinya: bobot & bahan untuk barang fisik, masa simpan & suhu untuk kuliner, jam layanan & jangkauan untuk jasa, spesifikasi file & lisensi untuk produk digital, taksonomi latin untuk hewan & tanaman hias, legalitas sertifikat & luas tanah/bangunan untuk properti, serta spesifikasi kendaraan, surat, dan skema jual/sewa untuk otomotif.'
   },
   {
     q: 'Apakah saya bisa mengubah foto, harga, atau menambah produk kapan saja?',
@@ -226,7 +238,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
       label: 'Tipe Katalog',
       shortLabel: 'Tipe',
       icon: Layers,
-      badge: '7 Format',
+      badge: '8 Format',
       subtitle: 'Format Usaha'
     },
     {
@@ -837,7 +849,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             color: '#334155',
             boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)'
           }}>
-            <Layers size={15} color="#2563eb" /> 7 Format Spesifik Usaha
+            <Layers size={15} color="#2563eb" /> 8 Format Spesifik Usaha
           </span>
           <span style={{
             display: 'inline-flex',
@@ -942,7 +954,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               width: isNarrow ? '100%' : 'auto'
             }}
           >
-            <span>Lihat 7 Tipe Katalog</span>
+            <span>Lihat 8 Tipe Katalog</span>
           </a>
         </div>
 
@@ -967,7 +979,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
       </section>
 
       {/* =========================================================================
-          SECTION 1: 7 SPESIALISASI FORMAT KATALOG (#catalog-types)
+          SECTION 1: 8 SPESIALISASI FORMAT KATALOG (#catalog-types)
           ========================================================================= */}
       <section id="catalog-types" style={{
         maxWidth: 'var(--tablet-container-max, 960px)',
@@ -982,7 +994,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             Spesialisasi Format
           </div>
           <h2 style={{ fontSize: isMiniTablet ? '1.65rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.25rem 0 0.45rem 0', letterSpacing: '-0.02em' }}>
-            7 Tipe Katalog untuk Berbagai Bidang Usaha
+            8 Tipe Katalog untuk Berbagai Bidang Usaha
           </h2>
           <p style={{ color: '#64748b', fontSize: isMiniTablet ? '0.86rem' : '0.94rem', maxWidth: '720px', margin: '0 auto', lineHeight: 1.6 }}>
             Bukan sekadar tautan teks biasa. Setiap tipe katalog memiliki struktur formulir dan atribut khusus yang relevan dengan karakteristik produk atau layanan Anda.
@@ -1246,10 +1258,10 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               <Layers size={20} />
             </div>
             <h3 style={{ fontSize: isMiniTablet ? '0.98rem' : '1.05rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
-              7 Format Spesialisasi Produk
+              8 Format Spesialisasi Produk
             </h3>
             <p style={{ fontSize: isMiniTablet ? '0.8rem' : '0.86rem', color: '#64748b', margin: 0, lineHeight: 1.55 }}>
-              Mendukung Barang Fisik, Kuliner, Jasa, Digital, Hewan, Tanaman, dan Properti dengan formulir atribut spesifik sesuai kebutuhan industri Anda.
+              Mendukung Barang Fisik, Kuliner, Jasa, Digital, Hewan, Tanaman, Properti, dan Otomotif dengan formulir atribut spesifik sesuai kebutuhan industri Anda.
             </p>
           </div>
 

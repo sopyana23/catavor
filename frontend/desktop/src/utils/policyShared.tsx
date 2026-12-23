@@ -83,7 +83,7 @@ export const FALLBACK_POLICY_SECTIONS: PolicyDoc[] = [
       {
         number: 'Pasal 1',
         heading: 'Kedudukan Hukum Platform & Ekosistem 8 Tipe Katalog',
-        content: 'Platform Catavor bertindak semata-mata sebagai penyedia infrastruktur teknologi etalase katalog digital multi-tenant, manajemen inventaris, dan sarana komunikasi pemesanan mandiri. Catavor bukan merupakan penjual langsung, produsen, penyedia jasa, maupun perantara kepempekatan atas item yang dipublikasikan oleh masing-masing pengelola profil katalog.',
+        content: 'Platform Catavor bertindak semata-mata sebagai penyedia infrastruktur teknologi etalase katalog digital multi-tenant, manajemen inventaris, dan sarana komunikasi pemesanan mandiri. Catavor bukan merupakan penjual langsung, produsen, penyedia jasa, maupun perantara kepemilikan atas item yang dipublikasikan oleh masing-masing pengelola profil katalog.',
         highlights: [
           'Catavor menyediakan infrastruktur profil katalog dan biolink resmi bisnis mandiri tanpa campur tangan kepemilikan barang.',
           'Platform mendukung 8 karakteristik katalog unik: Produk Fisik (physical), Kuliner (food), Produk Digital (digital), Jasa (service), Tanaman Hias (plant), Hewan (fauna), Properti (property), dan Otomotif (automotive).',

@@ -66,7 +66,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                 {/* Value Pills Centered */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.65rem', marginBottom: '2.5rem' }}>
                   <span className="hero-value-pill-clean"><Zap size={14} style={{ color: '#2563eb' }} /> Siap dalam 60 Detik</span>
-                  <span className="hero-value-pill-clean"><Layers size={14} style={{ color: '#2563eb' }} /> 7 Format Spesifik Usaha</span>
+                  <span className="hero-value-pill-clean"><Layers size={14} style={{ color: '#2563eb' }} /> 8 Format Spesifik Usaha</span>
                   <span className="hero-value-pill-clean"><MessageCircle size={14} style={{ color: '#16a34a' }} /> Direct WhatsApp Order</span>
                   <span className="hero-value-pill-clean"><ShieldCheck size={14} style={{ color: '#2563eb' }} /> Proteksi Rekber Syariah</span>
                   <span className="hero-value-pill-clean"><Scale size={14} style={{ color: '#2563eb' }} /> 0% Komisi Penjualan</span>
@@ -91,7 +91,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                       });
                     }}
                   >
-                    <span>Lihat 7 Tipe Katalog</span>
+                    <span>Lihat 8 Tipe Katalog</span>
                   </a>
                 </div>
 
@@ -101,12 +101,12 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                 </div>
               </section>
 
-              {/* 2. 7 SPESIALISASI FORMAT KATALOG */}
+              {/* 2. 8 SPESIALISASI FORMAT KATALOG */}
               <section id="catalog-types" style={{ scrollMarginTop: '95px' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Spesialisasi Format</span>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, marginTop: '0.35rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
-                    7 Tipe Katalog untuk Berbagai Bidang Usaha
+                    8 Tipe Katalog untuk Berbagai Bidang Usaha
                   </h2>
                   <p style={{ color: '#64748b', fontSize: '1.05rem', maxWidth: '680px', margin: '0.65rem auto 0 auto', lineHeight: 1.6 }}>
                     Bukan sekadar tautan teks biasa. Setiap tipe katalog memiliki struktur formulir dan atribut khusus yang relevan dengan karakteristik produk atau layanan Anda.
@@ -163,9 +163,9 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                     <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#eff6ff', border: '1px solid #bfdbfe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
                       <Layers size={24} />
                     </div>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>7 Format Spesialisasi Produk</h3>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>8 Format Spesialisasi Produk</h3>
                     <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0, lineHeight: 1.6 }}>
-                      Mendukung Barang Fisik, Kuliner, Jasa, Digital, Hewan, Tanaman, dan Properti dengan formulir atribut spesifik sesuai kebutuhan industri Anda.
+                      Mendukung Barang Fisik, Kuliner, Jasa, Digital, Hewan, Tanaman, Properti, dan Otomotif dengan formulir atribut spesifik sesuai kebutuhan industri Anda.
                     </p>
                   </div>
 

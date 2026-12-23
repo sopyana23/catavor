@@ -39,8 +39,8 @@ func DefaultPlatformFAQs() []models.PlatformFAQ {
 			IsActive:  true,
 		},
 		{
-			Question:  "Apa keunggulan 7 format katalog di {{brand_name}} dibanding biolink biasa?",
-			Answer:    "Biolink biasa hanya berupa daftar tautan teks statis. {{brand_name}} menyediakan formulir atribut khusus sesuai industrinya: bobot & bahan untuk barang fisik, masa simpan & suhu untuk kuliner, durasi pengerjaan untuk jasa, spesifikasi file & lisensi untuk produk digital, taksonomi latin untuk hewan & tanaman hias, serta legalitas sertifikat & luas tanah/bangunan untuk properti.",
+			Question:  "Apa keunggulan 8 format katalog di {{brand_name}} dibanding biolink biasa?",
+			Answer:    "Biolink biasa hanya berupa daftar tautan teks statis. {{brand_name}} menyediakan formulir atribut khusus sesuai industrinya: bobot & bahan untuk barang fisik, masa simpan & suhu untuk kuliner, jam layanan & jangkauan untuk jasa, spesifikasi file & lisensi untuk produk digital, taksonomi latin untuk hewan & tanaman hias, legalitas sertifikat & luas tanah/bangunan untuk properti, serta spesifikasi kendaraan, surat, dan skema jual/sewa untuk otomotif.",
 			Category:  "fitur",
 			SortOrder: 5,
 			IsActive:  true,

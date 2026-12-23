@@ -158,7 +158,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                   {/* Mobile Value Pills */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.4rem', marginBottom: '1.75rem' }}>
                     <span className="hero-value-pill-clean"><Zap size={12} style={{ color: '#2563eb' }} /> 60 Detik Siap</span>
-                    <span className="hero-value-pill-clean"><Layers size={12} style={{ color: '#2563eb' }} /> 7 Format Katalog</span>
+                    <span className="hero-value-pill-clean"><Layers size={12} style={{ color: '#2563eb' }} /> 8 Format Katalog</span>
                     <span className="hero-value-pill-clean"><MessageCircle size={12} style={{ color: '#16a34a' }} /> WhatsApp Direct</span>
                     <span className="hero-value-pill-clean"><ShieldCheck size={12} style={{ color: '#2563eb' }} /> Rekber Syariah</span>
                     <span className="hero-value-pill-clean"><Scale size={12} style={{ color: '#2563eb' }} /> 0% Komisi</span>
@@ -186,15 +186,15 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                         });
                       }}
                     >
-                      <span>Lihat 7 Tipe Katalog</span>
+                      <span>Lihat 8 Tipe Katalog</span>
                     </a>
                   </div>
                 </div>
 
-                {/* 7 SPESIALISASI FORMAT KATALOG MOBILE */}
+                {/* 8 SPESIALISASI FORMAT KATALOG MOBILE */}
                 <div id="catalog-types-mobile" style={{ scrollMarginTop: '5rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>7 Spesialisasi Format</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>8 Spesialisasi Format</span>
                     <h2 style={{ fontSize: '1.65rem', fontWeight: 900, marginTop: '0.25rem', color: '#0f172a' }}>
                       Katalog untuk Segala Industri
                     </h2>
@@ -249,8 +249,8 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
                         <Layers size={18} />
                       </div>
-                      <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>7 Format Katalog</h4>
-                      <p style={{ fontSize: '0.7rem', color: '#64748b', margin: 0, lineHeight: 1.4 }}>Formulir spesifik untuk barang, kuliner, jasa, flora, fauna, digital &amp; properti.</p>
+                      <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>8 Format Katalog</h4>
+                      <p style={{ fontSize: '0.7rem', color: '#64748b', margin: 0, lineHeight: 1.4 }}>Formulir spesifik untuk barang, kuliner, jasa, flora, fauna, digital, properti &amp; otomotif.</p>
                     </div>
                     <div className="portal-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                       <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
