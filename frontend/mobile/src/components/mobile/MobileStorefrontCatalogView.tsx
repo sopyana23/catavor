@@ -328,7 +328,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      let lastObservedHeight = document.documentElement.scrollHeight;
       resizeObserver = new ResizeObserver(() => {
+        const nextHeight = document.documentElement.scrollHeight;
+        if (Math.abs(nextHeight - lastObservedHeight) < 2) return;
+        lastObservedHeight = nextHeight;
         syncCatalogFilterPassed();
       });
       resizeObserver.observe(document.documentElement);

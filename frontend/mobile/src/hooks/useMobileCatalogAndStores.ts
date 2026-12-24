@@ -857,6 +857,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [displayLimit, setDisplayLimit] = useState<number>(10)
   const catalogScrollYRef = useRef<number>(0)
   const [isFilterHidden, setIsFilterHidden] = useState<boolean>(false)
+  const [isBottomNavScrollHidden, setIsBottomNavScrollHidden] = useState<boolean>(false)
   const lastFilterScrollYRef = useRef<number>(0)
   const [isDetailHeaderHidden, setIsDetailHeaderHidden] = useState<boolean>(false)
   const lastDetailScrollYRef = useRef<number>(0)
@@ -1715,6 +1716,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     isDetailHeaderHidden,
     isFetchingMore,
     isFilterHidden,
+    isBottomNavScrollHidden,
     isFirstTimeLogin,
     isHybridStore,
     isServerAdminFiltering,
@@ -1792,6 +1794,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     setIsDetailActive,
     setIsDetailHeaderHidden,
     setIsFilterHidden,
+    setIsBottomNavScrollHidden,
     setIsFirstTimeLogin,
     setIsSubmittingCSAT,
     setIsSubmittingReply,

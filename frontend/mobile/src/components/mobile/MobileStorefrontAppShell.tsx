@@ -50,6 +50,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     goToCatalog,
     habitatFilter,
     isBottomNavVisible,
+    isBottomNavScrollHidden = false,
     isCatalogLoading,
     isCreatingTicket,
     isDetailActive,
@@ -1145,7 +1146,17 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
             </div>
           )}
 
-          <div className="animate-fade-in" style={{ paddingBottom: (isBottomNavVisible && !isSuspendedAccountState) ? '80px' : (activeTab === 'admin' && adminSubTab === 'help' && selectedTicket ? '0px' : '24px') }}>
+          <div
+            className={`animate-fade-in${isBottomNavVisible && !isSuspendedAccountState && !(activeTab === 'admin' && !token) ? ' catavor-mobile-nav-clearance' : ''}`}
+            style={{
+              paddingBottom:
+                isBottomNavVisible && !isSuspendedAccountState && !(activeTab === 'admin' && !token)
+                  ? 'calc(65px + env(safe-area-inset-bottom, 0px))'
+                  : activeTab === 'admin' && adminSubTab === 'help' && selectedTicket
+                    ? '0px'
+                    : '24px',
+            }}
+          >
             {/* Tabs Content */}
             <ErrorBoundary sectionName="Konten Utama (Mobile)">
               <main className="container" style={{ paddingTop: '0.65rem' }}>
@@ -1349,7 +1360,10 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
             <ErrorBoundary sectionName="Bilah Navigasi Bawah (Mobile)">
               <nav
                 data-bottom-sticky="true"
-                className={`bottom-nav${!(activeTab === 'admin' && token && (isStoreOwner || Boolean(adminUser))) ? ' catavor-public-bottom-nav' : ''}`}
+                data-scroll-hidden={isBottomNavScrollHidden ? 'true' : undefined}
+                aria-hidden={isBottomNavScrollHidden || undefined}
+                inert={isBottomNavScrollHidden || undefined}
+                className={`bottom-nav${!(activeTab === 'admin' && token && (isStoreOwner || Boolean(adminUser))) ? ' catavor-public-bottom-nav' : ''}${isBottomNavScrollHidden ? ' bottom-nav--scroll-hidden' : ''}`}
               >
                 {activeTab === 'admin' && token && (isStoreOwner || Boolean(adminUser)) ? (
                   /* MERCHANT ADMIN BOTTOM BAR (NATIVE APP STYLE) */

@@ -31,10 +31,11 @@ export function stepSmartHeaderScroll(
   state: SmartHeaderScrollState,
   input: SmartHeaderScrollInput,
 ): SmartHeaderScrollAction {
-  const curY = Math.max(0, input.curY);
   const maxScroll = Math.max(0, input.maxScroll);
+  // Clamp curY into [0, maxScroll] so iOS/Android rubber-band overscroll never creates fake upward deltas.
+  const curY = maxScroll > 0 ? Math.min(Math.max(0, input.curY), maxScroll) : 0;
 
-  if (input.forceShow) {
+  if (input.forceShow || maxScroll <= 48) {
     state.accumulatedUp = 0;
     state.accumulatedDown = 0;
     state.lastScrollY = curY;

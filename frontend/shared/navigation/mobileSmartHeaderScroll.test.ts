@@ -81,3 +81,28 @@ test('forceShow resets accumulators and returns show immediately', () => {
   assert.equal(state.accumulatedUp, 0);
   assert.equal(state.accumulatedDown, 0);
 });
+
+test('Overscroll rubber-band bounce past maxScroll never triggers fake upward reveal', () => {
+  const state = createSmartHeaderScrollState(0);
+  assert.equal(
+    stepSmartHeaderScroll(state, { curY: 800, maxScroll: 800, activeTab: 'catalog', forceShow: false }),
+    'hide',
+  );
+  // Simulate iOS/Android overscroll past maxScroll (800 -> 860) and rebound back (860 -> 800)
+  assert.equal(
+    stepSmartHeaderScroll(state, { curY: 860, maxScroll: 800, activeTab: 'catalog', forceShow: false }),
+    'none',
+  );
+  assert.equal(
+    stepSmartHeaderScroll(state, { curY: 800, maxScroll: 800, activeTab: 'catalog', forceShow: false }),
+    'none',
+  );
+});
+
+test('Short pages with maxScroll <= 48 always keep chrome visible', () => {
+  const state = createSmartHeaderScrollState(0);
+  assert.equal(
+    stepSmartHeaderScroll(state, { curY: 40, maxScroll: 48, activeTab: 'catalog', forceShow: false }),
+    'show',
+  );
+});

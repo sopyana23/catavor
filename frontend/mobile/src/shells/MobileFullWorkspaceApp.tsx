@@ -1635,7 +1635,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     getTicketPriorityLabel, habitatFilter, handleCloseStoreChooserModal, handleCreateStoreSubmit, handleDownloadAttachmentImage, handleDownloadDocument,
     handleExtendStoreActivity, handleSheetDragEnd, handleSheetDragMove, handleSheetDragStart, handleSubmitCSAT, handleSwitchStore,
     initialProofOrder, initialProofUrl, initialSubscriptionOrders, isCatalogLoading, isCreatingTicket, isDetailActive,
-    isDetailActiveRef, isDetailHeaderHidden, isFetchingMore, isFilterHidden, isFirstTimeLogin, isHybridStore,
+    isDetailActiveRef, isDetailHeaderHidden, isFetchingMore, isFilterHidden, isBottomNavScrollHidden, isFirstTimeLogin, isHybridStore,
     isServerAdminFiltering, isSheetDragging, isStoreOwner, isStoreSuspended, isSubmittingCSAT, isSubmittingReply,
     isSubmittingReport, isSubmittingTicket, isUploadingAttachment, lastDetailScrollYRef, lastFilterScrollYRef, loadingMore,
     loadingTickets, mobileAdItemCount, mobileAnalyticsCacheRef, mobileCatalogMetricsLastFetchRef, mobileIdentity, mobileSubPageView,
@@ -1648,7 +1648,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setCreateStoreError, setCreateStoreForm, setCreateStoreLoading, setCreateStoreSlugStatus, setCrudDropdownPicker, setCsatComment,
     setCsatRating, setDetailRecommendations, setDisplayLimit, setDocPreview, setDynamicFaqs, setHabitatFilter,
     setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsCreatingTicket, setIsDetailActive, setIsDetailHeaderHidden,
-    setIsFilterHidden, setIsFirstTimeLogin, setIsSubmittingCSAT, setIsSubmittingReply, setIsSubmittingReport, setIsSubmittingTicket,
+    setIsFilterHidden, setIsBottomNavScrollHidden, setIsFirstTimeLogin, setIsSubmittingCSAT, setIsSubmittingReply, setIsSubmittingReport, setIsSubmittingTicket,
     setIsUploadingAttachment, setLoadingMore, setLoadingTickets, setMobileSubPageView, setProductTypeFilter, setReportEmail,
     setReportFormError, setReportModalData, setReportNotes, setReportReason, setSearch, setSelectedTicket,
     setServerAdminItems, setServerCatalogItems, setShowAdminFilterSheet, setShowCategorySheet, setShowCreateStoreModal, setShowCrudSheet,
@@ -3072,7 +3072,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setActiveTab, setAdminSubTab, setAdminUser, setAppliedCoupon, setArchiveConfirmModal, setCrudError,
     setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImageFocus, setCrudImages, setCustomClass, setDeleteMasterModalData,
     setDetailRecommendations, setFirstPasswordForm, setIsChangingTypeInEditor, setIsCreatingTicket, setIsDetailActive, setIsDetailHeaderHidden,
-    setIsFilterHidden, setIsPasswordChanged, setLoginError, setLoginForm, setMfaChallenge, setNewTicketForm,
+    setIsFilterHidden, setIsBottomNavScrollHidden, setIsPasswordChanged, setLoginError, setLoginForm, setMfaChallenge, setNewTicketForm,
     setPaymentProofPreview, setPortalTab, setPreviousPortalTab, setProfileForm, setRegisterBillingCycle, setRegisterPlan,
     setRegisterStep, setReportModalData, setSelectedFauna, setSelectedNotification, setSelectedTicket, setSettings,
     setSettingsForm, setShowAdminFilterSheet, setShowCategorySheet, setShowCreateStoreModal, setShowCustomClassInput, setShowDiscardConfirmSheet,
@@ -3294,7 +3294,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     heroDragOffset, heroSwipedRef, heroTouchStartRef, initialGateLogo, initialProofOrder, initialProofUrl,
     initialSubscriptionOrders, inlineStoreWaError, inlineStoreWaInputRef, inlineStoreWaNumber, isAdminSheetDragging, isBatchUploading,
     isCancelDragging, isCatalogLoading, isClosingCancelModal, isClosingQuickPolicy, isCreatingTicket, isDetailActive,
-    isDetailHeaderHidden, isExportingActivity, isExportingCatalog, isFetchingMore, isFilterHidden, isFirstTimeLogin,
+    isDetailHeaderHidden, isExportingActivity, isExportingCatalog, isFetchingMore, isFilterHidden, isBottomNavScrollHidden, isFirstTimeLogin,
     isFormDirty, isFreePrice, isHeroDragging, isHybridStore, isPasswordChanged, isQuickPolicyDragging,
     isReservedStoreSlug, isServerAdminFiltering, isSheetDragging, isStartingAppeal, isStoreOwner, isStoreSuspended,
     isSubmittingCSAT, isSubmittingReply, isSubmittingReport, isSubmittingTicket, isSuspendedAccountState, isUploadingAttachment,
@@ -3761,12 +3761,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     );
   };
 
-    const appViewCtx: Record<string, any> = {
+  const appViewCtx: Record<string, any> = {
     ...earlyAppViewCtx,
     closeAllTransientOverlays,
     goToAbout,
     goToCatalog,
     isBottomNavVisible,
+    isBottomNavScrollHidden: Boolean(activeTab !== 'admin' && isBottomNavScrollHidden),
     isPublicPreviewMode,
     isStoreOwner: effectiveMobileStoreOwner,
     mobileTopStackRef,
@@ -3876,7 +3877,7 @@ return (
       {renderMobileForgotPasswordModal()}
       <SharedBackToTopButton
         formFactor="mobile"
-        baseBottomPx={isBottomNavVisible ? 78 : 20}
+        baseBottomPx={isBottomNavVisible && !isBottomNavScrollHidden ? 77 : 20}
         visibleWhen={Boolean(
           !error &&
           storeSlug &&

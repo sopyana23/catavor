@@ -75,7 +75,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     initialRoute.slug ? (readServerInjectedStoreLogo(initialRoute.slug)?.url || null) : null,
   );
 
-  const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
+  const [isBottomNavScrollHidden, setIsBottomNavScrollHidden] = useState(false);
   const [isFilterHidden, setIsFilterHidden] = useState(false);
   const [isDetailHeaderHidden, setIsDetailHeaderHidden] = useState(false);
   const [heroDragOffset, setHeroDragOffset] = useState(0);
@@ -185,7 +185,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   if (prevScrollResetKey !== currentScrollResetKey) {
     setPrevScrollResetKey(currentScrollResetKey);
     setIsFilterHidden(false);
-    setIsBottomNavVisible(true);
+    setIsBottomNavScrollHidden(false);
   }
 
   // Auto-hide mobile filter/bottom nav on downward scroll & trigger infinite scroll near bottom
@@ -199,9 +199,9 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   });
 
   useEffect(() => {
-    const scrollState = createSmartHeaderScrollState(
-      window.scrollY || document.documentElement.scrollTop || 0,
-    );
+    const initialY = window.scrollY || document.documentElement.scrollTop || 0;
+    const scrollState = createSmartHeaderScrollState(initialY);
+    const bottomNavScrollState = createSmartHeaderScrollState(initialY);
     let rafId: number | null = null;
 
     const onScroll = () => {
@@ -230,12 +230,24 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
 
         if (action === 'show') {
           setIsFilterHidden(false);
-          setIsBottomNavVisible(true);
           setIsDetailHeaderHidden(false);
         } else if (action === 'hide') {
           setIsFilterHidden(true);
-          setIsBottomNavVisible(false);
           setIsDetailHeaderHidden(true);
+        }
+
+        // Bottom nav tracks scroll direction independently of top hero/filter sentinel
+        // so short storefronts with tall centered heroes still hide the bottom bar on scroll down.
+        const bottomNavAction = stepSmartHeaderScroll(bottomNavScrollState, {
+          curY,
+          maxScroll,
+          activeTab: latestCtrl.activeTab,
+          forceShow: isSearchExpanded || curY <= 36,
+        });
+        if (bottomNavAction === 'show') {
+          setIsBottomNavScrollHidden(false);
+        } else if (bottomNavAction === 'hide') {
+          setIsBottomNavScrollHidden(true);
         }
 
         // Infinite scroll for public catalog tab
@@ -255,7 +267,11 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     };
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      let lastObservedHeight = document.documentElement.scrollHeight;
       resizeObserver = new ResizeObserver(() => {
+        const nextHeight = document.documentElement.scrollHeight;
+        if (Math.abs(nextHeight - lastObservedHeight) < 2) return;
+        lastObservedHeight = nextHeight;
         onScroll();
       });
       resizeObserver.observe(document.documentElement);
@@ -499,6 +515,13 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     return ctrl.activeTab === 'about' ? mobileAboutSkeletonNode : mobileCatalogSkeletonNode;
   }
 
+  const isBottomNavRouteAllowed = Boolean(
+    !ctrl.isStoreSuspended &&
+      !ctrl.isDetailActive &&
+      !(ctrl.activeTab === 'about' && ctrl.aboutSubView === 'qrcode'),
+  );
+  const isBottomNavVisible = isBottomNavRouteAllowed;
+
   const appViewCtx: Record<string, any> = {
     ...splashCtx,
     aboutSubView: ctrl.aboutSubView,
@@ -550,6 +573,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     heroTouchStartRef,
     isAdminSheetDragging,
     isBottomNavVisible,
+    isBottomNavScrollHidden,
     isCatalogLoading: ctrl.isCatalogLoading,
     isDetailActive: ctrl.isDetailActive,
     isDetailHeaderHidden,
@@ -707,7 +731,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
 
       <SharedBackToTopButton
         formFactor="mobile"
-        baseBottomPx={isBottomNavVisible ? 78 : 20}
+        baseBottomPx={isBottomNavRouteAllowed && !isBottomNavScrollHidden ? 77 : 20}
         visibleWhen={Boolean(
           !ctrl.error &&
             ctrl.storeSlug &&

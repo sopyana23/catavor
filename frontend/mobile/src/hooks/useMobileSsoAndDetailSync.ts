@@ -122,6 +122,7 @@ useEffect(() => {
     const c = ctxRef.current;
     const initialScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
     const smartScrollState = createSmartHeaderScrollState(initialScrollY);
+    const bottomNavScrollState = createSmartHeaderScrollState(initialScrollY);
 
     if (isDetailActive) {
       c.lastDetailScrollYRef.current = initialScrollY;
@@ -132,6 +133,9 @@ useEffect(() => {
       c.lastFilterScrollYRef.current = initialScrollY;
       if (initialScrollY <= 36 || activeTab === 'about') {
         c.setIsFilterHidden(false);
+        c.setIsBottomNavScrollHidden(false);
+      } else if (activeTab === 'admin') {
+        c.setIsBottomNavScrollHidden(false);
       }
     }
 
@@ -206,13 +210,35 @@ useEffect(() => {
           latest.setIsFilterHidden(true);
         }
 
+        // Bottom nav auto-hide tracks scroll direction independently of top hero/filter sentinel
+        // so short storefronts with tall centered heroes still hide the bottom bar on scroll down.
+        if (activeTab === 'admin') {
+          latest.setIsBottomNavScrollHidden(false);
+        } else {
+          const bottomNavAction = stepSmartHeaderScroll(bottomNavScrollState, {
+            curY: currentScrollY,
+            maxScroll,
+            activeTab,
+            forceShow: isSearchExpanded || currentScrollY <= 36,
+          });
+          if (bottomNavAction === 'show') {
+            latest.setIsBottomNavScrollHidden(false);
+          } else if (bottomNavAction === 'hide') {
+            latest.setIsBottomNavScrollHidden(true);
+          }
+        }
+
         latest.lastFilterScrollYRef.current = currentScrollY;
       });
     };
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      let lastObservedHeight = document.documentElement.scrollHeight;
       resizeObserver = new ResizeObserver(() => {
+        const nextHeight = document.documentElement.scrollHeight;
+        if (Math.abs(nextHeight - lastObservedHeight) < 2) return;
+        lastObservedHeight = nextHeight;
         handleSmartFilterScroll();
       });
       resizeObserver.observe(document.documentElement);
