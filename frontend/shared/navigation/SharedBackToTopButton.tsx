@@ -154,7 +154,7 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
         measureLayout();
       });
     };
-    measureLayout();
+    onScrollOrResize();
     window.addEventListener('scroll', onScrollOrResize, { passive: true });
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('catavor:consent-updated', onScrollOrResize);
